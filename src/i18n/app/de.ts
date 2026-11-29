@@ -654,7 +654,7 @@ export const appDe: Partial<Record<AppKey, string>> = {
   'tpl.count_one': "{count} Vorlage",
   'tpl.count_other': "{count} Vorlagen",
   'tpl.open': "Öffnen",
-  'tpl.add': "Vorlage hinzufügen",
+  'tpl.add': "Notizbuch hinzufügen",
   'tpl.new': "Neue Vorlage",
   'tpl.name': "Name",
   'tpl.name_placeholder': "Buch, Rezept, Wein …",

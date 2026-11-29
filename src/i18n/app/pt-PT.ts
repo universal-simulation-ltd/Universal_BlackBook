@@ -654,7 +654,7 @@ export const appPtPT: Partial<Record<AppKey, string>> = {
   'tpl.count_one': "{count} modelo",
   'tpl.count_other': "{count} modelos",
   'tpl.open': "Abrir",
-  'tpl.add': "Adicionar modelo",
+  'tpl.add': "Adicionar caderno",
   'tpl.new': "Novo modelo",
   'tpl.name': "Nome",
   'tpl.name_placeholder': "Livro, Receita, Vinho…",

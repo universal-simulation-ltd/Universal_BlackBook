@@ -654,7 +654,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'tpl.count_one': "{count} şablon",
   'tpl.count_other': "{count} şablon",
   'tpl.open': "Aç",
-  'tpl.add': "Şablon ekle",
+  'tpl.add': "Defter ekle",
   'tpl.new': "Yeni şablon",
   'tpl.name': "Ad",
   'tpl.name_placeholder': "Kitap, Tarif, Şarap…",

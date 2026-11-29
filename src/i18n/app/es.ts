@@ -654,7 +654,7 @@ export const appEs: Partial<Record<AppKey, string>> = {
   'tpl.count_one': "{count} plantilla",
   'tpl.count_other': "{count} plantillas",
   'tpl.open': "Abrir",
-  'tpl.add': "Añadir plantilla",
+  'tpl.add': "Añadir cuaderno",
   'tpl.new': "Nueva plantilla",
   'tpl.name': "Nombre",
   'tpl.name_placeholder': "Libro, Receta, Vino…",

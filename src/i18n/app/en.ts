@@ -717,7 +717,7 @@ export const appEn = {
   'tpl.count_one': "{count} template",
   'tpl.count_other': "{count} templates",
   'tpl.open': "Open",
-  'tpl.add': "Add template",
+  'tpl.add': "Add notebook",
   'tpl.new': "New template",
   'tpl.name': "Name",
   'tpl.name_placeholder': "Book, Recipe, Wine…",
