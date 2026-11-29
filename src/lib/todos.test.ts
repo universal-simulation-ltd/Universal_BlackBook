@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemRenamed, type Todo } from './todos'
+import { addDays, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemRenamed, compareTodoName, groupTodosByTag, type Todo } from './todos'
 import { parseBackup } from './backup'
 
 const today = { year: 2026, month: 9, day: 27 }
@@ -268,5 +268,25 @@ describe('daily to-dos renew (2026-11-20)', () => {
     const a = { ...base, id: 'a', daily: true, doneAt: 10 }
     const b = { ...base, id: 'b', daily: true }
     expect([a, b].sort(compareDaily).map((x) => x.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('Order by (2026-11-29)', () => {
+  const tag = (id: string, name: string) => ({ id, name, colour: 'orange' }) as unknown as import('./types').Tag
+  it('groups a to-do under each of its tags, in tag order, untagged last', () => {
+    const a = todo({ id: 'a', title: 'A', tagIds: ['work'] })
+    const b = todo({ id: 'b', title: 'B', tagIds: ['home', 'work'] })
+    const c = todo({ id: 'c', title: 'C', tagIds: [] })
+    const d = todo({ id: 'd', title: 'D', tagIds: ['list-only'] })
+    const groups = groupTodosByTag([a, b, c, d], [tag('home', 'Home'), tag('work', 'Work'), tag('empty', 'Empty')])
+    expect(groups.map((g) => [g.tag?.id ?? null, g.items.map((x) => x.id)])).toEqual([
+      ['home', ['b']],
+      ['work', ['a', 'b']],
+      [null, ['c', 'd']],
+    ])
+  })
+  it('sorts A to Z, numbers naturally, untitled last', () => {
+    const xs = ['banana', '', 'Apple', 'item 10', 'item 2'].map((title, i) => todo({ id: String(i), title }))
+    expect([...xs].sort(compareTodoName).map((x) => x.title)).toEqual(['Apple', 'banana', 'item 2', 'item 10', ''])
   })
 })

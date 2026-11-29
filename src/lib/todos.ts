@@ -10,6 +10,7 @@ import { currentT } from '../i18n'
 import { daysInMonth, type Today } from './birthday'
 import { tagNames } from './filter'
 import { matchesNote, type Note } from './notes'
+import type { Tag } from './types'
 
 /** One to-do inside a group (2026-10-30): a name, and whether it is done. */
 export interface TodoItem {
@@ -391,4 +392,24 @@ export function matchesTodo(todo: Todo, query: string, byId: ReadonlyMap<string,
     query,
     tagNames(todo.tagIds, byId),
   )
+}
+
+/** The To-do tab's Order by ▸ Tag (James, 2026-11-29): one fold per tag. */
+export type TodoGroup = { tag: Tag | null; items: Todo[] }
+
+/** A to-do under each of its (filterable) tags, in the book's tag order; the untagged last. */
+export function groupTodosByTag(open: Todo[], tags: Tag[]): TodoGroup[] {
+  const ids = new Set(tags.map((t) => t.id))
+  const groups: TodoGroup[] = tags.map((tag) => ({ tag, items: open.filter((x) => x.tagIds.includes(tag.id)) })).filter((g) => g.items.length > 0)
+  const untagged = open.filter((x) => !x.tagIds.some((id) => ids.has(id)))
+  if (untagged.length) groups.push({ tag: null, items: untagged })
+  return groups
+}
+
+/** A to Z by title, the untitled last. */
+export function compareTodoName(a: Todo, b: Todo): number {
+  const ta = a.title.trim()
+  const tb = b.title.trim()
+  if (!ta !== !tb) return ta ? -1 : 1
+  return ta.localeCompare(tb, undefined, { sensitivity: 'base', numeric: true }) || b.createdAt - a.createdAt
 }

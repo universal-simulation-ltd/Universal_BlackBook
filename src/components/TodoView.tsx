@@ -7,7 +7,7 @@ import { actionSwipe, deleteSwipe, FocusActions, pinSwipe, SelectBar, SwipeGroup
 import { usePhoneKit } from '../native/kit'
 import { todayParts } from '../lib/birthday'
 import { isList } from '../lib/lists'
-import { addDays, compareDaily, compareDone, compareOpen, compareSnoozed, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
+import { addDays, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupTodosByTag, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
 import { newId } from '../lib/id'
 import { foldAllAction, setFolds, useFolded, useFolds } from '../lib/folds'
 import { ColumnList } from './ColumnList'
@@ -157,6 +157,39 @@ export function TodoView() {
         .sort(compareOpen),
     [todos, activeFilter, query, byId, today],
   )
+  // Order by (James, 2026-11-29: "as well as the filter, add in an order by …
+  // order by tag … groups each of the to-dos in a collapsible of each tag"),
+  // kept as left on this device. Only the open ones: Daily, Snoozed and Done
+  // keep their own drawers and orders. "Yours" is the list as it always was
+  // (pinned, your dragged order, then deadlines) and the only one a drag can
+  // re-order; by Tag or by Name a hold still selects.
+  const [orderBy, setOrderByState] = useState<TodoOrder>(readTodoOrder)
+  const setOrderBy = (o: TodoOrder) => {
+    setOrderByState(o)
+    try {
+      localStorage.setItem(TODO_ORDER_KEY, o)
+    } catch {
+      /* private mode: just this visit */
+    }
+  }
+  const reorderable = orderBy === 'yours'
+  const byName = useMemo(() => (orderBy === 'name' ? [...open].sort(compareTodoName) : open), [open, orderBy])
+  // By Tag: a fold per tag in the book's own tag order, a to-do under each of
+  // its tags, then the untagged ones. Folded groups are kept on this device.
+  const tagGroups = useMemo(() => (orderBy === 'tag' ? groupTodosByTag(open, usedTags) : []), [open, usedTags, orderBy])
+  const [shutGroups, setShutGroups] = useState<Set<string>>(readShutGroups)
+  const toggleGroup = (key: string) =>
+    setShutGroups((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      try {
+        localStorage.setItem(TODO_GROUPS_SHUT_KEY, JSON.stringify([...next]))
+      } catch {
+        /* private mode: just this visit */
+      }
+      return next
+    })
   // Snoozed ones wait in their own drawer until their day (James, 2026-11-19).
   const snoozed = useMemo(
     () =>
@@ -221,6 +254,9 @@ export function TodoView() {
   const tickedOpen = ticked.filter((x) => !x.doneAt)
   const tickedDone = ticked.filter((x) => x.doneAt)
   const holdTick = useHold((id) => wsel.setMany([id], true))
+  // Ordered by Tag or Name there is no drag to own the hold, so a hold just
+  // selects, as the drag's held-and-let-go does.
+  const holdSelect = useHold((id) => (web ? wsel.setMany([id], true) : openSel.start(id)))
   const askDelete = useAskDelete(t('tsel.delete_title'), (n) => t.plural('tsel.delete_body', n))
   /**
    * A to-do with the website's tick box in a column of its own before it: the
@@ -273,7 +309,8 @@ export function TodoView() {
   // List and detail: the to-do shown in full. The first one until one is picked,
   // and again once the picked one is ticked off, filtered out or deleted.
   const [picked, setPicked] = useState<string | null>(null)
-  const current = layout === 'detail' ? (open.find((x) => x.id === picked) ?? open[0]) : undefined
+  const firstShown = orderBy === 'tag' ? tagGroups.find((g) => !shutGroups.has(groupKey(g)))?.items[0] : byName[0]
+  const current = layout === 'detail' ? (open.find((x) => x.id === picked) ?? firstShown ?? open[0]) : undefined
   // The groups on show that have a fold: list and detail's open ones are
   // single lines, their items in the pane.
   // The groups folded away: a fold re-splits the columns (ColumnList).
@@ -324,13 +361,13 @@ export function TodoView() {
             current={current?.id === x.id}
             brief={layout === 'detail'}
             onOpen={layout === 'detail' ? () => setPicked(x.id) : undefined}
-            onTouchStart={dragStart(x.id)}
-            onGripDown={gripDown(x.id)}
+            onTouchStart={reorderable ? dragStart(x.id) : holdSelect(x.id)}
+            onGripDown={reorderable ? gripDown(x.id) : undefined}
             extra={
               <RowActions
                 todo={x}
-                up={i > 0 ? list[i - 1].id : null}
-                down={i < list.length - 1 ? list[i + 1].id : null}
+                up={reorderable && i > 0 ? list[i - 1].id : null}
+                down={reorderable && i < list.length - 1 ? list[i + 1].id : null}
                 onDelete={() => removeWithUndo(x)}
                 // The website's tick box is reachable by itself.
                 onSelect={web ? undefined : () => openSel.start(x.id)}
@@ -346,6 +383,60 @@ export function TodoView() {
     <ColumnList className={cls} data-across={layout === 'grid' ? '' : undefined} aria-describedby={hintId} signature={columnSig(list, folds)}>
       {list.map((x, i) => openItem(x, list, i, look))}
     </ColumnList>
+  )
+  /**
+   * The open ones in the chosen order: as they always were, A to Z, or a fold
+   * per tag (the Daily drawer's look: a caret, the tag's chip and a count).
+   */
+  const orderedList = (look: Look, cls: string) =>
+    orderBy !== 'tag' ? (
+      openList(byName, look, cls)
+    ) : (
+      <div className="space-y-3">
+        {tagGroups.map((g) => {
+          const key = groupKey(g)
+          const shut = shutGroups.has(key)
+          return (
+            <section key={key}>
+              <button
+                type="button"
+                onClick={() => toggleGroup(key)}
+                aria-expanded={!shut}
+                className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+              >
+                <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 transition-transform ${shut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
+                  <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
+                </svg>
+                {g.tag ? (
+                  <TagChip name={g.tag.name} colour={g.tag.colour} pattern={g.tag.pattern} />
+                ) : (
+                  <span className="font-medium text-slate-400">{t('filter.untagged')}</span>
+                )}
+                <span className="tabular-nums">{g.items.length}</span>
+              </button>
+              {!shut && <div className="mt-2">{openList(g.items, look, cls)}</div>}
+            </section>
+          )
+        })}
+      </div>
+    )
+  const orderPicker = (
+    <div role="group" aria-label={t('todo.order_by')} className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs text-slate-500">{t('todo.order_by')}</span>
+      {TODO_ORDERS.map((o) => (
+        <button
+          key={o}
+          type="button"
+          aria-pressed={orderBy === o}
+          onClick={() => setOrderBy(o)}
+          className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+            orderBy === o ? 'border-orange-400/60 bg-orange-400/15 text-slate-100' : 'border-slate-700 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+          }`}
+        >
+          {o === 'yours' ? t('todo.order_yours') : o === 'tag' ? t('todo.order_tag') : t('todo.order_name')}
+        </button>
+      ))}
+    </div>
   )
   const quick = layout === 'lanes' ? open.filter(isQuickTodo) : []
   const bigger = layout === 'lanes' ? open.filter((x) => !isQuickTodo(x)) : []
@@ -385,6 +476,7 @@ export function TodoView() {
         filtering={activeFilter.length > 0}
         onEnter={() => addTyped(query)}
       >
+        {orderPicker}
         {usedTags.length > 0 && (
           <div role="group" aria-label={t('tags.filter_by')}>
             <TagCombo
@@ -575,13 +667,13 @@ export function TodoView() {
         />
         {layout === 'detail' ? (
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-start gap-6">
-            {openList(open, 'row', `${listClass('list')} ${ticks}`)}
+            {orderedList('row', `${listClass('list')} ${ticks}`)}
             {/* Stays in sight while the list scrolls under it. */}
             <aside className="bb-detail sticky top-4" aria-live="polite">
               {current && <TodoDetail key={current.id} todo={current} byId={byId} today={today} onSnooze={() => setSnoozing([current.id])} />}
             </aside>
           </div>
-        ) : layout === 'lanes' ? (
+        ) : layout === 'lanes' && reorderable ? (
           // Only the lanes with something in them; one alone takes the width.
           <div className={`grid items-start gap-6 ${ticks} ${quick.length && bigger.length ? 'min-[700px]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]' : ''}`}>
             {quick.length > 0 && (
@@ -598,7 +690,8 @@ export function TodoView() {
             )}
           </div>
         ) : (
-          openList(open, layout === 'grid' || layout === 'cards' ? 'card' : 'row', `${listClass(layout)} ${ticks}`)
+          // Ordered by Tag or Name, the lanes are one list: the order is the point.
+          orderedList(layout === 'grid' || layout === 'cards' ? 'card' : 'row', `${listClass(layout === 'lanes' ? 'list' : layout)} ${ticks}`)
         )}
         </>
       )}
@@ -948,6 +1041,33 @@ type Look = 'card' | 'row'
 /** The open (and done) list's own classes, per layout. */
 /** Whether the Daily drawer is open, on this device (2026-11-20). */
 const DAILY_OPEN_KEY = 'blackbook:todo-daily-open'
+
+/** The To-do tab's Order by (James, 2026-11-29), and its folded tag groups, per device. */
+const TODO_ORDER_KEY = 'blackbook:todo-order'
+const TODO_GROUPS_SHUT_KEY = 'blackbook:todo-groups-shut'
+const TODO_ORDERS = ['yours', 'tag', 'name'] as const
+type TodoOrder = (typeof TODO_ORDERS)[number]
+const UNTAGGED_GROUP = '~untagged'
+
+function readTodoOrder(): TodoOrder {
+  try {
+    const v = localStorage.getItem(TODO_ORDER_KEY)
+    return (TODO_ORDERS as readonly string[]).includes(v ?? '') ? (v as TodoOrder) : 'yours'
+  } catch {
+    return 'yours'
+  }
+}
+
+function readShutGroups(): Set<string> {
+  try {
+    const v = JSON.parse(localStorage.getItem(TODO_GROUPS_SHUT_KEY) ?? '[]')
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+const groupKey = (g: TodoGroup) => g.tag?.id ?? UNTAGGED_GROUP
 
 function listClass(layout: Shown): string {
   switch (layout) {
