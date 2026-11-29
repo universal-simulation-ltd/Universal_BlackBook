@@ -19,6 +19,7 @@ us, and lock it with a password if you like.
 | What | Where it happens | The code |
 |---|---|---|
 | Your contacts, tags, notes and to-dos | IndexedDB, storage inside your own browser or the phone app | [`src/lib/store.ts`](src/lib/store.ts) |
+| Photos on to-dos, checklist lines, places and notes | IndexedDB on this device only, in a database of their own (`blackbook-photos`); shrunk and re-encoded as they come in, so no location or camera details are kept. Never in the online copy, never in a backup file, never uploaded | [`src/lib/photos.ts`](src/lib/photos.ts) |
 | Asking the browser not to evict it | your browser | [`src/lib/persist.ts`](src/lib/persist.ts) |
 | The PIN lock | your device; a slow digest of the PIN is stored, never the PIN | [`src/lib/lock.ts`](src/lib/lock.ts) |
 | Backup file (save and open) | your device; saving is a file download, or the share sheet on a phone | [`src/lib/backup.ts`](src/lib/backup.ts), [`src/components/BackupSection.tsx`](src/components/BackupSection.tsx) |
@@ -33,6 +34,17 @@ file you saved is yours and is not touched.
 ⚠️ **The PIN lock is a door, not encryption.** It stops someone who picks up
 your phone from browsing your book. It does not encrypt what is stored on the
 device, and the app never says that it does.
+
+---
+
+## Your camera and photos
+
+The iPhone, iPad and Android apps open the camera or your photo library only
+when you tap the small camera on a to-do, a checklist line, a place or a note,
+and only to add the one photo you take or choose. BlackBook keeps its own
+smaller copy, on this device, and saves nothing to your photo library. On the
+website the same camera opens your browser's file picker. See
+[`src/stores/photoStore.ts`](src/stores/photoStore.ts).
 
 ---
 
