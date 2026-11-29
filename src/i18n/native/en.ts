@@ -111,7 +111,7 @@ export const en = {
 
   tune_pin_row: "PIN lock",
   action_more: "More",
-  tune_templates: "Note templates",
+  tune_templates: "Notebooks",
   about_geonames: "Country, county and town lists · CC BY 4.0",
   about_map_privacy: "The map is drawn from OpenFreeMap's free tile server, and only once you open it: that server sees the area on screen, never what is in your book. Your location, if you turn it on, is turned into a town on this phone and never kept.",
   tune_account: "Account",
