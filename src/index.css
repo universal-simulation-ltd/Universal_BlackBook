@@ -321,6 +321,24 @@ dialog::backdrop {
     pointer-events: none;
   }
 }
+/* A line's camera (Photos ▸ PhotoMark hoverOnly), with no photos yet: with a
+   mouse it shows only while the line is pointed at or the camera has focus,
+   so a group's list stays a plain list (James, 2026-11-29: "keep it
+   discrete"). A touch screen shows it faintly. */
+@media (hover: hover) {
+  .bb-quiet-cam {
+    opacity: 0;
+  }
+  li:hover > div > .bb-quiet-cam,
+  .bb-quiet-cam:focus-visible {
+    opacity: 0.6;
+  }
+}
+@media (hover: none) {
+  .bb-quiet-cam {
+    opacity: 0.4;
+  }
+}
 .bb-drop-before::before,
 .bb-drop-after::after {
   content: '';

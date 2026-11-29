@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { usePhotoStore } from './stores/photoStore'
 import {
   PreferencesDialog,
   requestSearch,
@@ -107,6 +108,8 @@ export default function App() {
   const newContact = useBookStore((s) => s.newContact)
   const notice = useBookStore((s) => s.notice)
   const setNotice = useBookStore((s) => s.setNotice)
+  // Photos (on this device only): their counts, and the clean-up after deletes.
+  useEffect(() => usePhotoStore.getState().init(), [])
   useEffect(() => {
     if (takeSignedOutNote()) {
       setNotice(currentT()('app.signed_out_wiped'))

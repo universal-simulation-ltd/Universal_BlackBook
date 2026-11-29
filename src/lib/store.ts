@@ -23,6 +23,7 @@ import { toReminders } from './reminders'
 import { isPattern } from './patterns'
 import { toLocation } from './geo'
 import { toTemplates, type NoteTemplate } from './templates'
+import { wipePhotos } from './photos'
 
 const DB_NAME = 'blackbook'
 const DB_VERSION = 1
@@ -483,6 +484,9 @@ export async function wipeDevice(): Promise<void> {
   await tx(SYNC, 'readwrite', (s) => s.delete('places'))
   await tx(SYNC, 'readwrite', (s) => s.delete('templates'))
   await tx(SYNC, 'readwrite', (s) => s.delete('tplseed'))
+  // The photos on to-dos, places and notes live in a database of their own
+  // (lib/photos.ts), and they are part of the book too.
+  await wipePhotos()
 }
 
 /**

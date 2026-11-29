@@ -3,6 +3,9 @@ PODS:
     - CapacitorCordova
   - CapacitorApp (8.1.2):
     - Capacitor
+  - CapacitorCamera (8.2.6):
+    - Capacitor
+    - IONCameraLib (~> 2.0.0)
   - CapacitorClipboard (8.0.1):
     - Capacitor
   - CapacitorCommunityContacts (8.0.0):
@@ -18,14 +21,16 @@ PODS:
     - Capacitor
   - CapacitorShare (8.0.2):
     - Capacitor
+  - IONCameraLib (2.0.0)
   - IONFilesystemLib (1.1.2)
   - IONGeolocationLib (3.0.0)
-  - UnisimSdk (0.222.0):
+  - UnisimSdk (0.255.1):
     - Capacitor
 
 DEPENDENCIES:
   - "Capacitor (from `../../node_modules/@capacitor/ios`)"
   - "CapacitorApp (from `../../node_modules/@capacitor/app`)"
+  - "CapacitorCamera (from `../../node_modules/@capacitor/camera`)"
   - "CapacitorClipboard (from `../../node_modules/@capacitor/clipboard`)"
   - "CapacitorCommunityContacts (from `../../node_modules/@capacitor-community/contacts`)"
   - "CapacitorCordova (from `../../node_modules/@capacitor/ios`)"
@@ -37,6 +42,7 @@ DEPENDENCIES:
 
 SPEC REPOS:
   trunk:
+    - IONCameraLib
     - IONFilesystemLib
     - IONGeolocationLib
 
@@ -45,6 +51,8 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@capacitor/ios"
   CapacitorApp:
     :path: "../../node_modules/@capacitor/app"
+  CapacitorCamera:
+    :path: "../../node_modules/@capacitor/camera"
   CapacitorClipboard:
     :path: "../../node_modules/@capacitor/clipboard"
   CapacitorCommunityContacts:
@@ -65,6 +73,7 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   Capacitor: 89067779e14fb7ea56af07b4817f45d1f0c2a269
   CapacitorApp: 7b7e43debe505bc61beedb83796aa1368c86078b
+  CapacitorCamera: 09e51f52c079eaf731a5528a1c3455c074ccc24c
   CapacitorClipboard: c75fdaa6e622111119f35e7914ecfc67b05efecb
   CapacitorCommunityContacts: 87559fd3d6d829cc38bea834ea4d2242a0995ac2
   CapacitorCordova: 5bec5648cbd09a176ce34ce5e7b6cdabb2c8a327
@@ -72,10 +81,11 @@ SPEC CHECKSUMS:
   CapacitorGeolocation: 9b8fbd3156fc5d4d24df150760e2b8e39a0bf214
   CapacitorLocalNotifications: e0747a329ddde3074d52dc74a003688af90e42be
   CapacitorShare: 2fde721d06a6f83ff5c7578e6a91b190d341ac6a
+  IONCameraLib: 729cae576e1a952602ce750a9790b6dc7d7e2e95
   IONFilesystemLib: 21a63377696b2d8fab5632ecfb7d2ac67bddb68a
   IONGeolocationLib: a125d4f91ea353652026e5da6e5bee0414a57d37
-  UnisimSdk: d42323f7a2ee37fc229d7abbe553322f21e21678
+  UnisimSdk: e10e732e450749feb075f9adf2d5364b192482a2
 
-PODFILE CHECKSUM: 50e5c7a6a523c990166c022313b5eea403faf5ab
+PODFILE CHECKSUM: acbc82d1c1d41b182439e169e9ae3b49ba0a28b1
 
 COCOAPODS: 1.16.2

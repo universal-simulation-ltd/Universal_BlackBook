@@ -1,4 +1,6 @@
 import { useEffect, useId, useState } from 'react'
+import { PhotoStrip } from './Photos'
+import { photoOwner } from '../lib/photos'
 import { Capacitor } from '@capacitor/core'
 import { GrowingTextarea } from '@unisim/sdk'
 import { mapsUrl } from '../lib/notes'
@@ -108,6 +110,8 @@ export function PlaceDetail({ id }: { id: string }) {
             ))}
           </div>
         )}
+        {/* Photos, on this device only: a faint camera until one is added. */}
+        <PhotoStrip owner={photoOwner('place', place.id)} name={place.name || t('c.untitled')} />
         {fresh ? (
           <div>
             <label htmlFor={detailsId} className={label}>

@@ -11,6 +11,9 @@ import { addDays, compareDaily, compareDone, compareOpen, compareSnoozed, compar
 import { newId } from '../lib/id'
 import { foldAllAction, setFolds, useFolded, useFolds } from '../lib/folds'
 import { ColumnList } from './ColumnList'
+import { CameraIcon, PhotoMark, PhotoStrip } from './Photos'
+import { photoOwner } from '../lib/photos'
+import { usePhotoStore } from '../stores/photoStore'
 import type { Tag } from '../lib/types'
 import { useBookStore } from '../stores/bookStore'
 import { draftChanged, draftOnClose, useTodoStore, type TodoDraft } from '../stores/todoStore'
@@ -1243,6 +1246,7 @@ function TodoDetail({ todo, byId, today, onSnooze }: { todo: Todo; byId: Map<str
         </div>
       </div>
       {todo.details && <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-300">{todo.details}</p>}
+      <PhotoStrip owner={photoOwner('todo', todo.id)} name={title} className="mt-4" />
       {grouped && progress && (
         <div className="mt-4 border-t border-slate-800 pt-3">
           {progress.count > 0 && (
@@ -1312,6 +1316,7 @@ function TodoRow({
   // stays in the page, visually hidden, for VoiceOver and TalkBack.
   const noTick = phoneScreens()
   const strike = useStrike(onStrike)
+  const photoCount = usePhotoStore((s) => s.counts[photoOwner('todo', todo.id)] ?? 0)
   const edit = useTodoStore((s) => s.edit)
   const done = todo.doneAt !== undefined
   const chips = todo.tagIds.map((id) => byId.get(id)).filter((t): t is Tag => Boolean(t) && !isList(t!))
@@ -1484,8 +1489,15 @@ function TodoRow({
             details' first line under it. */}
         <span className={`flex items-center gap-2.5 ${row ? '' : 'min-h-[24px]'}`}>
           {name}
-          {(sleepText || dueText || dots || countText) && (
+          {(sleepText || dueText || dots || countText || photoCount > 0) && (
             <span className="flex shrink-0 items-center justify-end gap-x-2">
+              {photoCount > 0 && (
+                // A plain mark (the card is a button): its photos are in the form.
+                <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-slate-500" title={t('photo.show', { count: photoCount, name: todo.title || t('c.untitled') })}>
+                  <CameraIcon className="h-3.5 w-3.5" />
+                  {photoCount}
+                </span>
+              )}
               {countText}
               {sleepText}
               {dueText}
@@ -1732,6 +1744,14 @@ function ItemRow({ todo, item, compact, onRemoved }: { todo: Todo; item: TodoIte
         >
           <span className={`min-w-0 break-words ${on ? 'text-slate-500 line-through decoration-slate-500' : 'text-slate-200'}`}>{item.title}</span>
         </button>
+        {/* Photos on this line: a faint camera to add one (on hover with a
+            mouse), the camera and a count once it has some. */}
+        <PhotoMark
+          owner={photoOwner('item', todo.id, item.id)}
+          name={item.title}
+          addable
+          hoverOnly
+        />
       </div>
     </li>
   )
@@ -2147,6 +2167,8 @@ function TodoForm({ id }: { id: string }) {
           />
         </div>
         <GroupEditor items={draft.items ?? []} onChange={(items) => patch({ items: items.length ? items : undefined })} />
+        {/* Photos, on this device only: once it exists (a new one has no id yet). */}
+        {existing && <PhotoStrip owner={photoOwner('todo', existing.id)} name={existing.title || t('c.untitled')} />}
         {/* Renew daily (2026-11-20): unticked to start, as every switch is. */}
         <label className="flex items-start gap-2.5 text-sm text-slate-200">
           <input type="checkbox" className={`${checkboxCls} mt-0.5`} checked={Boolean(draft.daily)} onChange={(e) => patch({ daily: e.target.checked || undefined })} />

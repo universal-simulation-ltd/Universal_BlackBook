@@ -1,4 +1,6 @@
 import { GrowingTextarea, growToFit, useTypingRoom } from '@unisim/sdk'
+import { PhotoStrip } from './Photos'
+import { photoOwner } from '../lib/photos'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { LinkifiedText } from '@unisim/sdk'
@@ -373,6 +375,9 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
           ))}
         </div>
       )}
+
+      {/* Photos, on this device only: a faint camera until one is added. */}
+      <PhotoStrip owner={photoOwner('note', note.id)} name={note.title || t('c.untitled')} />
 
       {template && (
         <div className="space-y-2">
