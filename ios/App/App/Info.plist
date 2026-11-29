@@ -48,9 +48,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>BlackBook uses your location only when you turn on “Fill in my current location”: to find the nearest town in its own list, on this phone. The position is not stored or sent anywhere.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>BlackBook uses the camera only when you tap the camera on a to-do, place or note, to take a photo for it. The photo stays on this phone: it is not uploaded, not in your online copy and not in a backup file.</string>
+	<string>BlackBook uses the camera only when you tap the camera on a to-do, place or note, to take a photo for it. The photo is kept on this phone, and leaves it only inside your end-to-end encrypted online copy if photo sync is on for your account. It is never in a backup file.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>BlackBook opens your photos only when you tap the camera on a to-do, place or note, so you can choose one to add. The copy it keeps stays on this phone and is never uploaded.</string>
+	<string>BlackBook opens your photos only when you tap the camera on a to-do, place or note, so you can choose one to add. The copy it keeps stays on this phone, and leaves it only inside your end-to-end encrypted online copy if photo sync is on for your account.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>BlackBook does not save anything to your photo library.</string>
 	<key>NSContactsUsageDescription</key>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { usePhotoStore } from '../stores/photoStore'
 import { SignInDialog, useRevealOnOpen, useUniversal, useUser } from '@unisim/sdk'
 import { mergeBooks } from '../lib/merge'
 import { payloadTags } from '../lib/cloud'
@@ -26,6 +27,7 @@ const MIN_PASSPHRASE = 10
  * BlackBook still works completely without an account.
  */
 export function CloudPanel({ onClose }: { onClose: () => void }) {
+  const photosOnline = usePhotoStore((st) => st.online)
   const t = useT()
   const { supabase } = useUniversal()
   const { user } = useUser()
@@ -258,6 +260,8 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
 
           {sync.state === 'on' && !sync.pending && sync.status !== 'conflict' && (
             <div className="space-y-3">
+              {/* Photo sync (0352), only for accounts on its allow-list. */}
+              {photosOnline && <p className="text-xs text-slate-400">{t('photo.cloud_on')}</p>}
               {/* ⚠️ Green only when it is true. A save that did not get through
                   used to leave "backed up online" showing in green directly
                   above the red error that said otherwise (iPhone, 2026-09-29). */}

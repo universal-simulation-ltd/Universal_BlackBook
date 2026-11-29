@@ -720,6 +720,8 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'photo.next': "Sonraki fotoğraf",
   'photo.alt': "“{name}” için fotoğraf {n}/{count}",
   'photo.local': "Fotoğraflar bu cihazda kalır: çevrimiçi kopyanızda veya bir yedek dosyasında yer almaz.",
+  'photo.synced': "Fotoğraflar, rehberinizle aynı anahtarla mühürlenerek şifreli çevrimiçi kopyanızda taşınır.",
+  'photo.cloud_on': "Fotoğraflar da rehberinizle aynı anahtarla şifrelenerek eşitlenir.",
   'photo.deleted': "Fotoğraf silindi.",
   'todo.struck': "Tamamlandı: “{title}”.",
   'todo.undo': "Geri al",

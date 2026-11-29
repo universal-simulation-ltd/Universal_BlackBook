@@ -2,6 +2,6 @@
 "NSLocationWhenInUseUsageDescription" = "BlackBook konumunuzu yalnızca “Mevcut konumumu doldur” açıksa kullanır: bu telefonda kendi listesindeki en yakın yerleşimi bulmak için. Konum saklanmaz ve gönderilmez.";
 
 /* Shown when BlackBook asks for the camera or your photos (the camera on a to-do, place or note). */
-"NSCameraUsageDescription" = "BlackBook kamerayı yalnızca bir yapılacak, yer veya notta kameraya dokunduğunuzda, onun için fotoğraf çekmek üzere kullanır. Fotoğraf bu telefonda kalır: yüklenmez, çevrimiçi kopyanızda veya bir yedek dosyasında yer almaz.";
-"NSPhotoLibraryUsageDescription" = "BlackBook fotoğraflarınızı yalnızca bir yapılacak, yer veya notta kameraya dokunduğunuzda, birini seçebilmeniz için açar. Sakladığı kopya bu telefonda kalır ve asla yüklenmez.";
+"NSCameraUsageDescription" = "BlackBook kamerayı yalnızca bir yapılacak, yer veya notta kameraya dokunduğunuzda, onun için fotoğraf çekmek üzere kullanır. Fotoğraf bu telefonda kalır; hesabınızda fotoğraf eşitleme açıksa yalnızca uçtan uca şifreli çevrimiçi kopyanızın içinde telefondan çıkar. Asla bir yedek dosyasına girmez.";
+"NSPhotoLibraryUsageDescription" = "BlackBook fotoğraflarınızı yalnızca bir yapılacak, yer veya notta kameraya dokunduğunuzda, birini seçebilmeniz için açar. Sakladığı kopya bu telefonda kalır; hesabınızda fotoğraf eşitleme açıksa yalnızca uçtan uca şifreli çevrimiçi kopyanızın içinde telefondan çıkar.";
 "NSPhotoLibraryAddUsageDescription" = "BlackBook fotoğraf arşivinize hiçbir şey kaydetmez.";

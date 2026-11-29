@@ -19,7 +19,7 @@ us, and lock it with a password if you like.
 | What | Where it happens | The code |
 |---|---|---|
 | Your contacts, tags, notes and to-dos | IndexedDB, storage inside your own browser or the phone app | [`src/lib/store.ts`](src/lib/store.ts) |
-| Photos on to-dos, checklist lines, places and notes | IndexedDB on this device only, in a database of their own (`blackbook-photos`); shrunk and re-encoded as they come in, so no location or camera details are kept. Never in the online copy, never in a backup file, never uploaded | [`src/lib/photos.ts`](src/lib/photos.ts) |
+| Photos on to-dos, checklist lines, places and notes | IndexedDB on this device, in a database of their own (`blackbook-photos`); shrunk and re-encoded as they come in, so no location or camera details are kept. Never in a backup file. They leave the device only with photo sync (below) | [`src/lib/photos.ts`](src/lib/photos.ts) |
 | Asking the browser not to evict it | your browser | [`src/lib/persist.ts`](src/lib/persist.ts) |
 | The PIN lock | your device; a slow digest of the PIN is stored, never the PIN | [`src/lib/lock.ts`](src/lib/lock.ts) |
 | Backup file (save and open) | your device; saving is a file download, or the share sheet on a phone | [`src/lib/backup.ts`](src/lib/backup.ts), [`src/components/BackupSection.tsx`](src/components/BackupSection.tsx) |
@@ -106,6 +106,22 @@ stops it, and signing in again on that device does not start it again.
   passphrase every time.
 - **Turn off and delete the online copy** deletes the row outright. Your book
   stays on your device.
+
+#### Photos in the online copy (photo sync)
+
+For accounts with photo sync turned on (at present one account, by hand:
+UNI·SIM adds an account to an allow-list in the database, and nobody else can
+upload), photos travel with the online copy. Each photo, together with the
+to-do, line, place or note it belongs to, is encrypted on your device with the
+same key as the book (your passphrase's, when you set one) before it leaves,
+and is stored as one file named with a random id in a private storage bucket
+that only your account can read. We cannot see the pictures or what they
+belong to. Deleting a photo, or the thing it is on, deletes its online copy;
+**Turn off and delete the online copy** and deleting your Universal ID delete
+them all. See [`src/lib/photoSync.ts`](src/lib/photoSync.ts) and
+universal-platform migration `0352_blackbook_photo_sync.sql`.
+
+Every other account keeps its photos on the device only.
 
 ### 2. A backup file you save
 

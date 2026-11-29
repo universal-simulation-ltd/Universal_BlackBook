@@ -170,6 +170,7 @@ export function PhotoViewer({
   const remove = usePhotoStore((s) => s.remove)
   const restore = usePhotoStore((s) => s.restore)
   const addPhotos = useAddPhotos(owner)
+  const online = usePhotoStore((s) => s.online)
   const [at, setAt] = useState(start)
   const undo = useUndo<Photo>((p) => restore(p))
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -302,7 +303,7 @@ export function PhotoViewer({
         )}
       </div>
       <p className="px-4 pt-2 text-center text-xs text-white/50" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)' }}>
-        {t('photo.local')}
+        {t(online ? 'photo.synced' : 'photo.local')}
       </p>
       {undo.item && (
         <div role="status" className="fixed bottom-16 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-sm text-black shadow-xl" style={{ zIndex: 2001 }}>

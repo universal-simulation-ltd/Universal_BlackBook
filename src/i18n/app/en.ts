@@ -783,6 +783,8 @@ export const appEn = {
   'photo.next': "Next photo",
   'photo.alt': "Photo {n} of {count} on “{name}”",
   'photo.local': "Photos stay on this device: not in your online copy or a backup file.",
+  'photo.synced': "Photos travel in your encrypted online copy, sealed with the same key as your book.",
+  'photo.cloud_on': "Photos sync too, encrypted with the same key as your book.",
   'photo.deleted': "Photo deleted.",
   'todo.struck': "Done: “{title}”.",
   'todo.undo': "Undo",

@@ -1,4 +1,5 @@
 import { currentT } from '../i18n'
+import { deleteOnlinePhotos, photosOnline, resealPhotos } from '../lib/photoOnline'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { create } from 'zustand'
 import { sessionOwesTwoStep } from '../components/twoStep'
@@ -447,6 +448,7 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
       // is cleared separately, by App's sign-out effect, because forgetting it
       // is a disk write and this path also runs on a transient session blip.
       set({ state: 'signed-out', key: null, accountKey: null, pending: null, status: 'idle', message: null })
+      void photosOnline(null, null, null)
       return
     }
     set({ status: 'working', message: null })
@@ -741,6 +743,8 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
       if (meta) await saveSyncMeta({ ...meta, rev: next, pushedAt: now, syncedAt: now })
       set({ status: 'saved', rev: next, lastPushedAt: now, dirty: false, offline: 0, clash: null })
       await rememberBase(payload)
+      // Photos ride with the online copy, for an account on the allow-list.
+      void photosOnline(supabase, meta?.userId ?? null, key)
     } catch (e) {
       if (e instanceof VaultConflictError) {
         // A passphrase change moves the rev too. Offering "keep this device"
@@ -785,6 +789,7 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
       const row = await fetchVault(supabase)
       if (!row) {
         set({ state: 'off', status: 'idle', rev: 0, key: null, accountKey: null })
+        void photosOnline(null, null, null)
         return
       }
       const payload = await decryptJson<VaultPayload>(row.ciphertext, key)
@@ -798,13 +803,14 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
       if (meta) await saveSyncMeta({ ...meta, rev: row.rev, syncedAt: Date.now() })
       set({ status: 'saved', rev: row.rev, message: null, clash: null })
       await rememberBase()
+      void photosOnline(supabase, meta?.userId ?? null, key)
     } catch (e) {
       set({ status: 'error', message: e instanceof Error ? e.message : currentT()('sync.unreachable') })
     }
   },
 
   changePassphrase: async (supabase, current, next, remember = true) => {
-    const { state, rev, remembered } = get()
+    const { state, rev, remembered, key: oldKey } = get()
     if (state !== 'on') return false
     set({ status: 'working', message: null })
     try {
@@ -855,6 +861,8 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
       const keep = !account && (row.account_key ? remember : remembered)
       if (keep) await saveVaultKey(key)
       else await forgetVaultKey()
+      // The photos online were sealed under the old key: re-seal them.
+      if (oldKey && meta?.userId) void resealPhotos(supabase, meta.userId, oldKey, key)
       set({
         key,
         salt,
@@ -883,6 +891,8 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
     set({ status: 'working', message: null })
     try {
       const meta = await loadSyncMeta()
+      // The photos' online copies go with it (photo sync, 0352).
+      await deleteOnlinePhotos(supabase, meta?.userId ?? null)
       await deleteVault(supabase)
       // Turned off on purpose: signing in again must not start it by itself.
       await saveBackupOff(meta?.userId ?? null)
@@ -894,6 +904,7 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
   },
 
   forgetDevice: async () => {
+    void photosOnline(null, null, null)
     await forgetVault()
     set({ state: 'locked', key: null, remembered: false, status: 'idle', message: null })
   },

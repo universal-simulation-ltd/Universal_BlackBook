@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { Capacitor } from '@capacitor/core'
 import { addPhoto, deletePhoto, liveOwners, PHOTO_BIN_MS, photoCounts, purgeBinned, restorePhoto, shrinkPhoto, sweepPhotos, type Photo } from '../lib/photos'
 import { currentT } from '../i18n'
+import { photosChanged } from '../lib/photoOnline'
 import { useTodoStore } from './todoStore'
 import { usePlaceStore } from './placeStore'
 import { useNoteStore } from './noteStore'
@@ -19,6 +20,14 @@ import { useNoteStore } from './noteStore'
 interface PhotoState {
   counts: Record<string, number>
   version: number
+  /**
+   * Photo sync is on for this account and the online copy is open
+   * (lib/photoOnline.ts): photos travel in the encrypted online copy.
+   */
+  online: boolean
+  setOnline: (online: boolean) => void
+  /** Read the counts again (after photo sync changed what is here). */
+  reload: () => Promise<void>
   init: () => void
   /** Shrink and keep what was picked. Resolves to how many did not fit (the per-item cap). */
   add: (owner: string, files: Blob[]) => Promise<number>
@@ -46,7 +55,15 @@ export const usePhotoStore = create<PhotoState>((set, get) => {
       if (await sweepPhotos(live)) {
         await refresh()
         clearTimeout(purgeTimer)
-        purgeTimer = setTimeout(() => void purgeBinned().then((n) => (n ? refresh() : undefined)), PHOTO_BIN_MS + 1000)
+        purgeTimer = setTimeout(
+          () =>
+            void purgeBinned().then((n) => {
+              if (!n) return
+              photosChanged()
+              return refresh()
+            }),
+          PHOTO_BIN_MS + 1000,
+        )
       }
     } catch {
       /* no IndexedDB here */
@@ -55,13 +72,19 @@ export const usePhotoStore = create<PhotoState>((set, get) => {
   return {
     counts: {},
     version: 0,
+    online: false,
+    setOnline: (online) => set({ online }),
+    reload: () => refresh(),
     init: () => {
       if (started) return
       started = true
       // The clean-up needs every list loaded; load them only if there are
       // photos to look after.
       void purgeBinned()
-        .then(refresh, refresh)
+        .then((n) => {
+          if (n) photosChanged()
+          return refresh()
+        }, refresh)
         .then(async () => {
           if (!Object.keys(get().counts).length) return
           await loadLists()
@@ -86,16 +109,19 @@ export const usePhotoStore = create<PhotoState>((set, get) => {
       // From now on there are photos to look after: every list loaded, so
       // the clean-up can run.
       void loadLists().then(sweep)
+      photosChanged()
       return skipped
     },
     remove: async (id) => {
       const was = await deletePhoto(id)
       await refresh()
+      photosChanged()
       return was
     },
     restore: async (photo) => {
       await restorePhoto(photo)
       await refresh()
+      photosChanged()
     },
   }
 })

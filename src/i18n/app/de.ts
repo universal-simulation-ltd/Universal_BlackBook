@@ -720,6 +720,8 @@ export const appDe: Partial<Record<AppKey, string>> = {
   'photo.next': "Nächstes Foto",
   'photo.alt': "Foto {n} von {count} zu „{name}“",
   'photo.local': "Fotos bleiben auf diesem Gerät: nicht in deiner Online-Kopie und nicht in einer Sicherungsdatei.",
+  'photo.synced': "Fotos reisen in deiner verschlüsselten Online-Kopie mit, versiegelt mit demselben Schlüssel wie dein Buch.",
+  'photo.cloud_on': "Fotos werden ebenfalls synchronisiert, verschlüsselt mit demselben Schlüssel wie dein Buch.",
   'photo.deleted': "Foto gelöscht.",
   'todo.struck': "Erledigt: „{title}“.",
   'todo.undo': "Rückgängig",

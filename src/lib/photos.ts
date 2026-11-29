@@ -33,9 +33,13 @@ export const PHOTOS_PER_ITEM = 6
 export const PHOTO_BIN_MS = 60_000
 
 const DB_NAME = 'blackbook-photos'
-const DB_VERSION = 1
+// v2 (2026-11-29, photo sync): the `gone` store. Only ever adds a store, and
+// this database holds nothing but photos, so the upgrade cannot cost a book.
+const DB_VERSION = 2
 const PHOTOS = 'photos'
 const BY_OWNER = 'owner'
+/** Photo sync's tombstones: photos deleted here that are still to be deleted online. */
+const GONE = 'gone'
 
 export type PhotoKind = 'todo' | 'item' | 'place' | 'note'
 
@@ -50,6 +54,11 @@ export interface Photo {
   createdAt: number
   /** Set while its owner is gone (deleted, maybe about to be undone). */
   binnedAt?: number
+  /**
+   * Photo sync (photoSync.ts): when this photo was last known to be in the
+   * online copy. Absent = only on this device (never uploaded, or sync off).
+   */
+  syncedAt?: number
 }
 
 /** The owner key of a record: `todo:<id>`, `item:<to-do id>:<line id>`, `place:<id>`, `note:<id>`. */
@@ -70,6 +79,7 @@ function openDb(): Promise<IDBDatabase> {
         const s = db.createObjectStore(PHOTOS, { keyPath: 'id' })
         s.createIndex(BY_OWNER, 'owner')
       }
+      if (!db.objectStoreNames.contains(GONE)) db.createObjectStore(GONE, { keyPath: 'id' })
     }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => {
@@ -129,13 +139,16 @@ export async function deletePhoto(id: string): Promise<Photo | null> {
   const store = db.transaction(PHOTOS, 'readwrite').objectStore(PHOTOS)
   const was = (await done(store.get(id) as IDBRequest<Photo | undefined>)) ?? null
   await done(store.delete(id))
+  if (was?.syncedAt) await addGone([id])
   return was
 }
 
 /** Undo for deletePhoto. */
 export async function restorePhoto(photo: Photo): Promise<void> {
   const db = await openDb()
-  await done(db.transaction(PHOTOS, 'readwrite').objectStore(PHOTOS).put({ ...photo, binnedAt: undefined }))
+  // Unsynced again: if its online copy went meanwhile, the next sync puts it back.
+  await done(db.transaction(PHOTOS, 'readwrite').objectStore(PHOTOS).put({ ...photo, binnedAt: undefined, syncedAt: undefined }))
+  await dropGone([photo.id])
 }
 
 /**
@@ -170,6 +183,7 @@ export async function sweepPhotos(live: ReadonlySet<string>, now = Date.now()): 
 export async function purgeBinned(now = Date.now()): Promise<number> {
   const old = (await all()).filter((p) => p.binnedAt !== undefined && now - p.binnedAt >= PHOTO_BIN_MS)
   if (!old.length) return 0
+  await addGone(old.filter((p) => p.syncedAt).map((p) => p.id))
   const db = await openDb()
   const t = db.transaction(PHOTOS, 'readwrite')
   for (const p of old) t.objectStore(PHOTOS).delete(p.id)
@@ -184,6 +198,74 @@ export async function purgeBinned(now = Date.now()): Promise<number> {
 export async function wipePhotos(): Promise<void> {
   const db = await openDb()
   await done(db.transaction(PHOTOS, 'readwrite').objectStore(PHOTOS).clear())
+  await done(db.transaction(GONE, 'readwrite').objectStore(GONE).clear())
+}
+
+// ── For photo sync (photoSync.ts) ────────────────────────────────────────────
+
+/** Every photo on this device, binned ones included. */
+export function allPhotos(): Promise<Photo[]> {
+  return all()
+}
+
+/** Keep a photo exactly as given (one pulled from the online copy, or marked synced). */
+export async function putPhoto(photo: Photo): Promise<void> {
+  const db = await openDb()
+  await done(db.transaction(PHOTOS, 'readwrite').objectStore(PHOTOS).put(photo))
+}
+
+/** Delete photos outright, leaving no tombstone (they went online first). */
+export async function dropPhotos(ids: string[]): Promise<void> {
+  if (!ids.length) return
+  const db = await openDb()
+  const t = db.transaction(PHOTOS, 'readwrite')
+  for (const id of ids) t.objectStore(PHOTOS).delete(id)
+  await new Promise<void>((resolve, reject) => {
+    t.oncomplete = () => resolve()
+    t.onerror = () => reject(t.error)
+  })
+}
+
+/** Photos deleted here whose online copies are still to go. */
+export async function listGone(): Promise<string[]> {
+  const db = await openDb()
+  const rows = await done(db.transaction(GONE, 'readonly').objectStore(GONE).getAll() as IDBRequest<{ id: string }[]>)
+  return rows.map((r) => r.id)
+}
+
+async function addGone(ids: string[]): Promise<void> {
+  if (!ids.length) return
+  const db = await openDb()
+  const t = db.transaction(GONE, 'readwrite')
+  for (const id of ids) t.objectStore(GONE).put({ id, at: Date.now() })
+  await new Promise<void>((resolve, reject) => {
+    t.oncomplete = () => resolve()
+    t.onerror = () => reject(t.error)
+  })
+}
+
+export async function dropGone(ids: string[]): Promise<void> {
+  if (!ids.length) return
+  const db = await openDb()
+  const t = db.transaction(GONE, 'readwrite')
+  for (const id of ids) t.objectStore(GONE).delete(id)
+  await new Promise<void>((resolve, reject) => {
+    t.oncomplete = () => resolve()
+    t.onerror = () => reject(t.error)
+  })
+}
+
+/** The online copy is gone (turned off): every photo is this device's own again. */
+export async function forgetSynced(): Promise<void> {
+  const rows = await all()
+  const db = await openDb()
+  const t = db.transaction([PHOTOS, GONE], 'readwrite')
+  for (const p of rows) if (p.syncedAt) t.objectStore(PHOTOS).put({ ...p, syncedAt: undefined })
+  t.objectStore(GONE).clear()
+  await new Promise<void>((resolve, reject) => {
+    t.oncomplete = () => resolve()
+    t.onerror = () => reject(t.error)
+  })
 }
 
 /** Every owner key the book has now (the four lists as they are). */

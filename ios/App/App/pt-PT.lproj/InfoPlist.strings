@@ -2,6 +2,6 @@
 "NSLocationWhenInUseUsageDescription" = "O BlackBook usa a sua localização só se ligar “Preencher a minha localização atual”: para encontrar neste telemóvel a localidade mais próxima na sua lista. A posição não é guardada nem enviada.";
 
 /* Shown when BlackBook asks for the camera or your photos (the camera on a to-do, place or note). */
-"NSCameraUsageDescription" = "O BlackBook usa a câmara só quando toca na câmara de uma tarefa, um local ou uma nota, para tirar uma fotografia. A fotografia fica neste telemóvel: não é enviada, nem vai para a sua cópia online ou um ficheiro de cópia de segurança.";
-"NSPhotoLibraryUsageDescription" = "O BlackBook abre as suas fotografias só quando toca na câmara de uma tarefa, um local ou uma nota, para escolher uma. A cópia que guarda fica neste telemóvel e nunca é enviada.";
+"NSCameraUsageDescription" = "O BlackBook usa a câmara só quando toca na câmara de uma tarefa, um local ou uma nota, para tirar uma fotografia. A fotografia fica neste telemóvel e só sai dele dentro da sua cópia online cifrada de ponta a ponta, se a sincronização de fotografias estiver ativada para a sua conta. Nunca vai num ficheiro de cópia de segurança.";
+"NSPhotoLibraryUsageDescription" = "O BlackBook abre as suas fotografias só quando toca na câmara de uma tarefa, um local ou uma nota, para escolher uma. A cópia que guarda fica neste telemóvel e só sai dele dentro da sua cópia online cifrada de ponta a ponta, se a sincronização de fotografias estiver ativada para a sua conta.";
 "NSPhotoLibraryAddUsageDescription" = "O BlackBook não guarda nada na sua fototeca.";

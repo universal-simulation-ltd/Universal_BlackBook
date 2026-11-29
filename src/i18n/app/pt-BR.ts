@@ -720,6 +720,8 @@ export const appPtBR: Partial<Record<AppKey, string>> = {
   'photo.next': "Próxima foto",
   'photo.alt': "Foto {n} de {count} de “{name}”",
   'photo.local': "As fotos ficam neste aparelho: não vão para a sua cópia online nem para um arquivo de backup.",
+  'photo.synced': "As fotos vão na sua cópia online criptografada, seladas com a mesma chave da sua agenda.",
+  'photo.cloud_on': "As fotos também são sincronizadas, criptografadas com a mesma chave da sua agenda.",
   'photo.deleted': "Foto excluída.",
   'todo.struck': "Feito: “{title}”.",
   'todo.undo': "Desfazer",
