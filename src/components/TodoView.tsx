@@ -177,19 +177,11 @@ export function TodoView() {
   // By Tag: a fold per tag in the book's own tag order, a to-do under each of
   // its tags, then the untagged ones. Folded groups are kept on this device.
   const tagGroups = useMemo(() => (orderBy === 'tag' ? groupTodosByTag(open, usedTags) : []), [open, usedTags, orderBy])
-  const [shutGroups, setShutGroups] = useState<Set<string>>(readShutGroups)
-  const toggleGroup = (key: string) =>
-    setShutGroups((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      try {
-        localStorage.setItem(TODO_GROUPS_SHUT_KEY, JSON.stringify([...next]))
-      } catch {
-        /* private mode: just this visit */
-      }
-      return next
-    })
+  // Their folds live in the same store as every other group's (lib/folds), so
+  // the tab's Collapse all / Open all folds the tag groups too (James,
+  // 2026-11-29: "collapse all should collapse the group of tags").
+  const folds = useFolds()
+  useEffect(migrateShutGroups, [])
   // Snoozed ones wait in their own drawer until their day (James, 2026-11-19).
   const snoozed = useMemo(
     () =>
@@ -309,13 +301,15 @@ export function TodoView() {
   // List and detail: the to-do shown in full. The first one until one is picked,
   // and again once the picked one is ticked off, filtered out or deleted.
   const [picked, setPicked] = useState<string | null>(null)
-  const firstShown = orderBy === 'tag' ? tagGroups.find((g) => !shutGroups.has(groupKey(g)))?.items[0] : byName[0]
+  const firstShown = orderBy === 'tag' ? tagGroups.find((g) => !folds.has(tagFoldId(g)))?.items[0] : byName[0]
   const current = layout === 'detail' ? (open.find((x) => x.id === picked) ?? firstShown ?? open[0]) : undefined
   // The groups on show that have a fold: list and detail's open ones are
   // single lines, their items in the pane.
   // The groups folded away: a fold re-splits the columns (ColumnList).
-  const folds = useFolds()
-  const foldable = onShow.filter((x) => x.items?.length && !(layout === 'detail' && !x.doneAt && open.includes(x))).map((x) => x.id)
+  const foldable = [
+    ...(orderBy === 'tag' ? tagGroups.map(tagFoldId) : []),
+    ...onShow.filter((x) => x.items?.length && !(layout === 'detail' && !x.doneAt && open.includes(x))).map((x) => x.id),
+  ]
 
   /** One open to-do, drawn the way `look` says; `list` is the run it sits in. */
   const openItem = (x: Todo, list: Todo[], i: number, look: Look) => (
@@ -395,12 +389,13 @@ export function TodoView() {
       <div className="space-y-3">
         {tagGroups.map((g) => {
           const key = groupKey(g)
-          const shut = shutGroups.has(key)
+          const fold = tagFoldId(g)
+          const shut = folds.has(fold)
           return (
             <section key={key}>
               <button
                 type="button"
-                onClick={() => toggleGroup(key)}
+                onClick={() => setFolds([fold], !shut)}
                 aria-expanded={!shut}
                 className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
               >
@@ -1058,16 +1053,27 @@ function readTodoOrder(): TodoOrder {
   }
 }
 
-function readShutGroups(): Set<string> {
+/**
+ * Tag groups folded before they joined lib/folds (one day, 2026-11-29) kept
+ * their own key: carried over once, then the old key goes.
+ */
+function migrateShutGroups() {
   try {
-    const v = JSON.parse(localStorage.getItem(TODO_GROUPS_SHUT_KEY) ?? '[]')
-    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+    const raw = localStorage.getItem(TODO_GROUPS_SHUT_KEY)
+    if (raw == null) return
+    const v = JSON.parse(raw)
+    const keys = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+    if (keys.length) setFolds(keys.map((k) => TAG_FOLD_PREFIX + k), true)
+    localStorage.removeItem(TODO_GROUPS_SHUT_KEY)
   } catch {
-    return new Set()
+    /* private mode: nothing was kept */
   }
 }
 
 const groupKey = (g: TodoGroup) => g.tag?.id ?? UNTAGGED_GROUP
+/** A tag group's id in lib/folds, apart from the to-do ids folded there. */
+const TAG_FOLD_PREFIX = 'tag-group:'
+const tagFoldId = (g: TodoGroup) => TAG_FOLD_PREFIX + groupKey(g)
 
 function listClass(layout: Shown): string {
   switch (layout) {
