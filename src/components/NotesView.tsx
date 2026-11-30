@@ -21,12 +21,13 @@ import { tagNames } from '../lib/filter'
 import { Elsewhere } from './Elsewhere'
 import { TagChip, TagDot } from './TagChip'
 import { TagCombo } from './TagCombo'
-import { btnDanger, emptyBox, orbitRow, btnGhost, btnPrimary, btnSubtle, BtnKey, MapGlyph, PlusIcon, tabHeading, TuneGlyph } from './ui'
-import { usePanelStore } from '../stores/panelStore'
+import { btnDanger, emptyBox, orbitRow, btnGhost, btnPrimary, btnSubtle, BtnKey, PlusIcon, tabHeading } from './ui'
 import { phoneScreens } from '../native/shell'
 import { useT } from '../i18n'
 import { hasLocation } from '../lib/geo'
 import { DetailMarks } from './DetailMarks'
+import { tintProps } from './Tint'
+import { MapChip } from './MapChip'
 
 /**
  * The Notes tab (James, 2026-10-23), there only with Tune this app ▸ Notes
@@ -124,7 +125,6 @@ export function NotesView() {
   // Select ▸ Convert (James, 2026-11-03): the choice of template.
   const [converting, setConverting] = useState(false)
   const convert = useNoteStore((s) => s.convert)
-  const edit = useNoteStore((s) => s.edit)
   const [copied, setCopied] = useState(false)
   const lastIndex = useRef<number | null>(null)
   const toggle = (id: string, index: number, range: boolean) => {
@@ -184,12 +184,6 @@ export function NotesView() {
           {!phoneScreens() && <p className="text-sm text-slate-500">{t('notes.intro')}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* The map's on the phone's top bar; here a button. */}
-          {!phoneScreens() && (
-            <button type="button" className={`${btnGhost} !px-2.5`} onClick={() => usePanelStore.getState().open('map')} aria-label={t('map.title')} title={t('map.title')}>
-              <MapGlyph />
-            </button>
-          )}
           {/* On the phone the top bar's + does this. */}
           {!phoneScreens() && (
             <button type="button" className={btnPrimary} onClick={() => newNote()}>
@@ -209,7 +203,8 @@ export function NotesView() {
         filtering={active !== null || activeTags.length > 0}
         onEnter={() => addTyped(query)}
       >
-        {((templates.length > 0 && notes.length > 0) || usedTags.length > 0) && (
+        {/* Always: the map is the row's last chip (MapChip). */}
+        {(
           <TemplateFilter
             templates={notes.length > 0 ? templates : []}
             active={active}
@@ -361,7 +356,6 @@ export function NotesView() {
                           template={tpl}
                           tags={tagById}
                           onOpen={() => view(n.id)}
-                          onFineTune={() => edit(n.id)}
                           select={
                             web
                               ? { checked: wsel.has(n.id), onChange: () => wsel.toggle(n.id), label: t('nsel.select_label', { title: n.title || t('c.untitled') }) }
@@ -498,6 +492,7 @@ function TemplateFilter({
           {tags.count > 0 && ` · ${tags.count}`}
         </button>
       )}
+      <MapChip />
     </div>
   )
 }
@@ -507,7 +502,6 @@ function NoteRow({
   template,
   tags,
   onOpen,
-  onFineTune,
   selected,
   select,
 }: {
@@ -515,12 +509,6 @@ function NoteRow({
   template?: NoteTemplate
   tags: Map<string, Tag>
   onOpen: (e?: React.MouseEvent) => void
-  /**
-   * Straight to the note's form, from the sliders in the card's corner, as on
-   * a contact's card (James, 2026-11-03: "the same formatting in notes").
-   * Not while selecting: then the whole card is the tick box.
-   */
-  onFineTune?: () => void
   /** In selection mode: whether it is ticked (the card is the tick box). */
   selected?: boolean
   /**
@@ -541,6 +529,10 @@ function NoteRow({
   // Only places that still exist (and a tab to show them on) earn the 🏠.
   const placesOn = useSettingsStore((s) => s.places)
   const linkedPlace = usePlaceStore((s) => placesOn && Boolean(note.placeIds?.some((id) => s.places.some((p) => p.id === id))))
+  // Its pastel (lib/tint.ts); the selected wash wins while it is ticked. The
+  // Fine-tune sliders in the corner went on 2026-11-30 (James: "no longer
+  // needed as we have quick actions"): Fine-tune is in the note's page bar.
+  const tinted = selected ? { className: '' } : tintProps(note.tint, dots)
   return (
     // `relative`: the Fine-tune button is a SIBLING over the card's corner,
     // never inside it (a button in a button is invalid HTML; see ContactRow).
@@ -553,7 +545,8 @@ function NoteRow({
       {...(selected !== undefined ? { role: 'checkbox', 'aria-checked': selected } : {})}
       className={`${orbitRow} relative flex h-full w-full flex-col gap-1 border bg-slate-900 p-3.5 text-left transition-colors hover:border-slate-700 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
         selected ? 'border-orange-500 bg-orange-500/10' : 'border-slate-800'
-      } ${selected !== undefined || select ? 'pl-11' : ''} ${onFineTune ? 'pr-11' : ''}`}
+      } ${selected !== undefined || select ? 'pl-11' : ''} ${tinted.className}`}
+      style={tinted.style}
     >
       {selected !== undefined && (
         <span
@@ -602,17 +595,6 @@ function NoteRow({
     </button>
     {select && (
       <SelectCheckbox checked={select.checked} onChange={select.onChange} label={select.label} className="bb-nsel absolute left-3.5 top-4" />
-    )}
-    {onFineTune && (
-      <button
-        type="button"
-        onClick={onFineTune}
-        aria-label={t('row.fine_tune_label', { name: note.title || t('c.untitled') })}
-        title={t('row.fine_tune')}
-        className="absolute right-1 top-1 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-800 hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-      >
-        <TuneGlyph />
-      </button>
     )}
     </div>
   )

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- useAddPhotos lives beside the components that use it (a quick action adds photos too) */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { listPhotos, PHOTOS_PER_ITEM, type Photo } from '../lib/photos'
@@ -54,7 +55,7 @@ function usePhotos(owner: string): Shown[] {
 }
 
 /** Pick photos for an owner and keep them; says so if some did not fit. */
-function useAddPhotos(owner: string) {
+export function useAddPhotos(owner: string) {
   const add = usePhotoStore((s) => s.add)
   const t = useT()
   return useCallback(async () => {
@@ -71,14 +72,18 @@ const quiet =
 /**
  * A record's photos where there is room for a row of them (a note's page, a
  * place's page, a to-do's form and detail): thumbnails, then the quiet camera
- * button to add another (until the cap).
+ * button to add another (until the cap). On a page with quick actions the
+ * camera is one of them instead (James, 2026-11-30: "Move the camera icon so
+ * it's on the quick actions list"), so the strip is the photos alone
+ * (`addable={false}`) and nothing at all until there is one.
  */
-export function PhotoStrip({ owner, name, className = '' }: { owner: string; name: string; className?: string }) {
+export function PhotoStrip({ owner, name, className = '', addable = true }: { owner: string; name: string; className?: string; addable?: boolean }) {
   const t = useT()
   const shown = usePhotos(owner)
   const addPhotos = useAddPhotos(owner)
   const [open, setOpen] = useState<number | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  if (!addable && shown.length === 0) return null
   return (
     <div ref={box} data-photos className={`flex flex-wrap items-center gap-2 ${className}`}>
       {shown.map((s, i) => (
@@ -92,7 +97,7 @@ export function PhotoStrip({ owner, name, className = '' }: { owner: string; nam
           <img src={s.url} alt="" className="h-full w-full object-cover" draggable={false} />
         </button>
       ))}
-      {shown.length < PHOTOS_PER_ITEM && (
+      {addable && shown.length < PHOTOS_PER_ITEM && (
         <button type="button" onClick={() => void addPhotos()} aria-label={t('photo.add_to', { name })} title={t('photo.add')} className={`${quiet} h-9 w-9`}>
           <CameraIcon />
         </button>

@@ -19,6 +19,7 @@ import { hasLocation, locationText, type Location } from '../lib/geo'
 import { mapsUrl } from '../lib/notes'
 import { QuickActions, type QuickButton } from '../components/QuickActions'
 import { TagSheet } from '../components/TagSheet'
+import { TintSheet } from '../components/Tint'
 import { contactsAvailability, ContactsPermissionError, pickOneContact } from '../lib/deviceContacts'
 import { CONTACT_ACTIONS, type ContactAction } from '../lib/quickActions'
 import { copyText } from '../lib/clipboard'
@@ -62,6 +63,8 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
   const [chats, setChats] = useState<ChatApp[] | null>(null)
   const [addPlace, setAddPlace] = useState<Location | null>(null)
   const [tagging, setTagging] = useState(false)
+  const [tinting, setTinting] = useState(false)
+  const allTags = useBookStore((s) => s.tags)
   const canPick = contactsAvailability() !== 'none'
 
   const importPhone = async () => {
@@ -127,6 +130,7 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
       pressed: pinned,
       onClick: () => void setPinned(contact.id, !pinned),
     },
+    colour: { label: t('tint.title'), emoji: '\u{1F3A8}', onClick: () => setTinting(true) },
   }
 
   return (
@@ -138,6 +142,14 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
           onChange={(tagIds) => void patch(contact.id, { tagIds })}
           onClose={() => setTagging(false)}
           backLabel={contact.name || t('c.unnamed')}
+        />
+      )}
+      {tinting && (
+        <TintSheet
+          value={contact.tint}
+          tags={contact.tagIds.map((id) => allTags.find((x) => x.id === id)).filter((x) => x !== undefined)}
+          onChange={(tint) => void patch(contact.id, { tint })}
+          onClose={() => setTinting(false)}
         />
       )}
       {chats && (

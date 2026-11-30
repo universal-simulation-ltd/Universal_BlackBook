@@ -22,6 +22,7 @@ import { toNotes, type Note } from './notes'
 import { toReminders } from './reminders'
 import { isPattern } from './patterns'
 import { toLocation } from './geo'
+import { toTint } from './tint'
 import { toTemplates, type NoteTemplate } from './templates'
 import { wipePhotos } from './photos'
 
@@ -142,6 +143,7 @@ function toContact(raw: unknown): Contact | null {
     ...(toReminders(r.reminders) ? { reminders: toReminders(r.reminders) } : {}),
     ...(toPhoneLink(r.phoneLink) ? { phoneLink: toPhoneLink(r.phoneLink) } : {}),
     ...(toLocation(r.location) ? { location: toLocation(r.location) } : {}),
+    ...(toTint(r.tint) ? { tint: toTint(r.tint) } : {}),
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : Date.now(),
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : Date.now(),
   }

@@ -12,7 +12,7 @@
 
 import { isSupportedLanguage, type ThemePref } from '@unisim/sdk'
 import { FORM_FIELDS, isFormField, type FormField } from './formFields'
-import { normaliseContactActions, normaliseQuickActions, type ContactAction, type QuickAction, type Slots } from './quickActions'
+import { normaliseContactActions, normalisePlaceActions, normaliseQuickActions, normaliseTodoActions, type ContactAction, type PlaceAction, type QuickAction, type Slots, type TodoAction } from './quickActions'
 import { TABS, type Tab } from './tabs'
 
 /**
@@ -31,6 +31,12 @@ export interface Tuning {
   fillLocation: boolean
   noteActions: Slots<QuickAction>
   contactActions: Slots<ContactAction>
+  /**
+   * A to-do's and a place's rows (2026-11-30). Absent from a device on an
+   * older build: it then says nothing about them, and ours stand.
+   */
+  todoActions?: Slots<TodoAction>
+  placeActions?: Slots<PlaceAction>
   /** Absent from a device that has not seen its look yet: it then says nothing about it. */
   look?: Look
   at: number
@@ -69,6 +75,8 @@ export function parseTuning(raw: unknown): Tuning | null {
     fillLocation: r.fillLocation === true,
     noteActions: normaliseQuickActions(r.noteActions),
     contactActions: normaliseContactActions(r.contactActions),
+    ...(Array.isArray(r.todoActions) && { todoActions: normaliseTodoActions(r.todoActions) }),
+    ...(Array.isArray(r.placeActions) && { placeActions: normalisePlaceActions(r.placeActions) }),
     look: parseLook(r.look),
     at: r.at,
   }

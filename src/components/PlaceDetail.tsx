@@ -1,5 +1,14 @@
 import { useEffect, useId, useState } from 'react'
-import { PhotoStrip } from './Photos'
+import { PhotoStrip, useAddPhotos } from './Photos'
+import { FullPage } from './FullPage'
+import { QuickActions, type QuickButton } from './QuickActions'
+import { TagSheet } from './TagSheet'
+import { TintSheet } from './Tint'
+import { PLACE_ACTIONS, type PlaceAction } from '../lib/quickActions'
+import { copyText } from '../lib/clipboard'
+import { shareText } from '../lib/share'
+import { useSettingsStore } from '../stores/settingsStore'
+import { useNativeNav } from '../native/nav'
 import { photoOwner } from '../lib/photos'
 import { Capacitor } from '@capacitor/core'
 import { GrowingTextarea } from '@unisim/sdk'
@@ -44,8 +53,7 @@ export function PlaceDetail({ id }: { id: string }) {
   const nameId = useId()
   const detailsId = useId()
   const [locating, setLocating] = useState<Location | null>(null)
-  // The phone app's page has Back and Fine-tune in its bar already.
-  const kit = usePhoneKit()
+  const [sheet, setSheet] = useState<'tags' | 'colour' | null>(null)
   // Deleted (here or by another device's sync): nothing to show.
   useEffect(() => {
     if (!place) view(null)
@@ -57,116 +65,125 @@ export function PlaceDetail({ id }: { id: string }) {
   const address = located ? locationLines(place.location!, t.locale) : []
   const title = fresh && !place.name.trim() ? t('place.new_title') : place.name || t('c.unnamed')
   const close = () => void closePage()
-  const fineTune = (
-    <button type="button" className={btnGhost} onClick={() => edit(place.id)}>
-      {t('place.edit')}
-    </button>
-  )
 
   return (
-    <Modal title={title} onClose={close} backLabel={t('tab_places')} phoneActions={fineTune}>
-      <div className="space-y-5">
-        {fresh && (
-          <div>
-            <label htmlFor={nameId} className={label}>
-              {t('form.name')}
-            </label>
-            <input
-              id={nameId}
-              className={`${inputCls} text-lg font-semibold`}
-              value={place.name}
-              placeholder={t('place.name_where')}
-              autoComplete="off"
-              autoFocus={autoFocusOK()}
-              onChange={(e) => void patch(place.id, { name: e.target.value })}
-              onBlur={(e) => {
-                const v = e.target.value.trim()
-                if (v !== e.target.value) void patch(place.id, { name: v })
-              }}
+    <FullPage
+      title={title}
+      editTitle={
+        fresh
+          ? undefined
+          : { value: place.name, label: t('form.name'), placeholder: t('place.name_where'), onSave: (name) => name.trim() && void patch(place.id, { name: name.trim() }) }
+      }
+      backLabel={t('tab_places')}
+      onClose={close}
+      onFineTune={() => edit(place.id)}
+      actions={<PlaceQuickActions place={place} onLocate={() => setLocating(place.location ?? newLocation())} onSheet={setSheet} />}
+      layers={
+        <>
+          {locating && (
+            <LocationSheet
+              start={locating}
+              ask={!located}
+              hasOne={located}
+              onSave={(location) => void patch(place.id, { location })}
+              onClose={() => setLocating(null)}
             />
-          </div>
-        )}
-
-        <PlaceQuickActions place={place} onLocate={() => setLocating(place.location ?? newLocation())} />
-
-        {located && (
-          <div className="flex items-start justify-between gap-3">
-            <address className="text-sm not-italic text-slate-300">
-              {address.map((line, i) => (
-                <span key={i} className="block">
-                  {line}
-                </span>
-              ))}
-            </address>
-            <button type="button" className={btnSubtle} onClick={() => setLocating(place.location ?? newLocation())}>
-              {t('place.change_location')}
-            </button>
-          </div>
-        )}
-        {chips.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {chips.map((c) => (
-              <TagChip key={c.id} name={c.name} colour={c.colour} pattern={c.pattern} />
-            ))}
-          </div>
-        )}
-        {/* Photos, on this device only: a faint camera until one is added. */}
-        <PhotoStrip owner={photoOwner('place', place.id)} name={place.name || t('c.untitled')} />
-        {fresh ? (
-          <div>
-            <label htmlFor={detailsId} className={label}>
-              {t('place.details')}
-            </label>
-            <GrowingTextarea
-              id={detailsId}
-              className={textareaCls}
-              rows={2}
-              value={place.details}
-              placeholder={t('place.details_placeholder')}
-              onChange={(e) => void patch(place.id, { details: e.target.value })}
-            />
-            <p className="mt-2 text-sm text-slate-500">{t('place.fresh_hint')}</p>
-          </div>
-        ) : (
-          place.details.trim() && <p className="whitespace-pre-wrap break-words text-sm text-slate-300">{place.details}</p>
-        )}
-
-        <PlaceComments place={place} />
-
-        <PlaceLinks place={place} onLeave={close} />
-
-        {!kit && (
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-            {fineTune}
-            <button type="button" className={btnPrimary} onClick={close}>
-              {fresh ? t('c.done') : t('c.close')}
-            </button>
-          </div>
-        )}
-      </div>
-      {locating && (
-        <LocationSheet
-          start={locating}
-          ask={!located}
-          hasOne={located}
-          onSave={(location) => void patch(place.id, { location })}
-          onClose={() => setLocating(null)}
-        />
+          )}
+          {sheet === 'tags' && (
+            <TagSheet value={place.tagIds} onChange={(tagIds) => void patch(place.id, { tagIds })} onClose={() => setSheet(null)} backLabel={place.name || t('c.unnamed')} />
+          )}
+          {sheet === 'colour' && <TintSheet value={place.tint} tags={chips} onChange={(tint) => void patch(place.id, { tint })} onClose={() => setSheet(null)} />}
+        </>
+      }
+    >
+      {fresh && (
+        <div>
+          <label htmlFor={nameId} className={label}>
+            {t('form.name')}
+          </label>
+          <input
+            id={nameId}
+            className={`${inputCls} text-lg font-semibold`}
+            value={place.name}
+            placeholder={t('place.name_where')}
+            autoComplete="off"
+            autoFocus={autoFocusOK()}
+            onChange={(e) => void patch(place.id, { name: e.target.value })}
+            onBlur={(e) => {
+              const v = e.target.value.trim()
+              if (v !== e.target.value) void patch(place.id, { name: v })
+            }}
+          />
+        </div>
       )}
-    </Modal>
+
+      {located && (
+        <div className="flex items-start justify-between gap-3">
+          <address className="text-sm not-italic text-slate-300">
+            {address.map((line, i) => (
+              <span key={i} className="block">
+                {line}
+              </span>
+            ))}
+          </address>
+          <button type="button" className={btnSubtle} onClick={() => setLocating(place.location ?? newLocation())}>
+            {t('place.change_location')}
+          </button>
+        </div>
+      )}
+      {chips.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {chips.map((c) => (
+            <TagChip key={c.id} name={c.name} colour={c.colour} pattern={c.pattern} />
+          ))}
+        </div>
+      )}
+      {/* Photos, on this device only; 📷 in the quick actions adds one. */}
+      <PhotoStrip owner={photoOwner('place', place.id)} name={place.name || t('c.untitled')} addable={false} />
+      {fresh ? (
+        <div>
+          <label htmlFor={detailsId} className={label}>
+            {t('place.details')}
+          </label>
+          <GrowingTextarea
+            id={detailsId}
+            className={textareaCls}
+            rows={2}
+            value={place.details}
+            placeholder={t('place.details_placeholder')}
+            onChange={(e) => void patch(place.id, { details: e.target.value })}
+          />
+          <p className="mt-2 text-sm text-slate-500">{t('place.fresh_hint')}</p>
+        </div>
+      ) : (
+        place.details.trim() && <p className="whitespace-pre-wrap break-words text-sm text-slate-300">{place.details}</p>
+      )}
+
+      <PlaceComments place={place} />
+
+      <PlaceLinks place={place} onLeave={close} />
+    </FullPage>
   )
 }
 
 /**
- * The row of emoji buttons across the top of a place, in the people form's
- * style (QuickActions): 📍 directions, or — with no address yet — roughly
- * where you are, to change if you like; 📞 call; 🌐 website; 📌 pin. Call and
- * Website with nothing to use are drawn fainter and open Fine-tune.
+ * A place's quick actions, the pattern every page has (James, 2026-11-30):
+ * two of your own (📍 directions — or, with no address yet, roughly where you
+ * are — and 📞 call to start), a "+" to keep another, and "…" for any of the
+ * rest once: 🌐 website, 📌 pin, 📷 a photo, 🏷️ tags, 🎨 the card's colour,
+ * share and copy. Call and Website with nothing to use are drawn fainter and
+ * open Fine-tune.
  */
-function PlaceQuickActions({ place, onLocate }: { place: Place; onLocate: () => void }) {
+function PlaceQuickActions({ place, onLocate, onSheet }: { place: Place; onLocate: () => void; onSheet: (sheet: 'tags' | 'colour') => void }) {
   const t = useT()
   const edit = usePlaceStore((s) => s.edit)
   const setPinned = usePlaceStore((s) => s.setPinned)
+  const order = useSettingsStore((s) => s.placeActions)
+  const setSettings = useSettingsStore((s) => s.set)
+  const addPhotos = useAddPhotos(photoOwner('place', place.id))
+  const kit = usePhoneKit()
+  const say = useNativeNav((s) => s.say)
+  const [status, setStatus] = useState<string | null>(null)
   const native = Capacitor.isNativePlatform()
   const located = hasLocation(place.location)
   const maps = located ? mapsUrl({ ...place.location!, place: place.name }, Capacitor.getPlatform(), t.locale) : null
@@ -177,37 +194,46 @@ function PlaceQuickActions({ place, onLocate }: { place: Place; onLocate: () => 
     if (native || !newTab) window.location.href = url
     else window.open(url, '_blank', 'noopener,noreferrer')
   }
-  const box =
-    'flex min-h-[56px] select-none items-center justify-center rounded-2xl border border-slate-800 bg-slate-900 text-[28px] leading-none transition-colors hover:border-slate-700 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'
-  const buttons = [
-    { key: 'place', emoji: '\u{1F4CD}', label: located ? t('place.directions') : t('place.add_location'), muted: !located, onClick: () => (maps ? go(maps, true) : onLocate()) },
-    { key: 'call', emoji: '\u{1F4DE}', label: t('place.call'), muted: !tel, onClick: () => (tel ? go(`tel:${tel}`, false) : edit(place.id)) },
-    { key: 'web', emoji: '\u{1F310}', label: t('place.website_open'), muted: !web, onClick: () => (web ? go(web, true) : edit(place.id)) },
-    {
-      key: 'pin',
+  const tell = (message: string) => {
+    if (kit) return say(message)
+    setStatus(message)
+    setTimeout(() => setStatus(null), 2000)
+  }
+  const text = () => [place.name, ...(located ? locationLines(place.location!, t.locale) : []), place.phone, place.website].map((v) => v.trim()).filter(Boolean).join('\n')
+  const buttons: Record<PlaceAction, QuickButton> = {
+    place: { emoji: '\u{1F4CD}', label: located ? t('place.directions') : t('place.add_location'), muted: !located, onClick: () => (maps ? go(maps, true) : onLocate()) },
+    call: { emoji: '\u{1F4DE}', label: t('place.call'), muted: !tel, onClick: () => (tel ? go(`tel:${tel}`, false) : edit(place.id)) },
+    web: { emoji: '\u{1F310}', label: t('place.website_open'), muted: !web, onClick: () => (web ? go(web, true) : edit(place.id)) },
+    pin: {
       emoji: '\u{1F4CC}',
       label: place.pinnedAt ? t('todo.unpin') : t('todo.pin'),
       pressed: Boolean(place.pinnedAt),
       onClick: () => void setPinned(place.id, !place.pinnedAt),
     },
-  ]
+    photo: { emoji: '\u{1F4F7}', label: t('photo.add'), onClick: () => void addPhotos() },
+    tags: { emoji: '\u{1F3F7}\u{FE0F}', label: t('field.tags'), onClick: () => onSheet('tags') },
+    colour: { emoji: '\u{1F3A8}', label: t('tint.title'), onClick: () => onSheet('colour') },
+    share: {
+      emoji: '\u{1F4E4}',
+      label: t('action_share'),
+      onClick: () =>
+        void shareText(place.name || t('c.unnamed'), text()).then((done) => {
+          if (done === 'copied') tell(t('notes.copied'))
+          else if (done === 'failed') tell(t('export.copy_failed'))
+        }),
+    },
+    copy: { emoji: '\u{1F4CB}', label: t('notes.copy'), onClick: () => void copyText(text()).then((ok) => tell(ok ? t('notes.copied') : t('export.copy_failed'))) },
+  }
   return (
-    <div className="grid grid-cols-4 gap-2" role="group" aria-label={t('actions_label')}>
-      {buttons.map((b) => (
-        <button
-          key={b.key}
-          type="button"
-          data-qa={b.key}
-          aria-label={b.label}
-          aria-pressed={b.pressed}
-          title={b.label}
-          onClick={b.onClick}
-          className={`${box} ${b.muted ? 'opacity-40' : ''} ${b.pressed ? 'border-orange-500/70' : ''}`}
-        >
-          <span aria-hidden>{b.emoji}</span>
-        </button>
-      ))}
-    </div>
+    <QuickActions
+      buttons={buttons}
+      all={PLACE_ACTIONS}
+      order={order}
+      onChange={(placeActions) => setSettings({ placeActions })}
+      label={t('actions_label')}
+      status={status}
+      footer={Boolean(kit)}
+    />
   )
 }
 

@@ -143,6 +143,11 @@ export interface Contact {
    */
   pinnedAt?: number
   /**
+   * The card's pastel (lib/tint.ts, 2026-11-30): absent follows its tags,
+   * 'none' is plain, else a swatch key or `#rrggbb` of its own.
+   */
+  tint?: string
+  /**
    * Added by an Email list and never as a contact (owner's request,
    * 2026-09-17: "if the user is only in a list then don't show them in the
    * contact tab"). Such a person is left out of Contacts — search included —

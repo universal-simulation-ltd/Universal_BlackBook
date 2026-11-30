@@ -53,6 +53,7 @@ import { isPattern } from './patterns'
 import { normaliseOrder, type Tab } from './tabs'
 import { mergeNotes, toContactIds, type Note } from './notes'
 import { toLocation } from './geo'
+import { toTint } from './tint'
 import { mergeTemplates, toFieldValues, toTemplates, TEMPLATE_LIMITS, type NoteTemplate } from './templates'
 import { toPhoneLink, type Contact, type Tag } from './types'
 
@@ -285,6 +286,7 @@ function parseContact(raw: unknown, known: Set<string>): Contact | null {
     ...(toReminders(raw.reminders) ? { reminders: toReminders(raw.reminders) } : {}),
     ...(toPhoneLink(raw.phoneLink) ? { phoneLink: toPhoneLink(raw.phoneLink) } : {}),
     ...(toLocation(raw.location) ? { location: toLocation(raw.location) } : {}),
+    ...(toTint(raw.tint) ? { tint: toTint(raw.tint) } : {}),
     createdAt,
     updatedAt: time(raw.updatedAt, createdAt),
   }
@@ -314,6 +316,7 @@ function parseTodo(raw: unknown, known: Set<string>): Todo | null {
     ...(typeof raw.rank === 'number' && Number.isFinite(raw.rank) && Math.abs(raw.rank) <= 1e6 ? { rank: Math.round(raw.rank) } : {}),
     ...(items ? { items } : {}),
     ...(base?.snoozedUntil ? { snoozedUntil: base.snoozedUntil } : {}),
+    ...(toTint(raw.tint) ? { tint: toTint(raw.tint) } : {}),
     createdAt,
     updatedAt: time(raw.updatedAt, createdAt),
   }
@@ -345,6 +348,7 @@ function parseNote(raw: unknown, known: Set<string>): Note | null {
     ...(fields ? { fields } : {}),
     ...(tagIds.length ? { tagIds } : {}),
     ...(optTime(raw.pinnedAt) ? { pinnedAt: optTime(raw.pinnedAt) } : {}),
+    ...(toTint(raw.tint) ? { tint: toTint(raw.tint) } : {}),
     createdAt,
     updatedAt: time(raw.updatedAt, createdAt),
   }

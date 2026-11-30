@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { FORM_FIELDS, type FormField } from '../lib/formFields'
 import { normaliseOrder, TABS, type Tab } from '../lib/tabs'
-import { normaliseContactActions, normaliseQuickActions, type ContactAction, type QuickAction, type Slots } from '../lib/quickActions'
+import { normaliseContactActions, normalisePlaceActions, normaliseQuickActions, normaliseTodoActions, type ContactAction, type PlaceAction, type QuickAction, type Slots, type TodoAction } from '../lib/quickActions'
+import { clearFoldDefaults } from '../lib/folds'
 import { normaliseShownFields, parseLook, type Look } from '../lib/tuning'
 
 /**
@@ -66,6 +67,10 @@ export interface Settings {
   noteActions: Slots<QuickAction>
   /** The same for a contact's row (2026-10-27): its own order and its own pick. */
   contactActions: Slots<ContactAction>
+  /** The same for a to-do's page (James, 2026-11-30). */
+  todoActions: Slots<TodoAction>
+  /** And for a place's page (2026-11-30). */
+  placeActions: Slots<PlaceAction>
   /**
    * Signed in, the top bar says "Your Book" instead of "Bradley's Book"
    * (James, 2026-10-27: hold the name at the top to choose). Off to start.
@@ -94,13 +99,13 @@ export interface Settings {
 }
 
 /** The switches that go to the account's other devices; a change to one is stamped. */
-const SYNCED_KEYS = ['tabOrder', 'emailLists', 'todos', 'notes', 'contacts', 'places', 'shownFields', 'notifyDetails', 'fillLocation', 'noteActions', 'contactActions', 'look'] as const
+const SYNCED_KEYS = ['tabOrder', 'emailLists', 'todos', 'notes', 'contacts', 'places', 'shownFields', 'notifyDetails', 'fillLocation', 'noteActions', 'contactActions', 'todoActions', 'placeActions', 'look'] as const
 
 const KEY = 'blackbook.settings'
 // To-do and Notes are ON by default, Email lists off (James, 2026-10-23: "have
 // all active as default except email lists"). Their tick boxes are worded as
 // opt-outs ("Hide the To-do tab"), so every box still starts unticked.
-const DEFAULTS: Settings = { emailLists: false, todos: true, notes: true, contacts: true, places: true, shownFields: [], notifyDetails: false, tabOrder: [...TABS], fillLocation: false, noteActions: normaliseQuickActions(undefined), contactActions: normaliseContactActions(undefined), bookYours: false, shakeClear: false, look: null, tunedAt: 0 }
+const DEFAULTS: Settings = { emailLists: false, todos: true, notes: true, contacts: true, places: true, shownFields: [], notifyDetails: false, tabOrder: [...TABS], fillLocation: false, noteActions: normaliseQuickActions(undefined), contactActions: normaliseContactActions(undefined), todoActions: normaliseTodoActions(undefined), placeActions: normalisePlaceActions(undefined), bookYours: false, shakeClear: false, look: null, tunedAt: 0 }
 /**
  * The stored shape's version. 1 (no `v`) wrote every switch whenever any one
  * changed, so a stored `false` for To-do or Notes cannot be told from "never
@@ -130,6 +135,8 @@ function load(): Settings {
       fillLocation: raw.fillLocation === true,
       noteActions: normaliseQuickActions(raw.noteActions),
       contactActions: normaliseContactActions(raw.contactActions),
+      todoActions: normaliseTodoActions(raw.todoActions),
+      placeActions: normalisePlaceActions(raw.placeActions),
       bookYours: raw.bookYours === true,
       shakeClear: raw.shakeClear === true,
       look: parseLook(raw.look) ?? null,
@@ -168,10 +175,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const tuned = patch.tunedAt === undefined && SYNCED_KEYS.some((k) => k in patch)
     set(tuned ? { ...patch, tunedAt: Date.now() } : patch)
     try {
-      const { emailLists, todos, notes, contacts, places, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, bookYours, shakeClear, look, tunedAt } = get()
+      const { emailLists, todos, notes, contacts, places, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, todoActions, placeActions, bookYours, shakeClear, look, tunedAt } = get()
       localStorage.setItem(
         KEY,
-        JSON.stringify({ v: VERSION, emailLists, todos, notes, contacts, places, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, bookYours, shakeClear, look, tunedAt }),
+        JSON.stringify({ v: VERSION, emailLists, todos, notes, contacts, places, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, todoActions, placeActions, bookYours, shakeClear, look, tunedAt }),
       )
     } catch {
       // See the note above: the switch still works until the app is closed.
@@ -187,7 +194,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   openTune: (focus) => set({ tune: { focus: focus ?? null } }),
   closeTune: () => set({ tune: null }),
   reset: () => {
-    set({ ...DEFAULTS, tabOrder: [...TABS], noteActions: normaliseQuickActions(undefined), contactActions: normaliseContactActions(undefined) })
+    set({
+      ...DEFAULTS,
+      tabOrder: [...TABS],
+      noteActions: normaliseQuickActions(undefined),
+      contactActions: normaliseContactActions(undefined),
+      todoActions: normaliseTodoActions(undefined),
+      placeActions: normalisePlaceActions(undefined),
+    })
+    // And what a long press on a fold made the default (lib/folds.ts).
+    clearFoldDefaults()
     try {
       localStorage.removeItem(KEY)
     } catch {

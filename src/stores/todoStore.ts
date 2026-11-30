@@ -54,6 +54,15 @@ interface TodoState {
   tagFilter: string[]
   /** 'new', a to-do's id, or null — the form is open on it. */
   editing: string | null
+  /**
+   * A to-do's id, or null — its full-screen page is open (James, 2026-11-30:
+   * "When opening a to-do item, show it full screen and add the quick action
+   * buttons"). Fine-tune opens the form over it.
+   */
+  viewing: string | null
+  view: (id: string | null) => void
+  /** Change some of a to-do's fields from its page. Saves at once. */
+  patch: (id: string, fields: Partial<Pick<Todo, 'title' | 'details' | 'due' | 'tagIds' | 'tint'>>) => Promise<void>
   /** A new to-do's title, typed into the tab's search first ("Add “…”"). */
   prefillTitle: string | null
   /** A new to-do, its title already in it. */
@@ -104,6 +113,7 @@ export const useTodoStore = create<TodoState>((set, get) => {
     loaded: false,
     tagFilter: [],
     editing: null,
+    viewing: null,
     prefillTitle: null,
 
     init: async () => {
@@ -118,6 +128,17 @@ export const useTodoStore = create<TodoState>((set, get) => {
 
     setTagFilter: (tagFilter) => set({ tagFilter }),
     edit: (editing) => set({ editing, prefillTitle: null }),
+    view: (viewing) => set({ viewing }),
+
+    patch: async (id, fields) => {
+      const was = get().todos.find((t) => t.id === id)
+      if (!was) return
+      const next: Todo = { ...was, ...fields, updatedAt: Date.now() }
+      // Nothing left undefined on the record: absent is the stored "not set".
+      for (const k of Object.keys(fields) as (keyof typeof fields)[]) if (fields[k] === undefined) delete next[k]
+      if (next.title.trim() === '') next.title = was.title
+      await commit(get().todos.map((t) => (t.id === id ? next : t)))
+    },
     startTodo: (title) => set({ editing: 'new', prefillTitle: title }),
 
     save: async (draft) => {
@@ -138,6 +159,8 @@ export const useTodoStore = create<TodoState>((set, get) => {
           : {}),
         ...(draft.snoozedUntil ? { snoozedUntil: draft.snoozedUntil } : {}),
         ...(draft.daily ? { daily: true } : {}),
+        // Its pastel is set from its page, never by the form.
+        ...(existing?.tint ? { tint: existing.tint } : {}),
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
       }
@@ -196,7 +219,7 @@ export const useTodoStore = create<TodoState>((set, get) => {
     },
 
     remove: async (id) => {
-      set((s) => ({ editing: s.editing === id ? null : s.editing }))
+      set((s) => ({ editing: s.editing === id ? null : s.editing, viewing: s.viewing === id ? null : s.viewing }))
       await commit(get().todos.filter((t) => t.id !== id))
     },
 
@@ -277,7 +300,7 @@ export const useTodoStore = create<TodoState>((set, get) => {
     },
 
     replace: async (todos) => {
-      set({ editing: null, loaded: true })
+      set({ editing: null, viewing: null, loaded: true })
       await commit(renewDaily(todos))
     },
   }

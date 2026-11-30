@@ -27,12 +27,15 @@ import { FocusActions, SelectFrame, selectAct, selectDanger, UndoBar, useHold, u
 import { ListChip } from './ListChip'
 import { TagDot } from './TagChip'
 import { TagPicker } from './TagPicker'
-import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, onWeb, orbitRow, PlusIcon, TuneGlyph } from './ui'
+import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, onWeb, orbitRow, PlusIcon } from './ui'
 import { currentT, useT } from '../i18n'
 import { usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { hasLocation } from '../lib/geo'
 import { DetailMarks } from './DetailMarks'
+import { foldDefault } from '../lib/folds'
+import { tintProps } from './Tint'
+import { foldAsDefault, LongPressButton } from './longPress'
 
 // The glyphs the swipe actions carry. SVG and not emoji: 🗑 is one of the
 // codepoints with no glyph in iOS's system font (see Modal's CloseGlyph), and
@@ -133,7 +136,6 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
   const tags = useBookStore((s) => s.tags)
   const query = useBookStore((s) => s.query)
   const emailLists = useSettingsStore((s) => s.emailLists)
-  const edit = useBookStore((s) => s.edit)
   const newContact = useBookStore((s) => s.newContact)
   // Signed in, the book is (or is about to be) backed up online too, so
   // "it stays on this device" is only said to somebody signed out.
@@ -169,7 +171,8 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
   /** Is the "hidden from this list" drawer open? Never persisted — it is a
       management view, and it should be shut again the next time you come
       looking for whose birthday is next. */
-  const [showHidden, setShowHidden] = useState(false)
+  // Shut to start, unless a long press made open the default (lib/folds.ts).
+  const [showHidden, setShowHidden] = useState(() => !foldDefault('hidden'))
   /**
    * Select mode (owner's request, 2026-09-27): tap cards to pick several, then
    * act on them all at once. `null` when off. While it is on a tap SELECTS
@@ -424,7 +427,6 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
                     // Straight to the form: the card exists so a mistake is
                     // one tap from fixed, and opening the person first would
                     // make it two.
-                    onFineTune={() => edit(c.id)}
                   />
                 </div>
               </div>
@@ -472,10 +474,13 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
           )}
         </div>
       </div>
-      {web && (
-        // Sticky once something is ticked, so Delete selected stays in reach
-        // while ticking down a long list (as the phone's select bar is).
-        <div className={sel.count > 0 ? 'sticky top-0 z-30 -mx-1 mb-2 bg-slate-950 px-1 py-1' : 'mb-2'}>
+      {/* Select all and the bar only once one is ticked (James, 2026-11-30, a
+          suite rule: "Select all" only once something is selected); until
+          then each card's own box is the way in. */}
+      {web && sel.count > 0 && (
+        // Sticky, so Delete selected stays in reach while ticking down a long
+        // list (as the phone's select bar is).
+        <div className="sticky top-0 z-30 -mx-1 mb-2 bg-slate-950 px-1 py-1">
           <SelectionBar
             sel={sel}
             noun={{ one: t('sel.person_noun'), other: t('sel.people_noun') }}
@@ -604,7 +609,6 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
                     : { on: 'list', hidden: Boolean(c.hideFromList) }
                 }
                 dimmed={Boolean(c.hideFromList)}
-                onFineTune={() => edit(c.id)}
                 swipeHides
                 select={
                   web
@@ -629,9 +633,12 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
           rather than sit there as cards a tap would unexpectedly open. */}
       {tidiedAway.length > 0 && !selecting && (
         <section className="mt-4 border-t border-slate-800 pt-3">
-          <button
-            type="button"
+          <LongPressButton
             onClick={() => setShowHidden((v) => !v)}
+            onLong={() => {
+              setShowHidden(!showHidden)
+              foldAsDefault(['hidden'], showHidden)
+            }}
             aria-expanded={showHidden}
             aria-controls={tidiedId}
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
@@ -645,7 +652,7 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
               <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
             </svg>
             <span className="tabular-nums">{t('list.hidden_count', { count: tidiedAway.length })}</span>
-          </button>
+          </LongPressButton>
           {showHidden && (
             <>
               <p className="mb-2 mt-1 px-1.5 text-xs text-slate-600">
@@ -674,7 +681,6 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
                         onToggleHidden={() => void setListHidden(c.id, false)}
                         hideLabel={{ on: 'list', hidden: true }}
                         dimmed
-                        onFineTune={() => edit(c.id)}
                         swipeHides
                       />
                     </SwipeRow>
@@ -688,9 +694,12 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
 
       {birthdays && hidden.length > 0 && !selecting && (
         <section className="mt-4 border-t border-slate-800 pt-3">
-          <button
-            type="button"
+          <LongPressButton
             onClick={() => setShowHidden((v) => !v)}
+            onLong={() => {
+              setShowHidden(!showHidden)
+              foldAsDefault(['hidden'], showHidden)
+            }}
             aria-expanded={showHidden}
             aria-controls={hiddenBirthdaysId}
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
@@ -706,7 +715,7 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
             <span className="tabular-nums">
               {t('list.hidden_count', { count: hidden.length })}
             </span>
-          </button>
+          </LongPressButton>
           {showHidden && (
             <>
               <p className="mb-2 mt-1 px-1.5 text-xs text-slate-600">
@@ -742,7 +751,6 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
                         onToggleHidden={() => void setBirthdayHidden(c.id, false)}
                         hideLabel={{ on: 'birthdays', hidden: true }}
                         dimmed
-                        onFineTune={() => edit(c.id)}
                         swipeHides
                       />
                     </SwipeRow>
@@ -1085,7 +1093,6 @@ export function ContactRow({
   hideLabel,
   dimmed,
   pressed,
-  onFineTune,
   select,
 }: {
   contact: Contact
@@ -1117,12 +1124,6 @@ export function ContactRow({
   /** Select mode: is this card ticked? Sets `aria-pressed` on the card. */
   pressed?: boolean
   /**
-   * Straight to the form, from the sliders icon in the card's corner — on every
-   * card (James, 2026-10-11; it was the "Last added" cards only). It owns the
-   * corner, and the hide control sits to its left when a card has both.
-   */
-  onFineTune?: () => void
-  /**
    * The website's tick box (the suite's select-several rule), over the card's
    * leading corner as a sibling of the card button, like the corner icons.
    */
@@ -1139,14 +1140,15 @@ export function ContactRow({
   const tagChips = chips.filter((t) => !isList(t))
   const listChips = chips.filter(isList)
   const isToday = countdown?.inDays === 0
-  // The corner icons, right to left: Fine-tune keeps the corner and hide sits
-  // left of it. Pinning is inside Fine-tune (James, 2026-10-11: a cleaner card).
-  const tuneAt = onFineTune ? 'right-1' : ''
-  const hideAt = onFineTune ? 'right-10' : 'right-1'
+  // The corner icon: hide (website). The Fine-tune sliders that sat beside it
+  // went on 2026-11-30 (James: "no longer needed as we have quick actions"):
+  // Fine-tune is in the person's page bar, a tap away.
+  const hideAt = 'right-1'
   const kit = usePhoneKit()
   const hideIcon = Boolean(onToggleHidden) && !(kit && swipeHides)
-  const icons = (onFineTune ? 1 : 0) + (hideIcon ? 1 : 0)
-  const namePad = icons === 2 ? 'pr-[4.5rem]' : icons === 1 || pressed !== undefined ? 'pr-8' : ''
+  const namePad = hideIcon || pressed !== undefined ? 'pr-8' : ''
+  // Its pastel: from its tags, or its own (lib/tint.ts).
+  const tinted = tintProps(contact.tint, tagChips)
 
   return (
     // No <li> of its own: the list wraps every row in SwipeRow, which is
@@ -1181,7 +1183,8 @@ export function ContactRow({
         // (BRANDING.md → Boxes, A; ui.tsx's orbitRow).
         className={`${orbitRow} flex h-full w-full flex-col gap-2 border bg-slate-900 p-3.5 text-left transition-colors hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
           isToday ? 'border-orange-500/50 hover:border-orange-500/70' : 'border-slate-800 hover:border-slate-700'
-        } ${dimmed ? 'opacity-60' : ''} ${select ? 'pl-11' : ''}`}
+        } ${dimmed ? 'opacity-60' : ''} ${select ? 'pl-11' : ''} ${tinted.className}`}
+        style={tinted.style}
       >
         <div className="min-w-0">
           {/* The tags ride on the name as lights, not as a row of chips —
@@ -1317,20 +1320,6 @@ export function ContactRow({
         </button>
       )}
 
-      {/* Inside the card like the hide control (James, 2026-10-10): it was a
-          "Fine-tune" word on the date line above, which read as a stray label.
-          The sliders icon is the suite's Tune glyph. */}
-      {onFineTune && (
-        <button
-          type="button"
-          onClick={onFineTune}
-          aria-label={t('row.fine_tune_label', { name })}
-          title={t('row.fine_tune')}
-          className={`absolute ${tuneAt} top-1 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-800 hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`}
-        >
-          <TuneGlyph />
-        </button>
-      )}
     </div>
   )
 }

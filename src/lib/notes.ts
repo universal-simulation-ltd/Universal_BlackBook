@@ -11,6 +11,7 @@
 import { toReminders, type Reminder } from './reminders'
 import { toFieldValues } from './templates'
 import { locationLines, toLocation, type Location } from './geo'
+import { toTint } from './tint'
 
 /**
  * The system maps app for a location, no map service of our own (James,
@@ -64,6 +65,11 @@ export interface Note {
   location?: Location
   /** Pinned to the top of the Notes list (swipe right, 2026-10-25): when. Absent = not pinned. */
   pinnedAt?: number
+  /**
+   * The card's pastel (lib/tint.ts, 2026-11-30): absent follows its tags,
+   * 'none' is plain, else a swatch key or `#rrggbb` of its own.
+   */
+  tint?: string
   /** The template it was made from (lib/templates.ts), if any. */
   templateId?: string
   /** That template's fields, filled in: field id → the value as typed. */
@@ -98,6 +104,7 @@ export function toNote(raw: unknown): Note | null {
     ...(typeof r.pinnedAt === 'number' && Number.isFinite(r.pinnedAt) ? { pinnedAt: r.pinnedAt } : {}),
     ...(toFieldValues(r.fields) ? { fields: toFieldValues(r.fields) } : {}),
     ...(toNoteTagIds(r.tagIds) ? { tagIds: toNoteTagIds(r.tagIds) } : {}),
+    ...(toTint(r.tint) ? { tint: toTint(r.tint) } : {}),
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : Date.now(),
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : Date.now(),
   }

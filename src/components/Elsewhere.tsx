@@ -107,7 +107,7 @@ export function Elsewhere({ here, query }: { here: Here; query: string }) {
             tags={chips(x.tagIds)}
             onClick={() => {
               useGoTab.getState().go('todos')
-              useTodoStore.getState().edit(x.id)
+              useTodoStore.getState().view(x.id)
             }}
           />
         ))}

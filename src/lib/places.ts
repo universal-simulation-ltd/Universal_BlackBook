@@ -11,6 +11,7 @@
 import { tagNames } from './filter'
 import { locationLines, toLocation, type Location } from './geo'
 import { matchesNote, toContactIds, type Note } from './notes'
+import { toTint } from './tint'
 
 /**
  * A comment on a place (James, 2026-11-20: "you put a place in and then you
@@ -38,6 +39,11 @@ export interface Place {
   tagIds: string[]
   /** Pinned to the top of the list: when. Absent = not pinned. */
   pinnedAt?: number
+  /**
+   * The card's pastel (lib/tint.ts, 2026-11-30): absent follows its tags,
+   * 'none' is plain, else a swatch key or `#rrggbb` of its own.
+   */
+  tint?: string
   /**
    * People linked to this place (2026-11-19, "both ways, like notes"): the
    * person's view lists the places linked to them. A deleted person's id
@@ -100,6 +106,7 @@ export function toPlace(raw: unknown, knownTags?: Set<string>): Place | null {
     ...(typeof r.pinnedAt === 'number' && Number.isFinite(r.pinnedAt) ? { pinnedAt: r.pinnedAt } : {}),
     ...(toContactIds(r.contactIds) ? { contactIds: toContactIds(r.contactIds) } : {}),
     ...(toPlaceComments(r.comments) ? { comments: toPlaceComments(r.comments) } : {}),
+    ...(toTint(r.tint) ? { tint: toTint(r.tint) } : {}),
     createdAt,
     updatedAt: typeof r.updatedAt === 'number' && Number.isFinite(r.updatedAt) ? r.updatedAt : createdAt,
   }

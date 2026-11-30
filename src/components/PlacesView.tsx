@@ -16,13 +16,14 @@ import { AddTyped, ListSearch } from './ListSearch'
 import { LocationFields } from './LocationFields'
 import { Elsewhere } from './Elsewhere'
 import { PlaceActions, PlaceDetail } from './PlaceDetail'
+import { tintProps } from './Tint'
+import { MapChip } from './MapChip'
 import { useNoteStore } from '../stores/noteStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import type { Contact } from '../lib/types'
 import { newLocation } from './currentLocation'
 import { useT } from '../i18n'
-import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, inputCls, label, MapGlyph, PlusIcon, tabHeading, textareaCls } from './ui'
-import { usePanelStore } from '../stores/panelStore'
+import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, inputCls, label, PlusIcon, tabHeading, textareaCls } from './ui'
 import { autoFocusOK } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { saveKeyLabel } from '../lib/saveKey'
@@ -125,9 +126,6 @@ export function PlacesView() {
         {/* In the phone app the top bar's map and + do these. */}
         {!phoneScreens() && (
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={`${btnGhost} !px-2.5`} onClick={() => usePanelStore.getState().open('map')} aria-label={t('map.title')} title={t('map.title')}>
-              <MapGlyph />
-            </button>
             <button type="button" className={btnPrimary} onClick={() => void create()}>
               <BtnKey>
                 <PlusIcon />
@@ -139,6 +137,10 @@ export function PlacesView() {
       </div>
 
       <ListSearch value={query} onChange={setQuery} label={t('place.search')} filtering={activeFilter.length > 0} onEnter={() => addTyped(query)}>
+        {/* The map, among the filters (MapChip). */}
+        <div className="flex flex-wrap items-center gap-2">
+          <MapChip />
+        </div>
         {usedTags.length > 0 && (
           <div role="group" aria-label={t('tags.filter_by')}>
             <TagCombo
@@ -178,8 +180,10 @@ export function PlacesView() {
         </p>
       ) : (
         <>
+          {/* Select all and the bar only once one is ticked (James,
+              2026-11-30, the suite rule). */}
           {web ? (
-            <div className={webSelBarWrap(wsel.count)}>
+            wsel.count > 0 && <div className={webSelBarWrap(wsel.count)}>
               <SelectionBar
                 sel={wsel}
                 confirm={askDelete.ask}
@@ -306,11 +310,14 @@ function PlaceRow({
   const commentCount = place.comments?.length ?? 0
   const latest = commentCount ? newestComments(place)[0] : undefined
   const counts = [noteCount ? t.plural('place.notes', noteCount) : '', commentCount ? t.plural('place.comment_count', commentCount) : ''].filter(Boolean)
+  // Its pastel (lib/tint.ts), from its tags or its own.
+  const tinted = tintProps(place.tint, chips)
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-slate-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+      className={`flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-slate-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${tinted.className}`}
+      style={tinted.style}
     >
       <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center self-start rounded-full bg-slate-800 text-orange-400">
         <PinGlyph />

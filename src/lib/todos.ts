@@ -11,6 +11,7 @@ import { daysInMonth, type Today } from './birthday'
 import { tagNames } from './filter'
 import { matchesNote, type Note } from './notes'
 import type { Tag } from './types'
+import { toTint } from './tint'
 
 /** One to-do inside a group (2026-10-30): a name, and whether it is done. */
 export interface TodoItem {
@@ -36,6 +37,11 @@ export interface Todo {
    * above the rest, the latest pin first. Absent = not pinned.
    */
   pinnedAt?: number
+  /**
+   * The card's pastel (lib/tint.ts, 2026-11-30): absent follows its tags,
+   * 'none' is plain, else a swatch key or `#rrggbb` of its own.
+   */
+  tint?: string
   /**
    * Its place in an order of your own (tap, hold and drag, 2026-10-25). Lower
    * comes first. Absent on every to-do that has never been dragged: those keep
@@ -208,6 +214,7 @@ export function toTodo(raw: unknown): Todo | null {
     ...(toItems(r.items) ? { items: toItems(r.items) } : {}),
     ...(toDue(r.snoozedUntil) ? { snoozedUntil: toDue(r.snoozedUntil) } : {}),
     ...(r.daily === true ? { daily: true } : {}),
+    ...(toTint(r.tint) ? { tint: toTint(r.tint) } : {}),
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : Date.now(),
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : Date.now(),
   }

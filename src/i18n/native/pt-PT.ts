@@ -8,7 +8,7 @@ export const ptPT: Dict = {
   tabs_label: "BlackBook",
   tab_contacts: "Pessoas",
   tab_places: "Locais",
-  tab_lists: "Listas",
+  tab_lists: "Envios",
   tab_todos: "Tarefas",
   tab_notes: "Notas",
   tab_tune: "Afinar",

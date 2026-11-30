@@ -45,3 +45,52 @@ describe('the folds on this device', () => {
     expect(JSON.parse(store.get('bb.todo.folded')!)).toEqual(['c'])
   })
 })
+
+describe('a long press sets the default (2026-11-30)', () => {
+  const store = new Map<string, string>()
+  beforeEach(() => {
+    store.clear()
+    vi.resetModules()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    })
+  })
+
+  it('starts every group of that kind that way, the ones turned by hand included, and Reset forgets it', async () => {
+    const f = await import('./folds')
+    // What a row reads, from what is stored.
+    const shut = (id: string) => {
+      const folded = new Set(JSON.parse(store.get('bb.todo.folded') ?? '[]'))
+      const opened = new Set(JSON.parse(store.get('bb.todo.opened') ?? '[]'))
+      const d = JSON.parse(store.get('bb.fold.defaults') ?? '{}')
+      return folded.has(id) || (!opened.has(id) && Boolean(d[f.kindOf(id)]))
+    }
+    f.setFolds(['g1'], true)
+    f.setFolds(['tag-group:t1'], true)
+    expect(f.foldDefault('group')).toBe(false)
+    f.setFoldDefault(['group'], true)
+    expect(JSON.parse(store.get('bb.fold.defaults')!)).toEqual({ group: true })
+    // A group never touched now starts shut; a tag group keeps its own state.
+    expect(shut('new-group')).toBe(true)
+    expect(shut('tag-group:t1')).toBe(true)
+    expect(shut('tag-group:t2')).toBe(false)
+    // Opened by hand, it stays open, until the default is set again.
+    f.setFolds(['g1'], false)
+    expect(shut('g1')).toBe(false)
+    f.setFoldDefault(['group'], true)
+    expect(shut('g1')).toBe(true)
+    // Drawers: Done starts shut until a long press opens it by default.
+    expect(f.foldDefault('done')).toBe(true)
+    f.setFoldDefault(['done'], false)
+    expect(f.foldDefault('done')).toBe(false)
+    // Reset to defaults: every kind as it starts, and Daily as it starts too.
+    store.set('blackbook:todo-daily-open', '0')
+    f.clearFoldDefaults()
+    expect(f.foldDefault('done')).toBe(true)
+    expect(f.foldDefault('group')).toBe(false)
+    expect(shut('new-group')).toBe(false)
+    expect(store.has('blackbook:todo-daily-open')).toBe(false)
+  })
+})

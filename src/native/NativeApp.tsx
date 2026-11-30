@@ -48,7 +48,7 @@ import { useSettingsStore } from '../stores/settingsStore'
 import { AboutContent } from './AboutScreen'
 import { ContactActions } from './ContactActions'
 import { useT, type Key } from '../i18n'
-import { IconBin, IconMap, IconBook, IconContactsBook, IconFile, IconLists, IconNote, IconPerson, IconPlace, IconPlus, IconTodo, IconTune, Ribbon } from './icons'
+import { IconBin, IconBook, IconContactsBook, IconFile, IconLists, IconNote, IconPerson, IconPlace, IconPlus, IconTodo, IconTune, Ribbon } from './icons'
 import { PhoneKitContext, type PhoneKit } from './kit'
 import { ArticleBody, KnowledgeList, useArticles } from './KnowledgeScreen'
 import { Page, Sheet, SheetRow } from './layers'
@@ -217,11 +217,6 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
                   it to choose "Your Book" instead. */}
               <BookTitle />
             </span>
-            {(current === 'contacts' || current === 'notes' || current === 'places') && (
-              <button type="button" className="bb-iconbtn" aria-label={t('map.title')} onClick={() => openPanel('map')}>
-                <IconMap />
-              </button>
-            )}
             {current === 'contacts' && (
               <button type="button" className="bb-iconbtn" aria-label={t('add_contact')} aria-haspopup="dialog" onClick={() => setAdding(true)}>
                 <IconPlus />

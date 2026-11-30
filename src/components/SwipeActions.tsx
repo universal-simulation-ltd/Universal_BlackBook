@@ -249,9 +249,13 @@ export function SelectFrame({
         <p className="px-1 text-sm font-medium tabular-nums text-slate-200" aria-live="polite">
           {t('sel.count', { count })}
         </p>
-        <button type="button" className={selectAct} onClick={onAll}>
-          {allPicked ? t('sel.none') : t('sel.all')}
-        </button>
+        {/* Only once something is selected (James, 2026-11-30, a suite
+            rule): with nothing ticked, the bar is the count and Done. */}
+        {count > 0 && (
+          <button type="button" className={selectAct} onClick={onAll}>
+            {allPicked ? t('sel.none') : t('sel.all')}
+          </button>
+        )}
         <button type="button" className={`${selectAct} ml-auto text-orange-300`} onClick={onDone}>
           {t('c.done')}
         </button>

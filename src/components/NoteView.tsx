@@ -1,5 +1,6 @@
 import { GrowingTextarea, growToFit, useTypingRoom } from '@unisim/sdk'
-import { PhotoStrip } from './Photos'
+import { PhotoStrip, useAddPhotos } from './Photos'
+import { TintSheet } from './Tint'
 import { photoOwner } from '../lib/photos'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
@@ -191,7 +192,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
   const actionOrder = useSettingsStore((s) => s.noteActions)
   const setSettings = useSettingsStore((s) => s.set)
   const placesOn = useSettingsStore((s) => s.places)
-  const [sheet, setSheet] = useState<'contacts' | 'tags' | 'place' | 'places' | 'remind' | null>(null)
+  const [sheet, setSheet] = useState<'contacts' | 'tags' | 'place' | 'places' | 'remind' | 'colour' | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -276,6 +277,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
 
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts])
   const allTags = useBookStore((s) => s.tags)
+  const addPhotos = useAddPhotos(photoOwner('note', id))
   if (!note) return null
   const noteTags = (note.tagIds ?? []).map((tid) => allTags.find((x) => x.id === tid)).filter((x): x is Tag => Boolean(x) && !isList(x!))
   const people = (note.contactIds ?? []).map((cid) => byId.get(cid)).filter((c) => c !== undefined)
@@ -336,6 +338,8 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
     copy: { label: t('notes.copy'), emoji: '\u{1F4CB}', onClick: () => void copy() },
     copyDelete: { label: t('qa.copy_delete'), emoji: '\u{1F4CB}\u{1F5D1}\u{FE0F}', small: true, onClick: () => void copyAndDelete() },
     share: { label: t('action_share'), emoji: '\u{1F4E4}', onClick: () => void share() },
+    photo: { label: t('photo.add'), emoji: '\u{1F4F7}', onClick: () => void addPhotos() },
+    colour: { label: t('tint.title'), emoji: '\u{1F3A8}', onClick: () => setSheet('colour') },
   }
 
   const actionRow = (
@@ -376,8 +380,8 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
         </div>
       )}
 
-      {/* Photos, on this device only: a faint camera until one is added. */}
-      <PhotoStrip owner={photoOwner('note', note.id)} name={note.title || t('c.untitled')} />
+      {/* Photos, on this device only; 📷 in the quick actions adds one. */}
+      <PhotoStrip owner={photoOwner('note', note.id)} name={note.title || t('c.untitled')} addable={false} />
 
       {template && (
         <div className="space-y-2">
@@ -485,6 +489,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
         />
       )}
       {sheet === 'place' && <LocationEditor note={note} onClose={() => setSheet(null)} />}
+      {sheet === 'colour' && <TintSheet value={note.tint} tags={noteTags} onChange={(tint) => void patch(note.id, { tint })} onClose={() => setSheet(null)} />}
       {sheet === 'places' && <NotePlacePicker note={note} onClose={() => setSheet(null)} />}
       {sheet === 'remind' && (
         <ReminderEditor

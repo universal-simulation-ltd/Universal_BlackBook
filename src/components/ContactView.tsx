@@ -13,6 +13,7 @@ import { BellGlyph, ContactMore, MoreRow } from './ContactMore'
 import { ReminderEditor, ReminderList } from './Reminders'
 import { LinkedNotes } from './NoteView'
 import { LinkedPlaces } from './PlaceLinks'
+import { WebContactActions } from './WebContactActions'
 import { formatWhen, nextOccurrence } from '../lib/reminders'
 import { useNativeNav } from '../native/nav'
 import { askForNotifications } from '../native/notify'
@@ -194,6 +195,17 @@ export function ContactView({ id }: { id: string }) {
             }}
           />
         </div>
+      )}
+      {/* The quick actions (the phone app has them in the page's footer). */}
+      {!kit && (
+        <WebContactActions
+          contact={contact}
+          onRemind={() => setRemind(true)}
+          onFineTune={() => {
+            flush()
+            edit(contact.id)
+          }}
+        />
       )}
       {contact.listOnly && listChips.length > 0 && (
         // Somebody who came in on a list and is not in Contacts — say so,

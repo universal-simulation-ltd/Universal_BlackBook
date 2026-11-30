@@ -22,13 +22,28 @@ export const QUICK_SLOTS = 3
 // someone has already arranged is left exactly as it was.
 // 'places' (2026-11-19) links the note to places on the Places tab; like
 // 'tags', only ever offered by a "+" or the "…".
-export const NOTE_ACTIONS = ['contacts', 'tags', 'place', 'places', 'remind', 'copy', 'copyDelete', 'share'] as const
+// 'photo' (the camera, moved here from the page: James, 2026-11-30) and
+// 'colour' (a card's pastel, 2026-11-30) are offered by a "+" or the "…" on
+// every row, never placed by default.
+export const NOTE_ACTIONS = ['contacts', 'tags', 'place', 'places', 'remind', 'copy', 'copyDelete', 'share', 'photo', 'colour'] as const
 export type QuickAction = (typeof NOTE_ACTIONS)[number]
 export const DEFAULT_QUICK_ACTIONS: readonly QuickAction[] = ['contacts', 'remind']
 
-export const CONTACT_ACTIONS = ['call', 'message', 'email', 'place', 'tags', 'share', 'remind', 'copy', 'pin'] as const
+export const CONTACT_ACTIONS = ['call', 'message', 'email', 'place', 'tags', 'share', 'remind', 'copy', 'pin', 'colour'] as const
 export type ContactAction = (typeof CONTACT_ACTIONS)[number]
 export const DEFAULT_CONTACT_ACTIONS: readonly ContactAction[] = ['call', 'message']
+
+// To-dos and places get the same row (James, 2026-11-30: "With all the quick
+// actions it should be 2 pre-defined (changeable), One + for them to choose
+// one and '...' for one-off picking of others"), on their full-screen pages.
+export const TODO_ACTIONS = ['done', 'snooze', 'due', 'pin', 'photo', 'tags', 'colour', 'copy', 'share'] as const
+export type TodoAction = (typeof TODO_ACTIONS)[number]
+export const DEFAULT_TODO_ACTIONS: readonly TodoAction[] = ['done', 'snooze']
+
+// 'place' is directions (or, with no address yet, roughly where you are).
+export const PLACE_ACTIONS = ['place', 'call', 'web', 'pin', 'photo', 'tags', 'colour', 'share', 'copy'] as const
+export type PlaceAction = (typeof PLACE_ACTIONS)[number]
+export const DEFAULT_PLACE_ACTIONS: readonly PlaceAction[] = ['place', 'call']
 
 /**
  * A row is its four places in order, a button or `null` for a "+" (James,
@@ -73,6 +88,8 @@ export function normaliseQuickActions(raw: unknown): Slots<QuickAction> {
 }
 export const normaliseContactActions = (raw: unknown) =>
   normaliseActions(raw, CONTACT_ACTIONS, DEFAULT_CONTACT_ACTIONS, ['call', 'message', 'share', null])
+export const normaliseTodoActions = (raw: unknown) => normaliseActions(raw, TODO_ACTIONS, DEFAULT_TODO_ACTIONS)
+export const normalisePlaceActions = (raw: unknown) => normaliseActions(raw, PLACE_ACTIONS, DEFAULT_PLACE_ACTIONS)
 
 /**
  * The held place (a button, or a "+": James, 2026-10-27 "tap and hold to drag

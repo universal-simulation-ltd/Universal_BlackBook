@@ -9,9 +9,18 @@ import { todayParts } from '../lib/birthday'
 import { isList } from '../lib/lists'
 import { addDays, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupTodosByTag, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
 import { newId } from '../lib/id'
-import { foldAllAction, setFolds, useFolded, useFolds } from '../lib/folds'
+import { DAILY_OPEN_KEY, foldAllAction, foldDefault, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
+import { foldAsDefault, LongPressButton } from './longPress'
 import { ColumnList } from './ColumnList'
-import { CameraIcon, PhotoMark, PhotoStrip } from './Photos'
+import { CameraIcon, PhotoMark, PhotoStrip, useAddPhotos } from './Photos'
+import { FullPage } from './FullPage'
+import { QuickActions, type QuickButton } from './QuickActions'
+import { TagSheet } from './TagSheet'
+import { TintSheet, tintProps } from './Tint'
+import { TODO_ACTIONS, type TodoAction } from '../lib/quickActions'
+import { copyText } from '../lib/clipboard'
+import { shareText } from '../lib/share'
+import { useNativeNav } from '../native/nav'
 import { photoOwner } from '../lib/photos'
 import { usePhotoStore } from '../stores/photoStore'
 import type { Tag } from '../lib/types'
@@ -45,17 +54,20 @@ export function TodoView() {
   const todos = useTodoStore((s) => s.todos)
   const loaded = useTodoStore((s) => s.loaded)
   const editing = useTodoStore((s) => s.editing)
+  const viewing = useTodoStore((s) => s.viewing)
   const edit = useTodoStore((s) => s.edit)
   const tagFilter = useTodoStore((s) => s.tagFilter)
   const setTagFilter = useTodoStore((s) => s.setTagFilter)
   const clearDone = useTodoStore((s) => s.clearDone)
   const tags = useBookStore((s) => s.tags)
-  const [showDone, setShowDone] = useState(false)
-  const [showSnoozed, setShowSnoozed] = useState(false)
+  // Shut to start, unless a long press made open the default (lib/folds.ts).
+  const [showDone, setShowDone] = useState(() => !foldDefault('done'))
+  const [showSnoozed, setShowSnoozed] = useState(() => !foldDefault('snoozed'))
   // The Daily drawer (2026-11-20): open to start, and kept as left on this device.
   const [showDaily, setShowDailyState] = useState(() => {
     try {
-      return localStorage.getItem(DAILY_OPEN_KEY) !== '0'
+      const kept = localStorage.getItem(DAILY_OPEN_KEY)
+      return kept === null ? !foldDefault('daily') : kept !== '0'
     } catch {
       return true
     }
@@ -396,9 +408,9 @@ export function TodoView() {
           const shut = folds.has(fold)
           return (
             <section key={key}>
-              <button
-                type="button"
+              <LongPressButton
                 onClick={() => setFolds([fold], !shut)}
+                onLong={() => foldAsDefault(['tag'], !shut)}
                 aria-expanded={!shut}
                 className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
               >
@@ -411,7 +423,7 @@ export function TodoView() {
                   <span className="font-medium text-slate-400">{t('filter.untagged')}</span>
                 )}
                 <span className="tabular-nums">{g.items.length}</span>
-              </button>
+              </LongPressButton>
               {!shut && <div className="mt-2">{openList(g.items, look, cls)}</div>}
             </section>
           )
@@ -579,9 +591,12 @@ export function TodoView() {
 
       {daily.length > 0 && (
         <section>
-          <button
-            type="button"
+          <LongPressButton
             onClick={() => setShowDaily((v) => !v)}
+            onLong={() => {
+              setShowDaily(() => !showDaily)
+              foldAsDefault(['daily'], showDaily)
+            }}
             aria-expanded={showDaily}
             aria-controls={dailyId}
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
@@ -591,7 +606,7 @@ export function TodoView() {
             </svg>
             <span aria-hidden>🔁</span>
             <span className="tabular-nums">{t('todo.daily_count', { done: dailyDone, count: daily.length })}</span>
-          </button>
+          </LongPressButton>
           {showDaily && (
             <SwipeGroup>
               <div className="mt-2">
@@ -711,9 +726,12 @@ export function TodoView() {
 
       {snoozed.length > 0 && (
         <section className="border-t border-slate-800 pt-3">
-          <button
-            type="button"
+          <LongPressButton
             onClick={() => setShowSnoozed((v) => !v)}
+            onLong={() => {
+              setShowSnoozed(!showSnoozed)
+              foldAsDefault(['snoozed'], showSnoozed)
+            }}
             aria-expanded={showSnoozed}
             aria-controls={snoozedId}
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
@@ -722,7 +740,7 @@ export function TodoView() {
               <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
             </svg>
             <span className="tabular-nums">{t('todo.snoozed_count', { count: snoozed.length })}</span>
-          </button>
+          </LongPressButton>
           {showSnoozed && (
             <SwipeGroup>
               {/* The phone's hold to select, as on the open and done ones. */}
@@ -772,9 +790,12 @@ export function TodoView() {
       {done.length > 0 && (
         <section className="border-t border-slate-800 pt-3">
           <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
+            <LongPressButton
               onClick={() => setShowDone((v) => !v)}
+              onLong={() => {
+                setShowDone(!showDone)
+                foldAsDefault(['done'], showDone)
+              }}
               aria-expanded={showDone}
               aria-controls={doneId}
               className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
@@ -788,7 +809,7 @@ export function TodoView() {
                 <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
               </svg>
               <span className="tabular-nums">{t('todo.done_count', { count: done.length })}</span>
-            </button>
+            </LongPressButton>
             {showDone && (
               <button type="button" className={btnSubtle} onClick={() => void clearDone()}>
                 {t('todo.clear_done')}
@@ -857,6 +878,15 @@ export function TodoView() {
       {/* Then what the same search finds on the other tabs (James, 2026-11-18). */}
       {!openSel.selecting && !doneSel.selecting && !snoozedSel.selecting && !dailySel.selecting && <Elsewhere here="todos" query={query} />}
 
+      {viewing && (
+        <TodoPage
+          key={`page-${viewing}`}
+          id={viewing}
+          onDone={(x) => {
+            strikeDone(x)
+          }}
+        />
+      )}
       {editing && <TodoForm key={editing} id={editing} />}
       {snoozing && (
         <SnoozeSheet
@@ -1038,7 +1068,6 @@ type Look = 'card' | 'row'
 
 /** The open (and done) list's own classes, per layout. */
 /** Whether the Daily drawer is open, on this device (2026-11-20). */
-const DAILY_OPEN_KEY = 'blackbook:todo-daily-open'
 
 /** The To-do tab's Order by (James, 2026-11-29), and its folded tag groups, per device. */
 const TODO_ORDER_KEY = 'blackbook:todo-order'
@@ -1098,7 +1127,7 @@ function listClass(layout: Shown): string {
  * order and everything drawn in them, and which groups are folded. Nothing a
  * hover or a drag changes.
  */
-function columnSig(list: Todo[], folds: ReadonlySet<string>): string {
+function columnSig(list: Todo[], folds: Folds): string {
   return JSON.stringify(
     list.map((x) => [x.id, x.title, x.details, x.due, x.tagIds, x.doneAt, x.pinnedAt, x.snoozedUntil, x.items?.map((i) => [i.title, i.doneAt]), folds.has(x.id)]),
   )
@@ -1128,16 +1157,16 @@ function FoldAllButton({ ids }: { ids: string[] }) {
   if (!action) return null
   const collapse = action === 'collapse'
   return (
-    <button
-      type="button"
+    <LongPressButton
       onClick={() => setFolds(ids, collapse)}
+      onLong={() => foldAsDefault(['group', 'tag'], collapse)}
       className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-800 px-3 text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
     >
       <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d={collapse ? 'm4.5 2.5 3.5 3.5 3.5-3.5M4.5 13.5 8 10l3.5 3.5' : 'm4.5 6 3.5-3.5L11.5 6M4.5 10 8 13.5 11.5 10'} />
       </svg>
       {t(collapse ? 'todo.fold_all' : 'todo.unfold_all')}
-    </button>
+    </LongPressButton>
   )
 }
 
@@ -1318,6 +1347,7 @@ function TodoRow({
   const strike = useStrike(onStrike)
   const photoCount = usePhotoStore((s) => s.counts[photoOwner('todo', todo.id)] ?? 0)
   const edit = useTodoStore((s) => s.edit)
+  const view = useTodoStore((s) => s.view)
   const done = todo.doneAt !== undefined
   const chips = todo.tagIds.map((id) => byId.get(id)).filter((t): t is Tag => Boolean(t) && !isList(t!))
   const days = todo.due ? daysUntil(todo.due, today) : null
@@ -1331,6 +1361,9 @@ function TodoRow({
   const folded = stored && Boolean(progress?.count)
   const edge = lifted ? 'border-orange-400 shadow-2xl' : 'border-slate-800'
   const row = look === 'row'
+  // Its pastel (lib/tint.ts), on whatever draws the card: the box round a
+  // group and its items, else the card's button.
+  const tinted = tintProps(todo.tint, chips)
   const countText = brief && progress && progress.count > 0 && (
     <span className="text-xs font-medium tabular-nums text-slate-500">{t('todo.group_count', { done: progress.done, count: progress.count })}</span>
   )
@@ -1407,7 +1440,8 @@ function TodoRow({
     // (BRANDING.md → Boxes, A), on the button, or on the box round a group's
     // button and its items. List rows stay plain.
     <div
-      className={`relative ${row ? (lifted ? 'rounded-lg bg-slate-900 shadow-2xl ring-1 ring-orange-400' : '') : `h-full ${grouped ? `${orbitRow} flex flex-col border bg-slate-900 p-0 ${edge}` : ''}`}`}
+      className={`relative ${row ? (lifted ? 'rounded-lg bg-slate-900 shadow-2xl ring-1 ring-orange-400' : '') : `h-full ${grouped ? `${orbitRow} flex flex-col border bg-slate-900 p-0 ${edge}` : ''}`} ${grouped ? tinted.className : ''}`}
+      style={grouped ? tinted.style : undefined}
       onTouchStart={(e) => {
         strike.start(e)
         onTouchStart?.(e)
@@ -1461,7 +1495,7 @@ function TodoRow({
             return
           }
           if (onOpen) onOpen()
-          else edit(todo.id)
+          else view(todo.id)
         }}
         onDoubleClick={onOpen ? () => edit(todo.id) : undefined}
         aria-current={current || undefined}
@@ -1475,7 +1509,7 @@ function TodoRow({
           void useTodoStore.getState().move(todo.id, sib.dataset.todo, e.key === 'ArrowDown')
           requestAnimationFrame(() => (document.querySelector(`li[data-todo="${todo.id}"] button`) as HTMLElement | null)?.focus())
         }}
-        className={
+        className={`${grouped ? '' : tinted.className} ${
           row
             ? `flex w-full flex-col gap-0.5 rounded-lg py-2 ${noTick ? 'pl-3' : 'pl-11'} ${foldRoom} text-left transition-colors hover:bg-slate-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
                 current ? 'bg-slate-800' : ''
@@ -1483,7 +1517,8 @@ function TodoRow({
             : `flex w-full flex-col gap-0.5 ${grouped ? 'rounded-xl' : orbitRow} py-2.5 ${noTick ? 'pl-4' : 'pl-12'} ${foldRoom} text-left transition-colors hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
                 done ? 'opacity-60' : ''
               } ${grouped ? (folded ? '' : 'rounded-b-none') : `h-full border bg-slate-900 hover:border-slate-700 ${edge}`}`
-        }
+        }`}
+        {...(grouped ? {} : { style: tinted.style })}
       >
         {/* The name, and on its right the deadline and the tags' dots; the
             details' first line under it. */}
@@ -1527,18 +1562,20 @@ function TodoRow({
         // a grouped todo make it collapsible"), on the name's line since
         // 2026-11-18 ("the groups could just have the chevron on title line").
         // Remembered on this device.
-        <button
-          type="button"
+        <LongPressButton
           aria-expanded={!folded}
           aria-label={t(folded ? 'todo.group_show' : 'todo.group_hide', { title: todo.title || t('c.untitled') })}
           onClick={() => setFolded(!folded)}
+          onLong={() => foldAsDefault(['group'], !folded)}
+          // Its own long press, not the card's hold (which selects).
+          onTouchStart={(e) => e.stopPropagation()}
           className={`absolute ${row ? 'top-0' : 'top-0.5'} ${onGripDown ? 'right-9' : 'right-1.5'} flex h-10 items-center gap-1 rounded-lg px-2 text-xs font-medium tabular-nums text-slate-500 hover:bg-slate-800 hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${done ? 'opacity-60' : ''}`}
         >
           {progress.done}/{progress.count}
           <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 shrink-0 transition-transform ${folded ? '-rotate-90' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="m4 6 4 4 4-4" />
           </svg>
-        </button>
+        </LongPressButton>
       )}
       {grouped && !folded && <GroupItems todo={todo} indent={row} />}
       {/* The website's drag handle (mouse); a touch screen holds the row instead. */}
@@ -2078,6 +2115,260 @@ function SnoozeSheet({
 }
 
 /**
+ * A to-do, full screen (James, 2026-11-30: "When opening a to-do item, show it
+ * full screen and add the quick action buttons"), the way a note and a person
+ * open. A tap on a to-do opens this; Fine-tune opens the form over it. What it
+ * holds: its deadline, snooze and daily marks, its tags, photos, its details
+ * (tap to type, saved as you go) and a group's items. The quick actions are
+ * the usual row — ✅ Done and 💤 Snooze to start, a "+" to keep another, "…"
+ * for the rest once — at the bottom of the phone's screen, across the top on
+ * the website.
+ */
+function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) {
+  const t = useT()
+  const kit = usePhoneKit()
+  const todo = useTodoStore((s) => s.todos.find((x) => x.id === id))
+  const view = useTodoStore((s) => s.view)
+  const edit = useTodoStore((s) => s.edit)
+  const patch = useTodoStore((s) => s.patch)
+  const setDone = useTodoStore((s) => s.setDone)
+  const setPinned = useTodoStore((s) => s.setPinned)
+  const snooze = useTodoStore((s) => s.snooze)
+  const allTags = useBookStore((s) => s.tags)
+  const order = useSettingsStore((s) => s.todoActions)
+  const setSettings = useSettingsStore((s) => s.set)
+  const say = useNativeNav((s) => s.say)
+  const addPhotos = useAddPhotos(photoOwner('todo', id))
+  const today = useMemo(() => todayParts(), [])
+  const [sheet, setSheet] = useState<'tags' | 'colour' | 'snooze' | 'due' | null>(null)
+  const [status, setStatus] = useState<string | null>(null)
+  const [typing, setTyping] = useState(false)
+  const [draft, setDraft] = useState(todo?.details ?? '')
+  const stored = todo?.details ?? ''
+  // Saved from Fine-tune or by a sync while not typing here: take the new text.
+  useEffect(() => {
+    if (!typing) setDraft(stored)
+  }, [stored, typing])
+  // Deleted (here, from Fine-tune or by another device's sync): nothing to show.
+  useEffect(() => {
+    if (!todo) view(null)
+  }, [todo, view])
+  if (!todo) return null
+
+  const title = todo.title || t('c.untitled')
+  const done = todo.doneAt !== undefined
+  const chips = todo.tagIds.map((x) => allTags.find((y) => y.id === x)).filter((x): x is Tag => Boolean(x) && !isList(x!))
+  const days = todo.due ? daysUntil(todo.due, today) : null
+  const progress = groupProgress(todo)
+  const close = () => view(null)
+  const tell = (message: string) => {
+    if (kit) return say(message)
+    setStatus(message)
+    setTimeout(() => setStatus(null), 2000)
+  }
+  const asText = () => [todo.title, todo.details, ...(todo.items ?? []).map((i) => `${i.doneAt ? '☑' : '☐'} ${i.title}`)].filter((v) => v.trim()).join('\n')
+  const saveDetails = () => {
+    setTyping(false)
+    if (draft.trim() !== todo.details) void patch(todo.id, { details: draft.trim() })
+  }
+
+  const buttons: Record<TodoAction, QuickButton> = {
+    done: {
+      emoji: '\u{2705}',
+      label: done ? t('todo.not_done') : t('todo.mark_done_short'),
+      pressed: done,
+      onClick: () => {
+        if (done) return void setDone(todo.id, false)
+        // Back to the list, where it shows struck through with Undo.
+        close()
+        onDone(todo)
+      },
+    },
+    snooze: { emoji: '\u{1F4A4}', label: t('todo.snooze'), pressed: isSnoozed(todo, today), onClick: () => setSheet('snooze') },
+    due: { emoji: '\u{23F0}', label: t('todo.deadline'), pressed: Boolean(todo.due), onClick: () => setSheet('due') },
+    pin: { emoji: '\u{1F4CC}', label: todo.pinnedAt ? t('todo.unpin') : t('todo.pin'), pressed: Boolean(todo.pinnedAt), onClick: () => void setPinned(todo.id, !todo.pinnedAt) },
+    photo: { emoji: '\u{1F4F7}', label: t('photo.add'), onClick: () => void addPhotos() },
+    tags: { emoji: '\u{1F3F7}\u{FE0F}', label: t('field.tags'), onClick: () => setSheet('tags') },
+    colour: { emoji: '\u{1F3A8}', label: t('tint.title'), onClick: () => setSheet('colour') },
+    copy: { emoji: '\u{1F4CB}', label: t('notes.copy'), onClick: () => void copyText(asText()).then((ok) => tell(ok ? t('notes.copied') : t('export.copy_failed'))) },
+    share: {
+      emoji: '\u{1F4E4}',
+      label: t('action_share'),
+      onClick: () =>
+        void shareText(title, asText()).then((r) => {
+          if (r === 'copied') tell(t('notes.copied'))
+          else if (r === 'failed') tell(t('export.copy_failed'))
+        }),
+    },
+  }
+
+  return (
+    <FullPage
+      title={title}
+      editTitle={{ value: todo.title, label: t('form.name'), placeholder: t('todo.placeholder'), onSave: (name) => void patch(todo.id, { title: name }) }}
+      backLabel={t('tab_todos')}
+      onClose={close}
+      onFineTune={() => edit(todo.id)}
+      hideActions={typing}
+      actions={
+        <QuickActions buttons={buttons} all={TODO_ACTIONS} order={order} onChange={(todoActions) => setSettings({ todoActions })} label={t('actions_label')} status={status} footer={Boolean(kit)} />
+      }
+      layers={
+        <>
+          {sheet === 'snooze' && (
+            <SnoozeSheet
+              count={1}
+              today={today}
+              current={todo.snoozedUntil}
+              onPick={(until) => {
+                void snooze([todo.id], until)
+                setSheet(null)
+              }}
+              onClose={() => setSheet(null)}
+            />
+          )}
+          {sheet === 'due' && <DueSheet value={todo.due} onPick={(due) => void patch(todo.id, { due })} onClose={() => setSheet(null)} />}
+          {sheet === 'tags' && <TagSheet value={todo.tagIds} onChange={(tagIds) => void patch(todo.id, { tagIds })} onClose={() => setSheet(null)} backLabel={title} />}
+          {sheet === 'colour' && <TintSheet value={todo.tint} tags={chips} onChange={(tint) => void patch(todo.id, { tint })} onClose={() => setSheet(null)} />}
+        </>
+      }
+    >
+      {(todo.due || isSnoozed(todo, today) || todo.daily || done || todo.pinnedAt) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          {done && <span className="font-medium text-emerald-300">{t('todo.mark_done_short')}</span>}
+          {todo.pinnedAt && !done && (
+            <span className="text-slate-400">
+              <PinMark />
+              {t('todo.pinned')}
+            </span>
+          )}
+          {todo.due && (
+            <span className={`font-medium tabular-nums ${days! < 0 ? 'text-rose-300' : days! <= 1 ? 'text-orange-300' : 'text-slate-400'}`}>
+              <span aria-hidden>⏰ </span>
+              {dueLabel(todo.due, today)}
+            </span>
+          )}
+          {isSnoozed(todo, today) && (
+            <span className="tabular-nums text-sky-300">
+              <span aria-hidden>💤 </span>
+              {t('todo.snoozed_until', { date: shortDate(todo.snoozedUntil!, today) })}
+            </span>
+          )}
+          {todo.daily && (
+            <span className="text-slate-400">
+              <span aria-hidden>🔁 </span>
+              {t('todo.daily')}
+            </span>
+          )}
+        </div>
+      )}
+      {chips.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {chips.map((c) => (
+            <TagChip key={c.id} name={c.name} colour={c.colour} pattern={c.pattern} />
+          ))}
+        </div>
+      )}
+      {/* Photos, on this device only; 📷 in the quick actions adds one. */}
+      <PhotoStrip owner={photoOwner('todo', todo.id)} name={title} addable={false} />
+      <div>
+        <span className={label}>{t('todo.details')}</span>
+        {typing ? (
+          <GrowingTextarea
+            aria-label={t('todo.details')}
+            rows={3}
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={saveDetails}
+            onFocus={(e) => {
+              const end = e.currentTarget.value.length
+              e.currentTarget.setSelectionRange(end, end)
+            }}
+            className="-mx-2 block w-[calc(100%+1rem)] resize-none rounded-lg border-0 bg-slate-900 px-2 py-1 text-base leading-7 text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60"
+          />
+        ) : (
+          <div
+            role="textbox"
+            aria-multiline="true"
+            aria-readonly="false"
+            aria-label={t('todo.details')}
+            tabIndex={0}
+            onClick={() => setTyping(true)}
+            onKeyDown={(e) => {
+              if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+              e.preventDefault()
+              setTyping(true)
+            }}
+            className="-mx-2 cursor-text rounded-lg px-2 py-1 hover:bg-slate-900/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60"
+          >
+            {draft.trim() ? (
+              <p className="whitespace-pre-wrap break-words text-base leading-7 text-slate-200">{draft}</p>
+            ) : (
+              <p className="text-base leading-7 text-slate-500">{t('view.nothing_yet')}</p>
+            )}
+          </div>
+        )}
+      </div>
+      {todo.items !== undefined && (
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 pt-2">
+          {progress && progress.count > 0 && (
+            <p className="mb-1 px-3 text-xs font-medium tabular-nums text-slate-500">{t('todo.group_count', { done: progress.done, count: progress.count })}</p>
+          )}
+          <GroupItems todo={todo} />
+        </div>
+      )}
+    </FullPage>
+  )
+}
+
+/** ⏰ Deadline from a to-do's page: a day, or none. */
+function DueSheet({ value, onPick, onClose }: { value?: string; onPick: (due: string | undefined) => void; onClose: () => void }) {
+  const t = useT()
+  const [day, setDay] = useState(value ?? '')
+  const dayId = useId()
+  return (
+    <Modal title={t('todo.deadline')} onClose={onClose} phone="sheet">
+      <div className="space-y-4">
+        <div>
+          <label htmlFor={dayId} className={label}>
+            {t('todo.deadline')}
+          </label>
+          <DateField id={dayId} value={day} onChange={setDay} className="w-full" />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {value ? (
+            <button
+              type="button"
+              className={btnSubtle}
+              onClick={() => {
+                onPick(undefined)
+                onClose()
+              }}
+            >
+              {t('c.clear')}
+            </button>
+          ) : (
+            <span />
+          )}
+          <button
+            type="button"
+            className={btnPrimary}
+            disabled={!day || day === value}
+            onClick={() => {
+              onPick(day)
+              onClose()
+            }}
+          >
+            {t('c.save')}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+/**
  * Add or edit one to-do. A new one asks for its name, its text and whether it
  * is a group; Fine-tune adds the deadline and the tags (James, 2026-10-30).
  * Delete lives here for an existing one.
@@ -2168,7 +2459,7 @@ function TodoForm({ id }: { id: string }) {
         </div>
         <GroupEditor items={draft.items ?? []} onChange={(items) => patch({ items: items.length ? items : undefined })} />
         {/* Photos, on this device only: once it exists (a new one has no id yet). */}
-        {existing && <PhotoStrip owner={photoOwner('todo', existing.id)} name={existing.title || t('c.untitled')} />}
+        {existing && <PhotoStrip owner={photoOwner("todo", existing.id)} name={existing.title || t("c.untitled")} addable={false} />}
         {/* Renew daily (2026-11-20): unticked to start, as every switch is. */}
         <label className="flex items-start gap-2.5 text-sm text-slate-200">
           <input type="checkbox" className={`${checkboxCls} mt-0.5`} checked={Boolean(draft.daily)} onChange={(e) => patch({ daily: e.target.checked || undefined })} />

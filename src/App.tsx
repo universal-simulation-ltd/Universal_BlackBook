@@ -34,7 +34,7 @@ import { LockPanel, LockScreen } from './components/Lock'
 import { DueReminders } from './components/Reminders'
 import { NoteLayers } from './components/NoteView'
 import { TemplateManager } from './components/TemplateManager'
-import { btnGhost, btnPrimary, BtnKey, MapGlyph, PlusIcon } from './components/ui'
+import { btnPrimary, BtnKey, PlusIcon } from './components/ui'
 import { allOnline } from './lib/merge'
 import { moveTab, withShownOrder } from './lib/tabs'
 import { forgetVault, loadSyncMeta } from './lib/store'
@@ -54,6 +54,7 @@ import { useFollowDefaultTab } from './components/tuneLook'
 import { useTwoStepDue } from './components/twoStep'
 import { useEffectiveTheme, useThemeStore } from './stores/themeStore'
 import { phoneScreens } from './native/shell'
+import { WebToast } from './components/WebToast'
 import { followThemeWithStatusBar } from './native/systemBars'
 
 // The single page container. The navbar (via the SDK's `contentClassName`), the
@@ -229,6 +230,7 @@ export default function App() {
     // height:100% here, so the page overflows body and that padding never
     // reaches the end of the scroll; this box's does. 0 without the dock.
     <div className="flex min-h-screen flex-col bg-slate-950 pb-[var(--u-dock-space,0px)] text-slate-200 pt-[env(safe-area-inset-top)]">
+      <WebToast />
       <UniversalAppsNavBar
         contentClassName={CONTAINER}
         theme={theme}
@@ -432,9 +434,6 @@ export default function App() {
               {/* With the device's own contacts to offer, the two ways to add
                   somebody are one Add new menu (James, 2026-10-23, the phone
                   app's + sheet); without them Add new is still one click. */}
-              <button type="button" className={`${btnGhost} !px-2.5`} onClick={() => setPanel('map')} aria-label={tr('map.title')} title={tr('map.title')}>
-                <MapGlyph />
-              </button>
               {canPick ? (
                 <AddMenu onNew={() => void newContact()} onPick={pick} />
               ) : (

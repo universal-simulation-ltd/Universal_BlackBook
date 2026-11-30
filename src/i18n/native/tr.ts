@@ -8,7 +8,7 @@ export const tr: Dict = {
   tabs_label: "BlackBook",
   tab_contacts: "Kişiler",
   tab_places: "Yerler",
-  tab_lists: "Listeler",
+  tab_lists: "Toplu e-posta",
   tab_todos: "Yapılacaklar",
   tab_notes: "Notlar",
   tab_tune: "Ayarla",

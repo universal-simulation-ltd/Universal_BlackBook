@@ -16,6 +16,7 @@ import { addContactFromSearch } from './addFromSearch'
 import { usePhoneKit } from '../native/kit'
 import { TagChip } from './TagChip'
 import { TagCombo } from './TagCombo'
+import { MapChip } from './MapChip'
 import { useT } from '../i18n'
 import { buttonClass } from '@unisim/sdk'
 import { btnSubtle, inputCls, label, onWeb } from './ui'
@@ -139,6 +140,9 @@ export function FilterBar({
     <>
       <section>
         <span className={label}>{t('filter.view')}</span>
+        {/* The map lives here (James, 2026-11-30: "Make the map icon more
+            discrete by putting it in the filters tab"). */}
+        <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           aria-pressed={birthdays}
@@ -154,6 +158,8 @@ export function FilterBar({
         >
           <span aria-hidden>🎂</span> {t('sort.birthday')}
         </button>
+        <MapChip className="!rounded-lg !py-2" />
+        </div>
         {birthdays && (
           <p className="mt-1.5 text-xs text-slate-500">
             {t('filter.birthdays_note')}

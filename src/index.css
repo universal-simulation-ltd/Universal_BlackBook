@@ -391,3 +391,21 @@ dialog::backdrop {
   outline: 3px solid var(--color-orange-300);
   outline-offset: 2px;
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   A card's pastel (lib/tint.ts, James 2026-11-30). The colour arrives as
+   `--bb-tint: r, g, b` from the card's tags or its own choice, and is laid
+   over the card's OWN background as a wash, never in place of it: the card
+   keeps its theme colour underneath (white paper in Light, the panel in
+   Dark), its hover still changes, and the text on it is the card's usual ink.
+   Lighter in Light (a pastel on white), quieter in Dark (a pastel on black
+   would glare and take the cream text's contrast with it).
+   ───────────────────────────────────────────────────────────────────────── */
+.bb-tint {
+  background-image: linear-gradient(rgba(var(--bb-tint), 0.2), rgba(var(--bb-tint), 0.2));
+  border-color: rgba(var(--bb-tint), 0.55) !important;
+}
+html.dark .bb-tint {
+  background-image: linear-gradient(rgba(var(--bb-tint), 0.2), rgba(var(--bb-tint), 0.2));
+  border-color: rgba(var(--bb-tint), 0.45) !important;
+}

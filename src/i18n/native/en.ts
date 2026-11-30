@@ -10,7 +10,7 @@ export const en = {
   tabs_label: 'BlackBook',
   tab_contacts: 'People',
   tab_places: 'Places',
-  tab_lists: 'Lists',
+  tab_lists: "Emailer",
   tab_todos: 'To-do',
   tab_notes: 'Notes',
   tab_tune: 'Tune',

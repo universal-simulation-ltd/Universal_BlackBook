@@ -7,8 +7,14 @@ import {
   moveSlot,
   NOTE_ACTIONS,
   normaliseContactActions,
+  normalisePlaceActions,
   normaliseQuickActions,
+  normaliseTodoActions,
+  PLACE_ACTIONS,
   QUICK_SLOTS,
+  TODO_ACTIONS,
+  DEFAULT_TODO_ACTIONS,
+  DEFAULT_PLACE_ACTIONS,
 } from './quickActions'
 
 describe('quick buttons', () => {
@@ -18,8 +24,19 @@ describe('quick buttons', () => {
     expect(DEFAULT_QUICK_ACTIONS.length).toBe(QUICK_SLOTS - 1)
     expect(DEFAULT_CONTACT_ACTIONS.length).toBe(QUICK_SLOTS - 1)
     expect(DEFAULT_QUICK_ACTIONS).not.toEqual(DEFAULT_CONTACT_ACTIONS)
-    expect(hiddenActions(NOTE_ACTIONS, normaliseQuickActions(undefined))).toEqual(['tags', 'place', 'places', 'copy', 'copyDelete', 'share'])
-    expect(hiddenActions(CONTACT_ACTIONS, normaliseContactActions(undefined))).toEqual(['email', 'place', 'tags', 'share', 'remind', 'copy', 'pin'])
+    expect(hiddenActions(NOTE_ACTIONS, normaliseQuickActions(undefined))).toEqual(['tags', 'place', 'places', 'copy', 'copyDelete', 'share', 'photo', 'colour'])
+    expect(hiddenActions(CONTACT_ACTIONS, normaliseContactActions(undefined))).toEqual(['email', 'place', 'tags', 'share', 'remind', 'copy', 'pin', 'colour'])
+  })
+
+  it('give to-dos and places the same row: two buttons, a +, the rest under the "…"', () => {
+    expect(normaliseTodoActions(undefined)).toEqual([...DEFAULT_TODO_ACTIONS, null])
+    expect(normalisePlaceActions(undefined)).toEqual([...DEFAULT_PLACE_ACTIONS, null])
+    expect(DEFAULT_TODO_ACTIONS).toEqual(['done', 'snooze'])
+    expect(DEFAULT_PLACE_ACTIONS).toEqual(['place', 'call'])
+    expect(hiddenActions(TODO_ACTIONS, normaliseTodoActions(undefined))).toContain('photo')
+    expect(hiddenActions(PLACE_ACTIONS, normalisePlaceActions(undefined))).toContain('photo')
+    expect(normaliseTodoActions(['photo', 'nope', 'done'])).toEqual(['photo', 'done', null])
+    expect(normalisePlaceActions([null, 'web', null])).toEqual([null, 'web', null])
   })
 
   it('read the old four-place default, never rearranged, as the new default', () => {

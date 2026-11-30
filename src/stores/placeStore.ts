@@ -51,7 +51,7 @@ interface PlaceState {
   /** Add a place now and open its page, as a new person is (Add new, the phone's +). */
   create: (name?: string) => Promise<string>
   /** Change some of a place's fields from its page. Saves at once. */
-  patch: (id: string, fields: Partial<Pick<Place, 'name' | 'location' | 'phone' | 'website' | 'details'>>) => Promise<void>
+  patch: (id: string, fields: Partial<Pick<Place, 'name' | 'location' | 'phone' | 'website' | 'details' | 'tint' | 'tagIds'>>) => Promise<void>
   /** Close a place's page. A new place left empty goes. */
   closePage: () => Promise<void>
   save: (draft: PlaceDraft) => Promise<void>
@@ -157,6 +157,8 @@ export const usePlaceStore = create<PlaceState>((set, get) => {
         ...(existing?.contactIds?.length ? { contactIds: existing.contactIds } : {}),
         // Comments too (addComment / removeComment).
         ...(existing?.comments?.length ? { comments: existing.comments } : {}),
+        // Its pastel is set from its page, never by the form.
+        ...(existing?.tint ? { tint: existing.tint } : {}),
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
       }

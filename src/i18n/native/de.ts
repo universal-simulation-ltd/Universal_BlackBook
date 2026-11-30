@@ -8,7 +8,7 @@ export const de: Dict = {
   tabs_label: "BlackBook",
   tab_contacts: "Personen",
   tab_places: "Orte",
-  tab_lists: "Listen",
+  tab_lists: "Verteiler",
   tab_todos: "Aufgaben",
   tab_notes: "Notizen",
   tab_tune: "Anpassen",
