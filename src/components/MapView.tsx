@@ -9,6 +9,7 @@ import { useBookStore } from '../stores/bookStore'
 import { useNoteStore } from '../stores/noteStore'
 import { usePlaceStore } from '../stores/placeStore'
 import { useSettingsStore } from '../stores/settingsStore'
+import { usePanelStore } from '../stores/panelStore'
 import { useGoTab } from '../stores/searchStore'
 import { useEffectiveTheme } from '../stores/themeStore'
 import { usePhoneKit } from '../native/kit'
@@ -54,6 +55,8 @@ export function MapView({ onClose }: { onClose: () => void }) {
   const markers = useRef<Marker[]>([])
   const lib = useRef<typeof import('maplibre-gl') | null>(null)
   const [ready, setReady] = useState(false)
+  // The tab it was opened from, for the phone page's back button.
+  const from = usePanelStore((s) => s.mapFrom)
   usePageScrollLock()
   const hint = useScrollHint<HTMLDivElement>()
 
@@ -201,7 +204,7 @@ export function MapView({ onClose }: { onClose: () => void }) {
 
   if (kit) {
     return (
-      <kit.Page title={t('map.title')} backLabel={kit.t('tab_contacts')} onBack={onClose} bare>
+      <kit.Page title={t('map.title')} backLabel={kit.t(`tab_${from}`)} onBack={onClose} bare>
         {body}
       </kit.Page>
     )

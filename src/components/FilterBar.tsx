@@ -158,7 +158,7 @@ export function FilterBar({
         >
           <span aria-hidden>🎂</span> {t('sort.birthday')}
         </button>
-        <MapChip className="!rounded-lg !py-2" />
+        <MapChip from="contacts" className="!rounded-lg !py-2" />
         </div>
         {birthdays && (
           <p className="mt-1.5 text-xs text-slate-500">

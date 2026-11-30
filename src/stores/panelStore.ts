@@ -9,14 +9,24 @@ import { create } from 'zustand'
  */
 export type Panel = 'tags' | 'import' | 'io' | 'cloud' | 'lock' | 'wipe' | 'templates' | 'map'
 
+/**
+ * The tab the map was opened from (MapChip): People, Notes or Places. On the
+ * phone the map page's back button names it, not always "People".
+ */
+export type MapFrom = 'contacts' | 'notes' | 'places'
+
 interface PanelState {
   panel: Panel | null
+  mapFrom: MapFrom
   open: (panel: Panel) => void
+  openMap: (from: MapFrom) => void
   close: () => void
 }
 
 export const usePanelStore = create<PanelState>((set) => ({
   panel: null,
+  mapFrom: 'contacts',
   open: (panel) => set({ panel }),
+  openMap: (mapFrom) => set({ panel: 'map', mapFrom }),
   close: () => set({ panel: null }),
 }))

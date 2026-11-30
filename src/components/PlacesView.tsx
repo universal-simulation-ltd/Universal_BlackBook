@@ -139,7 +139,7 @@ export function PlacesView() {
       <ListSearch value={query} onChange={setQuery} label={t('place.search')} filtering={activeFilter.length > 0} onEnter={() => addTyped(query)}>
         {/* The map, among the filters (MapChip). */}
         <div className="flex flex-wrap items-center gap-2">
-          <MapChip />
+          <MapChip from="places" />
         </div>
         {usedTags.length > 0 && (
           <div role="group" aria-label={t('tags.filter_by')}>

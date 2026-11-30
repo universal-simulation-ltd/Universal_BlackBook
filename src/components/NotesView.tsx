@@ -492,7 +492,7 @@ function TemplateFilter({
           {tags.count > 0 && ` · ${tags.count}`}
         </button>
       )}
-      <MapChip />
+      <MapChip from="notes" />
     </div>
   )
 }
