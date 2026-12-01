@@ -2,7 +2,7 @@ import { currentT } from '../i18n'
 import { deleteOnlinePhotos, photosOnline, resealPhotos } from '../lib/photoOnline'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { create } from 'zustand'
-import { sessionOwesTwoStep } from '../components/twoStep'
+import { sessionOwesTwoStep } from '@unisim/sdk'
 import {
   createVault,
   deleteVault,

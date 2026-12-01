@@ -51,7 +51,7 @@ import { AddMenu, APP_ABOUT, availableTabs, LockLink, PREFERENCE_ROWS, REPO_URL,
 import { currentT, useT } from './i18n'
 import { personalBookTitle, useNamedTitle } from './components/bookTitle'
 import { useFollowDefaultTab } from './components/tuneLook'
-import { useTwoStepDue } from './components/twoStep'
+import { useTwoStepDue } from '@unisim/sdk'
 import { useEffectiveTheme, useThemeStore } from './stores/themeStore'
 import { phoneScreens } from './native/shell'
 import { WebToast } from './components/WebToast'
