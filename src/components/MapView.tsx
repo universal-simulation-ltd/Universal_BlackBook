@@ -189,15 +189,20 @@ export function MapView({ onClose }: { onClose: () => void }) {
       <div className="relative min-h-0 flex-1">
         {/* Inline: MapLibre's stylesheet sets .maplibregl-map to position: relative. */}
         <div ref={box} className="bb-map" style={{ position: 'absolute', inset: 0 }} data-ready={ready ? 'true' : undefined} />
+        {/* MapLibre's controls sit above anything laid over the map (their corner boxes carry
+            z-index 2), so this note stops short of the +/− buttons top right (10px margin +
+            29px wide). At 375px it used to run under the + and hide a word (2026-11-30). */}
         {(failed || (geo && ready && groups.length === 0)) && (
-          <p className="absolute inset-x-3 top-3 rounded-xl border border-slate-800 bg-slate-900/95 px-3 py-2 text-sm text-slate-300">
+          <p className="absolute left-3 right-12 top-3 rounded-xl border border-slate-800 bg-slate-900/95 px-3 py-2 text-sm text-slate-300">
             {failed ? t('map.failed') : t('map.empty')}
           </p>
         )}
-        {unplaced > 0 && !failed && (
-          <p className="absolute inset-x-3 bottom-3 rounded-xl bg-slate-900/90 px-3 py-1.5 text-xs text-slate-400">{t.plural('map.unplaced', unplaced)}</p>
-        )}
       </div>
+      {/* Under the map, not over it: the attribution bottom right wraps to two lines on a
+          narrow phone, so no fixed offset keeps an overlaid note clear of it. */}
+      {unplaced > 0 && !failed && (
+        <p className="shrink-0 border-t border-slate-800 px-3 py-1.5 text-xs text-slate-400">{t.plural('map.unplaced', unplaced)}</p>
+      )}
       {open && <PinSheet group={open} onClose={() => setOpen(null)} onLeave={onClose} />}
     </div>
   )
