@@ -25,7 +25,7 @@
   "06-notes": {
     "headline": ["Notes beside", "*your people*"],
     "caption": "A title and the details, newest first, pulled down to search",
-    "chips": ["Notes", "To-do", "Email lists"]
+    "chips": ["Notes", "To-do", "Emailer"]
   },
   "07-private": {
     "headline": ["Yours, and", "*nobody else's*"],
