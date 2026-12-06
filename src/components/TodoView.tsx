@@ -431,7 +431,7 @@ export function TodoView() {
       </div>
     )
   const orderPicker = (
-    <div role="group" aria-label={t('todo.order_by')} className="flex flex-wrap items-center gap-1.5">
+    <div role="group" aria-label={t('todo.order_by')} className="mb-3 flex flex-wrap items-center gap-1.5">
       <span className="text-xs text-slate-500">{t('todo.order_by')}</span>
       {TODO_ORDERS.map((o) => (
         <button
