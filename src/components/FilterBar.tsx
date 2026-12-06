@@ -20,6 +20,7 @@ import { MapChip } from './MapChip'
 import { useT } from '../i18n'
 import { buttonClass } from '@unisim/sdk'
 import { btnSubtle, inputCls, label, onWeb } from './ui'
+import { PickChip } from './SuiteChips'
 
 // The orders offered as buttons. `birthday` is not among them on purpose — it
 // is the switch above, for the reason in this file's doc comment — but its
@@ -143,22 +144,17 @@ export function FilterBar({
         {/* The map lives here (James, 2026-11-30: "Make the map icon more
             discrete by putting it in the filters tab"). */}
         <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          aria-pressed={birthdays}
+        <PickChip
+          selected={birthdays}
+          icon={<span aria-hidden>🎂</span>}
           // Back to Name A–Z when switched off, not to whatever it was
           // before: remembering the previous order means the list can land
           // somewhere the user did not choose and cannot see the reason for.
           onClick={() => setQuery({ sort: birthdays ? 'name' : 'birthday' })}
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-            birthdays
-              ? 'border-orange-500/60 bg-orange-500/15 text-orange-300'
-              : 'border-slate-700 text-slate-300 hover:border-slate-600 hover:bg-slate-800'
-          }`}
         >
-          <span aria-hidden>🎂</span> {t('sort.birthday')}
-        </button>
-        <MapChip from="contacts" className="!rounded-lg !py-2" />
+          {t('sort.birthday')}
+        </PickChip>
+        <MapChip from="contacts" />
         </div>
         {birthdays && (
           <p className="mt-1.5 text-xs text-slate-500">
@@ -175,19 +171,9 @@ export function FilterBar({
           <span className={label}>{t('filter.order')}</span>
           <div className="flex flex-wrap gap-2">
             {SORTS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={query.sort === s}
-                onClick={() => setQuery({ sort: s })}
-                className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-                  query.sort === s
-                    ? 'border-orange-500/50 bg-orange-500/15 text-orange-300'
-                    : 'border-slate-700 text-slate-400 hover:border-slate-600 hover:text-slate-200'
-                }`}
-              >
+              <PickChip key={s} selected={query.sort === s} onClick={() => setQuery({ sort: s })}>
                 {sortLabel(s)}
-              </button>
+              </PickChip>
             ))}
           </div>
         </section>

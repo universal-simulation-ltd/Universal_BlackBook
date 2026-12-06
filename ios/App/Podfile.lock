@@ -24,7 +24,7 @@ PODS:
   - IONCameraLib (2.0.0)
   - IONFilesystemLib (1.1.2)
   - IONGeolocationLib (3.0.0)
-  - UnisimSdk (0.260.1):
+  - UnisimSdk (0.268.0):
     - Capacitor
 
 DEPENDENCIES:
@@ -84,7 +84,7 @@ SPEC CHECKSUMS:
   IONCameraLib: 729cae576e1a952602ce750a9790b6dc7d7e2e95
   IONFilesystemLib: 21a63377696b2d8fab5632ecfb7d2ac67bddb68a
   IONGeolocationLib: a125d4f91ea353652026e5da6e5bee0414a57d37
-  UnisimSdk: a3a05b7e919376f7b58cfe8798c6c21a640189b0
+  UnisimSdk: 7cdc3ddb1234c3f728cacc383847031370d5eb17
 
 PODFILE CHECKSUM: acbc82d1c1d41b182439e169e9ae3b49ba0a28b1
 

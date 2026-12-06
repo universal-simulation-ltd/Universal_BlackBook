@@ -39,6 +39,7 @@ import { useSettingsStore } from '../stores/settingsStore'
 import { NoteLinkedPlaces, NotePlacePicker } from './PlaceLinks'
 import { isSaveKey, saveKeyLabel } from '../lib/saveKey'
 import { btnDanger, btnGhost, btnPrimary, btnSubtle, inputCls, label, textareaCls } from './ui'
+import { LabelChip } from './SuiteChips'
 
 /**
  * A note's clean view and its form, drawn over whichever tab is showing (so a
@@ -388,7 +389,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
           {/* On the website the Key box's tab names the template once it has
               values (FieldValues), so the pill would say it twice. */}
           {(phoneScreens() || !template.fields.some((f) => note.fields?.[f.id]?.trim())) && (
-            <span className="inline-flex rounded-full border border-slate-700 px-2.5 py-0.5 text-xs font-medium text-slate-400">{template.name}</span>
+            <div><LabelChip>{template.name}</LabelChip></div>
           )}
           <FieldValues note={note} template={template} />
         </div>

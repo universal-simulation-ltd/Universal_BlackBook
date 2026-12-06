@@ -28,6 +28,7 @@ import { hasLocation } from '../lib/geo'
 import { DetailMarks } from './DetailMarks'
 import { tintProps } from './Tint'
 import { MapChip } from './MapChip'
+import { LabelChip, PickChip } from './SuiteChips'
 
 /**
  * The Notes tab (James, 2026-10-23), there only with Tune this app ▸ Notes
@@ -460,10 +461,6 @@ function TemplateFilter({
 }) {
   const t = useT()
   const hint = useScrollHint<HTMLDivElement>()
-  const chip = (on: boolean) =>
-    `shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-      on ? 'border-orange-500 bg-orange-500/15 text-orange-300' : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600'
-    }`
   return (
     <div
       ref={hint.ref}
@@ -473,26 +470,20 @@ function TemplateFilter({
       style={hint.style}
     >
       {templates.length > 0 && (
-        <button type="button" aria-pressed={active === null} className={chip(active === null)} onClick={() => onPick(null)}>
+        <PickChip selected={active === null} onClick={() => onPick(null)}>
           {t('tpl.all')}
-        </button>
+        </PickChip>
       )}
       {templates.map((x) => (
-        <button key={x.id} type="button" aria-pressed={active === x.id} className={chip(active === x.id)} onClick={() => onPick(active === x.id ? null : x.id)}>
+        <PickChip key={x.id} selected={active === x.id} onClick={() => onPick(active === x.id ? null : x.id)}>
           {x.name}
-        </button>
+        </PickChip>
       ))}
       {tags && (
-        <button
-          type="button"
-          aria-expanded={tags.open}
-          aria-controls={tags.controls}
-          className={chip(tags.open || tags.count > 0)}
-          onClick={tags.onClick}
-        >
+        <PickChip selected={tags.open || tags.count > 0} aria-expanded={tags.open} aria-controls={tags.controls} onClick={tags.onClick}>
           {t('field.tags')}
           {tags.count > 0 && ` · ${tags.count}`}
-        </button>
+        </PickChip>
       )}
       <MapChip from="notes" />
     </div>
@@ -582,7 +573,7 @@ function NoteRow({
           </span>
         )}
         {template && (
-          <span className="shrink-0 rounded-full border border-slate-700 px-2 py-0.5 text-[11px] font-medium text-slate-400">{template.name}</span>
+          <LabelChip>{template.name}</LabelChip>
         )}
         <DetailMarks
           marks={[

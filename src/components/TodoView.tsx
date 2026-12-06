@@ -41,6 +41,7 @@ import { autoFocusOK } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { saveKeyLabel } from '../lib/saveKey'
 import { isQuickTodo, TABLET_QUERY, TODO_LAYOUT_DEFAULT, TODO_LAYOUT_VIEW, TODO_LAYOUTS, type TodoLayout } from '../lib/todoLayout'
+import { PickChip } from './SuiteChips'
 
 /**
  * The To-do tab (owner's request, 2026-09-27), there only with App
@@ -434,17 +435,9 @@ export function TodoView() {
     <div role="group" aria-label={t('todo.order_by')} className="mb-3 flex flex-wrap items-center gap-1.5">
       <span className="text-xs text-slate-500">{t('todo.order_by')}</span>
       {TODO_ORDERS.map((o) => (
-        <button
-          key={o}
-          type="button"
-          aria-pressed={orderBy === o}
-          onClick={() => setOrderBy(o)}
-          className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-            orderBy === o ? 'border-orange-400/60 bg-orange-400/15 text-slate-100' : 'border-slate-700 text-slate-400 hover:border-slate-500 hover:text-slate-200'
-          }`}
-        >
+        <PickChip key={o} selected={orderBy === o} onClick={() => setOrderBy(o)}>
           {o === 'yours' ? t('todo.order_yours') : o === 'tag' ? t('todo.order_tag') : t('todo.order_name')}
-        </button>
+        </PickChip>
       ))}
     </div>
   )
@@ -2052,16 +2045,10 @@ function SnoozeButtons({ today, value, onPick }: { today: ReturnType<typeof toda
   return (
     <div className="flex flex-wrap gap-2">
       {snoozeChoices(today).map((c) => (
-        <button
-          key={c.key}
-          type="button"
-          aria-pressed={value === c.until}
-          className={`${btnGhost} ${value === c.until ? '!border-orange-400 !text-orange-300' : ''}`}
-          onClick={() => onPick(c.until)}
-        >
+        <PickChip key={c.key} selected={value === c.until} onClick={() => onPick(c.until)}>
           {t(`todo.snooze_${c.key}` as const)}
-          <span className="text-slate-500">{shortDate(c.until, today)}</span>
-        </button>
+          <span className="opacity-70">{shortDate(c.until, today)}</span>
+        </PickChip>
       ))}
     </div>
   )

@@ -12,6 +12,7 @@ import { BackupSection } from './BackupSection'
 import { Modal } from './Modal'
 import { btnGhost, btnPrimary, label } from './ui'
 import { useT } from '../i18n'
+import { PickChip } from './SuiteChips'
 
 /**
  * Contacts in, or the book out — the two halves of what was one "Backup,
@@ -138,19 +139,9 @@ export function ImportExport({ part, onClose, onBack }: { part: 'contacts' | 'ex
             <span className={label}>{t('io.mode')}</span>
             <div className="flex flex-wrap gap-2">
               {(['merge', 'replace'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={mode === m}
-                  onClick={() => setMode(m)}
-                  className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-                    mode === m
-                      ? 'border-orange-500/50 bg-orange-500/15 text-orange-300'
-                      : 'border-slate-700 text-slate-400 hover:border-slate-600 hover:text-slate-200'
-                  }`}
-                >
+                <PickChip key={m} selected={mode === m} onClick={() => setMode(m)}>
                   {m === 'merge' ? t('io.merge') : t('io.replace')}
-                </button>
+                </PickChip>
               ))}
             </div>
             {mode === 'replace' && contacts.length > 0 && (

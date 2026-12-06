@@ -16,6 +16,7 @@ import { usePhoneKit } from '../native/kit'
 import { useT, type Key } from '../i18n'
 import { CloseGlyph, Modal } from './Modal'
 import { TagChip } from './TagChip'
+import { PickChip } from './SuiteChips'
 
 /** OpenFreeMap (free, no key, no account): https://openfreemap.org. */
 const MAP_STYLES = {
@@ -142,8 +143,6 @@ export function MapView({ onClose }: { onClose: () => void }) {
     { k: 'notes', label: 'tab_notes' },
     ...(places.length ? [{ k: 'places' as const, label: 'tab_places' as const }] : []),
   ]
-  const chip = (on: boolean) =>
-    `shrink-0 rounded-full border px-3 py-1 text-sm font-medium ${on ? 'border-orange-500 bg-orange-500/15 text-orange-300' : 'border-slate-700 bg-slate-900 text-slate-300'}`
 
   const body = (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -156,9 +155,9 @@ export function MapView({ onClose }: { onClose: () => void }) {
         aria-label={t('map.filter')}
       >
         {kinds.map(({ k, label }) => (
-          <button key={k} type="button" aria-pressed={filter.kind === k} className={chip(filter.kind === k)} onClick={() => setFilter((f) => ({ ...f, kind: k }))}>
+          <PickChip key={k} selected={filter.kind === k} onClick={() => setFilter((f) => ({ ...f, kind: k }))}>
             {t(label)}
-          </button>
+          </PickChip>
         ))}
         {filter.kind !== 'notes' &&
           plainTags.map((tag) => (
@@ -175,15 +174,13 @@ export function MapView({ onClose }: { onClose: () => void }) {
           ))}
         {(filter.kind === 'all' || filter.kind === 'notes') &&
           mappedTemplates.map((tpl) => (
-            <button
+            <PickChip
               key={tpl.id}
-              type="button"
-              aria-pressed={filter.templateId === tpl.id}
-              className={chip(filter.templateId === tpl.id)}
+              selected={filter.templateId === tpl.id}
               onClick={() => setFilter((f) => ({ ...f, templateId: f.templateId === tpl.id ? null : tpl.id }))}
             >
               {tpl.name}
-            </button>
+            </PickChip>
           ))}
       </div>
       <div className="relative min-h-0 flex-1">
