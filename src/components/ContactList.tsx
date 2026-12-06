@@ -304,7 +304,9 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
       const next = new Set(s)
       if (next.has(id)) next.delete(id)
       else next.add(id)
-      return next
+      // Unticking the last one ticked ends selection, the bar with it (James,
+      // 2026-12-06: "when the 0 is selected", suite-wide; SDK useHoldSelect 0.267.0).
+      return next.size ? next : null
     })
 
   // The last one moved or deleted leaves an empty list, but its Undo must stay

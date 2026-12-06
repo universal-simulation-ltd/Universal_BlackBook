@@ -135,7 +135,9 @@ export function NotesView() {
         for (const n of shown.slice(a, b + 1)) next.add(n.id)
       } else if (next.has(id)) next.delete(id)
       else next.add(id)
-      return next
+      // Unticking the last one ticked ends selection, the bar with it (James,
+      // 2026-12-06: "when the 0 is selected", suite-wide; SDK useHoldSelect 0.267.0).
+      return next.size ? next : null
     })
     lastIndex.current = index
   }
