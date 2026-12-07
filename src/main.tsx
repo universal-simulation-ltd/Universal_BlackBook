@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import { UniversalProvider, installBoxStyles, installButtonStyles, installTabStyles } from '@unisim/sdk'
 import App from './App'
 import './index.css'
+import { installThemeColour } from '@unisim/sdk'
 
 // `product` must exist in THREE places before this ships, or every
 // usage_events insert fails silently for signed-in visitors only (the
@@ -59,6 +60,25 @@ installTabStyles()
 // (components/ui.tsx: orbitRow, orbitCard, emptyBox; the Key boxes in place).
 // The sheet goes in once; only the website's classes use it.
 installBoxStyles()
+
+// The suite theme colour, chosen in the Hub (SDK 0.270.0,
+// Docs_UNI_SIM/theme-colour-plan.md). The phone's red is Tailwind's orange
+// scale remapped in index.css (reversed in Light, where the book is paper), so
+// the theme takes the same steps: 400 is accent text, 600 a filled button.
+installThemeColour((c) => {
+  const s = c.scale
+  return `
+html.bb-phone:not(.dark) {
+  --color-orange-50: ${s[950]}; --color-orange-100: ${s[900]}; --color-orange-200: ${s[800]}; --color-orange-300: ${s[800]};
+  --color-orange-400: ${c.ink}; --color-orange-500: ${s[600]}; --color-orange-600: ${c.fill}; --color-orange-700: ${s[800]};
+  --color-orange-800: ${s[100]}; --color-orange-900: ${s[200]}; --color-orange-950: ${s[50]};
+}
+html.bb-phone.dark {
+  --color-orange-50: ${s[50]}; --color-orange-100: ${s[100]}; --color-orange-200: ${s[200]}; --color-orange-300: ${s[300]};
+  --color-orange-400: ${c.inkDark}; --color-orange-500: ${s[500]}; --color-orange-600: ${c.fill}; --color-orange-700: ${s[800]};
+  --color-orange-800: ${s[900]}; --color-orange-900: ${s[900]}; --color-orange-950: ${s[950]};
+}`
+})
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
