@@ -218,7 +218,7 @@ Il PIN non è incluso. Il PIN appartiene al dispositivo.
 
 ## Proteggerlo con una password
 
-La tua rubrica riguarda altre persone, che non si sono mai iscritte a nulla, quindi puoi bloccare il file con una password. Spunta Proteggi con una password prima di salvare.
+La tua rubrica riguarda altre persone, che non si sono mai iscritte a nulla, quindi puoi bloccare il file con una password. Un nuovo backup chiede una password. Spunta Esporta senza password solo se vuoi un file non cifrato.
 
 - Il file è crittografato con **AES-GCM e una chiave a 256 bit**, uno standard molto diffuso.
 - La chiave è ricavata dalla tua password con PBKDF2, SHA-256 e 600.000 cicli, il che rende ogni tentativo lento e costoso.

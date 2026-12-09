@@ -51,7 +51,10 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
   const pages = useNoteStore((s) => s.notes)
   const { language } = useLanguage()
 
-  const [protect, setProtect] = useState(false)
+  // Locked by default (James, 2026-12-09): the box is "Export without password",
+  // unticked, so a plain file is the thing you choose, not the thing you get.
+  const [plain, setPlain] = useState(false)
+  const protect = !plain
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const [saving, setSaving] = useState(false)
@@ -214,16 +217,16 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
           <input
             type="checkbox"
             className={`${checkboxCls} mt-0.5`}
-            checked={protect}
+            checked={plain}
             onChange={(e) => {
-              setProtect(e.target.checked)
+              setPlain(e.target.checked)
               setPassword('')
               setRepeat('')
             }}
           />
           <span>
-            {t('bk.protect')}
-            <span className="block text-xs text-slate-500">{t('bk.protect_note')}</span>
+            {t('bk.no_password')}
+            <span className="block text-xs text-slate-500">{t('bk.no_password_note')}</span>
           </span>
         </label>
         {protect && (

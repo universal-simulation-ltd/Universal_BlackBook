@@ -266,8 +266,8 @@ export const appEn = {
   // ── Backup file ───────────────────────────────────────────────────────────
   'bk.title': "Backup file",
   'bk.body': "Everything in BlackBook in one file: people with every field, tags and lists, to-dos, notes and your Tune this app choices. Open it on any device to bring the book back. Nothing is sent anywhere. Photos stay on this device and are not in the file.",
-  'bk.protect': "Protect with a password",
-  'bk.protect_note': "What you know about people is personal: with a password nobody who finds the file can read it. Forget it and the file can't be opened, not even by us.",
+  'bk.no_password': "Export without password",
+  'bk.no_password_note': "Without one, anyone who finds the file can read it. With one, forget it and the file can't be opened, not even by us.",
   'bk.password': "Password",
   'bk.repeat': "Type it again",
   'bk.mismatch': "The two passwords are different.",

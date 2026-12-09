@@ -218,7 +218,7 @@ Su PIN no está incluido. El PIN pertenece al dispositivo.
 
 ## Protegerlo con contraseña
 
-Su libreta trata de otras personas, que no se han registrado en nada, así que puede bloquear el archivo con una contraseña. Marque Proteger con contraseña antes de guardar.
+Su libreta trata de otras personas, que no se han registrado en nada, así que puede bloquear el archivo con una contraseña. Una copia nueva pide una contraseña. Marque Exportar sin contraseña solo si quiere un archivo sin cifrar.
 
 - El archivo se cifra con **AES-GCM y una clave de 256 bits**, un estándar muy extendido.
 - La clave se obtiene de su contraseña mediante PBKDF2, SHA-256 y 600 000 rondas, lo que hace que cada intento de adivinarla sea lento y costoso.

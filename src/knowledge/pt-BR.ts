@@ -218,7 +218,7 @@ Seu PIN não vai no arquivo. O PIN pertence ao aparelho.
 
 ## Protegendo com senha
 
-Sua agenda fala de outras pessoas, que nunca se cadastraram em nada, então você pode trancar o arquivo com uma senha. Marque Proteger com senha antes de salvar.
+Sua agenda fala de outras pessoas, que nunca se cadastraram em nada, então você pode trancar o arquivo com uma senha. Um backup novo pede uma senha. Marque Exportar sem senha só se quiser um arquivo sem criptografia.
 
 - O arquivo é criptografado com **AES-GCM e chave de 256 bits**, um padrão amplamente usado.
 - A chave é gerada a partir da sua senha com PBKDF2, SHA-256 e 600.000 rodadas, o que torna cada tentativa de adivinhar lenta e cara.

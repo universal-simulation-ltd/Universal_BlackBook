@@ -198,7 +198,11 @@ try {
   await closePanel()
   await openPanel()
 
-  // ── 3. Save a backup, no password ──────────────────────────────────────────
+  // ── 3. Save a backup, no password (ticked on purpose: a password is the default) ──
+  const plainBox = page.getByLabel(/Export without password/)
+  check(!(await plainBox.isChecked()), 'Export without password starts unticked')
+  check(await page.getByRole('button', { name: 'Save a backup' }).isDisabled(), 'no saving until a password is typed')
+  await plainBox.check()
   const [plainDl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()])
   const plainPath = join(tmp, 'plain-' + plainDl.suggestedFilename())
   await plainDl.saveAs(plainPath)
@@ -210,9 +214,7 @@ try {
   check(plain.data.settings?.todos === true, 'Tune this app choices are in the file')
 
   // ── 4. Save a backup with a password ───────────────────────────────────────
-  const protect = page.getByLabel(/Protect with a password/)
-  check(!(await protect.isChecked()), 'password protection starts unticked')
-  await protect.check()
+  await plainBox.uncheck()
   await page.locator('#backup-password').fill('correct horse')
   await page.locator('#backup-password-repeat').fill('correct horse')
   const [lockedDl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()])

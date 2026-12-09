@@ -218,7 +218,7 @@ Your PIN is not in it. The PIN belongs to the device.
 
 ## Protecting it with a password
 
-Your book is about other people, who never signed up for anything, so you can lock the file with a password. Tick Protect with a password before saving.
+Your book is about other people, who never signed up for anything, so you can lock the file with a password. A new backup asks for a password. Tick Export without password only if you want a plain file.
 
 - The file is encrypted with **AES-GCM and a 256-bit key**, a widely used standard.
 - The key is made from your password with PBKDF2, SHA-256 and 600,000 rounds, which makes each guess slow and costly.

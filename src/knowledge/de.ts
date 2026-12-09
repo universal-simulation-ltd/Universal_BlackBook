@@ -218,7 +218,7 @@ Ihre PIN ist nicht enthalten. Die PIN gehört zum Gerät.
 
 ## Mit einem Passwort schützen
 
-Ihr Adressbuch handelt von anderen Menschen, die sich nirgends angemeldet haben. Deshalb können Sie die Datei mit einem Passwort sperren. Setzen Sie vor dem Speichern das Häkchen bei „Mit Passwort schützen“.
+Ihr Adressbuch handelt von anderen Menschen, die sich nirgends angemeldet haben. Deshalb können Sie die Datei mit einem Passwort sperren. Eine neue Sicherung fragt nach einem Passwort. Setzen Sie das Häkchen bei „Ohne Passwort exportieren“ nur, wenn Sie eine unverschlüsselte Datei möchten.
 
 - Die Datei wird mit **AES-GCM und einem 256-Bit-Schlüssel** verschlüsselt, einem weit verbreiteten Standard.
 - Der Schlüssel wird aus Ihrem Passwort mit PBKDF2, SHA-256 und 600.000 Durchläufen abgeleitet. Das macht jeden Rateversuch langsam und teuer.

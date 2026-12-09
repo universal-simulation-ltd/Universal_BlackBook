@@ -494,8 +494,8 @@ nothing. This is how a book moves to another device or is kept safe without an
 account. Signed in with the online copy on, what a backup brings in is synced
 like any other edit.
 
-> **Optional password.** Tick **Protect with a password** (off by default) and
-> the file is encrypted on the device with AES-256-GCM under a PBKDF2-SHA-256
+> **Password by default.** A backup asks for a password unless **Export without
+> password** is ticked (it starts unticked, James 2026-12-09). With one, the file is encrypted on the device with AES-256-GCM under a PBKDF2-SHA-256
 > key (600,000 iterations): the people in a BlackBook never signed up for
 > anything, so a file that might pass through email or a cloud drive deserves
 > it. The password is never stored or sent. ⚠️ There is no recovery: forget it
