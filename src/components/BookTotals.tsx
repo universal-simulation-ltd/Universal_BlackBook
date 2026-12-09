@@ -35,12 +35,12 @@ export function BookTotals() {
   ).filter(([, n]) => n > 0)
   if (!boxes.length) return null
   return (
-    <ul className="flex flex-wrap gap-2" data-testid="book-totals">
+    <ul className="grid grid-cols-[repeat(auto-fit,minmax(4.25rem,1fr))] gap-2" data-testid="book-totals">
       {boxes.map(([key, n]) => {
         const text = t.plural(key, n)
         const at = text.indexOf(String(n))
         return (
-          <li key={key} className="min-w-[5.5rem] flex-1 rounded-xl border border-slate-800 px-3 py-2 text-center text-xs text-slate-400">
+          <li key={key} className="rounded-xl border border-slate-800 px-3 py-2 text-center text-xs text-slate-400">
             {at < 0 ? (
               text
             ) : (
