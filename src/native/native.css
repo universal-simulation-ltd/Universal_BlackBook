@@ -235,6 +235,18 @@ html.bb-phone body {
   from { transform: translateX(36px); opacity: 0.4; }
   to { transform: translateX(0); opacity: 1; }
 }
+/* The quick actions pinned at the foot of a page (a to-do, note, place or
+   person) sit in a bar the tab bar's size and look (James, 2026-12-09: "so
+   that when you go into the item, it doesn't look like the bottom bar has
+   changed"): .bb-tabs' padding, ground and hairline, and 48px buttons
+   (QuickActions), so the bar is --bb-tabs-h tall either way. */
+.bb-page .unisim-phone-foot {
+  padding: 6px max(8px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 4px) max(8px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--color-slate-900) 94%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+  border-top: 1px solid var(--color-slate-800);
+}
 .bb-page .unisim-phone-bar-row {
   min-height: var(--bb-bar-h);
   padding: 0 max(8px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left));

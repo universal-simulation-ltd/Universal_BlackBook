@@ -154,8 +154,10 @@ export function QuickActions<K extends string>({
     }
   }, [])
 
-  const box =
-    'flex min-h-[56px] items-center justify-center rounded-2xl border border-slate-800 bg-slate-900 leading-none transition-colors hover:border-slate-700 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'
+  // In the phone page's footer the buttons are the tab bar's height (48px,
+  // native.css ▸ .bb-tab), so opening a to-do, note, place or person keeps
+  // the bottom bar the same size (James, 2026-12-09). On a page body, 56px.
+  const box = `flex ${footer ? 'min-h-[48px]' : 'min-h-[56px]'} items-center justify-center rounded-2xl border border-slate-800 bg-slate-900 leading-none transition-colors hover:border-slate-700 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`
   const plus = `${box} relative border-dashed text-[26px] text-slate-500`
 
   return (
