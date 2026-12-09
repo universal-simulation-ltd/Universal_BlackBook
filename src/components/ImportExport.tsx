@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react'
-import { fromCsv, toCsv } from '../lib/csv'
+import { fromCsv } from '../lib/csv'
 import {
   contactsAvailability,
   ContactsPermissionError,
   planBulkImport,
   readAllContacts,
 } from '../lib/deviceContacts'
-import { saveBlob } from '@unisim/media/save'
 import { useBookStore } from '../stores/bookStore'
 import { BookTotals } from './BookTotals'
 import { BackupSection } from './BackupSection'
@@ -24,8 +23,8 @@ import { PickChip } from './SuiteChips'
  *     on the phone everybody in its own contacts.
  *   • `export` — Backup & export: save the backup file (BackupSection), the
  *     whole book, to-dos and notes included, for moving or keeping a copy
- *     without an account; and the CSV, the way out to any other address book,
- *     whose button says how many contacts are in the file before you click it.
+ *     without an account. The people CSV left this screen on 2026-12-09 (James);
+ *     the list's own Export CSV is the way out to another address book.
  *     Signing in to sync with a Universal ID (Online backup, CloudPanel) is
  *     the other way across devices.
  */
@@ -81,19 +80,6 @@ export function ImportExport({ part, onClose, onBack }: { part: 'contacts' | 'ex
     }
   }
 
-  const download = () => {
-    const blob = new Blob([toCsv(contacts, tags)], { type: 'text/csv;charset=utf-8' })
-    // A dated filename, because the second export lands in the same Downloads
-    // folder as the first and "blackbook.csv (1)" tells nobody which is newer.
-    //
-    // ⚠️ Via saveBlob, not a bare `a.download`. In a Capacitor WKWebView the
-    // download attribute is IGNORED — silently, with no exception — so the one
-    // way out of this app that does not need an account would be a dead button
-    // on the phone while looking perfect in every browser test. saveBlob keeps
-    // the anchor on the web and hands the phone its share sheet instead.
-    saveBlob(blob, `blackbook-${new Date().toISOString().slice(0, 10)}.csv`)
-  }
-
   const onFile = async (file: File) => {
     setError(null)
     try {
@@ -119,11 +105,6 @@ export function ImportExport({ part, onClose, onBack }: { part: 'contacts' | 'ex
         <div className="space-y-5">
           <BookTotals />
           <BackupSection part="save" onDone={onClose} />
-          <div className="border-t border-slate-800 pt-4">
-            <button type="button" className={btnGhost} onClick={download} disabled={contacts.length === 0}>
-              {t('io.csv_people')}
-            </button>
-          </div>
         </div>
       </Modal>
     )
