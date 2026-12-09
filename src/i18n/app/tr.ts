@@ -584,6 +584,8 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'notes.copy': "Kopyala",
   'notes.copied': "Kopyalandı",
   'qa.add': "Düğme ekle",
+  'qa.add_short': "Ekle",
+  'qa.more_short': "Daha fazla",
   'qa.copy_delete': "Kopyala ve sil",
   'qa.copied_deleted': "“{title}” kopyalandı ve silindi.",
   'oss.title': "BlackBook’u kendine göre yap",

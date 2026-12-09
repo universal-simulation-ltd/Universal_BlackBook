@@ -584,6 +584,8 @@ export const appEs: Partial<Record<AppKey, string>> = {
   'notes.copy': "Copiar",
   'notes.copied': "Copiado",
   'qa.add': "Añadir un botón",
+  'qa.add_short': "Añadir",
+  'qa.more_short': "Más",
   'qa.copy_delete': "Copiar y eliminar",
   'qa.copied_deleted': "«{title}» copiado y eliminado.",
   'oss.title': "Haz tuyo BlackBook",

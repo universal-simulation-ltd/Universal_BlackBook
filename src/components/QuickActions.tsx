@@ -159,13 +159,19 @@ export function QuickActions<K extends string>({
   // the bottom bar the same size (James, 2026-12-09). On a page body, 56px.
   const box = `flex ${footer ? 'min-h-[48px]' : 'min-h-[56px]'} items-center justify-center rounded-2xl border border-slate-800 bg-slate-900 leading-none transition-colors hover:border-slate-700 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`
   const plus = `${box} relative border-dashed text-[26px] text-slate-500`
+  // The phone's footer draws each place as a tab of the tab bar (James,
+  // 2026-12-09: "try icon and label and make the quick actions more in keeping
+  // with navigation tab designs"): native.css ▸ .bb-tab, the emoji as its
+  // icon and the name under it, no box. A switch that is on is lit as the
+  // current tab is, and a held one lifts as a held tab does.
+  const tab = (held: boolean, extra = '') => `bb-tab bb-qa ${held ? 'lifted' : ''} ${extra}`
 
   return (
     <>
       {/* data-swipe-x: a drag that starts here is a button being moved, so
           the page's own pull down (the SDK's phone kit) leaves it alone —
           without it the whole page slid down after the finger. */}
-      <div ref={rowRef} className={`${footer ? '' : 'mb-5'} grid grid-cols-4 gap-2`} role="group" aria-label={label} data-swipe-x>
+      <div ref={rowRef} className={footer ? 'grid grid-cols-4' : 'mb-5 grid grid-cols-4 gap-2'} role="group" aria-label={label} data-swipe-x>
         {shown.map((key, i) => {
           if (key === null) {
             const held = drag?.at === i
@@ -182,9 +188,20 @@ export function QuickActions<K extends string>({
                 onTouchStart={startHold(i)}
                 onContextMenu={(e) => kit && e.preventDefault()}
                 style={{ WebkitTouchCallout: 'none' }}
-                className={`${plus} select-none ${picking ? 'cursor-pointer' : ''} ${held ? 'scale-110 border-orange-500 shadow-lg' : ''}`}
+                className={
+                  footer
+                    ? tab(held, picking ? 'cursor-pointer' : '')
+                    : `${plus} select-none ${picking ? 'cursor-pointer' : ''} ${held ? 'scale-110 border-orange-500 shadow-lg' : ''}`
+                }
               >
-                <span aria-hidden>+</span>
+                {footer ? (
+                  <>
+                    <PlusIcon />
+                    <span aria-hidden>{t('qa.add_short')}</span>
+                  </>
+                ) : (
+                  <span aria-hidden>+</span>
+                )}
                 {hidden.length > 0 && (
                   <select
                     aria-label={t('qa.add')}
@@ -223,11 +240,26 @@ export function QuickActions<K extends string>({
               onTouchStart={startHold(i)}
               onContextMenu={(e) => kit && e.preventDefault()}
               style={{ WebkitTouchCallout: 'none' }}
-              className={`${box} select-none ${b.small ? 'text-[19px]' : 'text-[28px]'} ${b.muted ? 'opacity-40' : ''} ${
-                b.pressed ? 'border-orange-500/70' : ''
-              } ${drag?.at === i ? 'scale-110 border-orange-500 shadow-lg' : ''}`}
+              className={
+                footer
+                  ? tab(drag?.at === i, b.muted ? 'opacity-40' : '')
+                  : `${box} select-none ${b.small ? 'text-[19px]' : 'text-[28px]'} ${b.muted ? 'opacity-40' : ''} ${
+                      b.pressed ? 'border-orange-500/70' : ''
+                    } ${drag?.at === i ? 'scale-110 border-orange-500 shadow-lg' : ''}`
+              }
             >
-              <span aria-hidden>{b.emoji}</span>
+              {footer ? (
+                <>
+                  <span aria-hidden className={`bb-qa-icon ${b.small ? 'small' : ''}`}>
+                    {b.emoji}
+                  </span>
+                  <span aria-hidden className="bb-qa-label">
+                    {b.label}
+                  </span>
+                </>
+              ) : (
+                <span aria-hidden>{b.emoji}</span>
+              )}
             </button>
           )
         })}
@@ -239,10 +271,21 @@ export function QuickActions<K extends string>({
           <label
             data-qa="more"
             title={t('qa.more')}
-            className={`${box} relative select-none text-[26px] font-semibold text-slate-400 ${drag || settling ? '' : 'cursor-pointer'}`}
+            className={
+              footer
+                ? tab(false, drag || settling ? '' : 'cursor-pointer')
+                : `${box} relative select-none text-[26px] font-semibold text-slate-400 ${drag || settling ? '' : 'cursor-pointer'}`
+            }
           >
-            {/* ⋯, the ellipsis on the middle of the line, sits centred where … sat low. */}
-            <span aria-hidden>⋯</span>
+            {footer ? (
+              <>
+                <MoreIcon />
+                <span aria-hidden>{t('qa.more_short')}</span>
+              </>
+            ) : (
+              // ⋯, the ellipsis on the middle of the line, sits centred where … sat low.
+              <span aria-hidden>⋯</span>
+            )}
             <select
               aria-label={t('qa.more')}
               value=""
@@ -276,5 +319,25 @@ export function QuickActions<K extends string>({
         </div>
       )}
     </>
+  )
+}
+
+/** The footer's "+", a line icon the tab bar's size (native/icons.tsx). */
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  )
+}
+
+/** The footer's "…", three dots the tab bar's size. */
+function MoreIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" aria-hidden>
+      <circle cx="5" cy="12" r="1.9" />
+      <circle cx="12" cy="12" r="1.9" />
+      <circle cx="19" cy="12" r="1.9" />
+    </svg>
   )
 }
