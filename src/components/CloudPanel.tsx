@@ -80,13 +80,9 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
 
           {sync.state === 'signed-out' && (
             <div className="space-y-3">
-              <p className="text-sm text-slate-300">
-                {t('cp.signin_why')}
-              </p>
               <button type="button" className={btnPrimary} onClick={() => setSignInOpen(true)}>
                 {t('cp.signin')}
               </button>
-              <p className="text-xs text-slate-500">{t('cp.one_account')}</p>
             </div>
           )}
 

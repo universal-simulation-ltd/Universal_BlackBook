@@ -122,8 +122,6 @@ export function SignInContent({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="space-y-5">
-      <p className="text-[16px] leading-relaxed text-slate-300">{t('signin_why')}</p>
-
       {providers.length > 0 && stage === 'email' && (
         <OAuthButtons
           providers={providers}
@@ -222,8 +220,6 @@ export function SignInContent({ onDone }: { onDone: () => void }) {
           {error}
         </p>
       )}
-
-      <p className="text-[13px] leading-relaxed text-slate-500">{t('signin_one_account')}</p>
     </div>
   )
 }

@@ -295,9 +295,7 @@ export const appEn = {
   'bk.replace_warning': "This deletes the {counts} on this device and puts the backup's in their place.",
 
   // ── Online backup ─────────────────────────────────────────────────────────
-  'cp.signin_why': "Sign in with your Universal ID and your book syncs to every device you sign in on, so it survives a lost one too.",
   'cp.signin': "Sign in with Universal ID",
-  'cp.one_account': "One account across every UNI·SIM app. BlackBook works perfectly well without one — your book stays on this device, and a backup file (Backup & export) moves or keeps a copy without an account.",
   'cp.signed_in_as': "Signed in as ",
   'cp.none_yet': ". Online backup is off for this book. Turn it on to sync it to every device you sign in on.",
   'cp.locked': ". Your book is backed up online — enter the passphrase you chose to download it.",
