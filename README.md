@@ -208,8 +208,9 @@ important), 📅 **Plan** (important, not urgent), 🤝 **Delegate** (urgent, no
 important) and ☕ **Later** (neither). Two by two on a computer or tablet, urgent
 on the left and important on top; stacked on a phone, Do first at the top. Each
 box keeps your own order. Drag a to-do into another box (onto an empty box, or
-onto a to-do to land just there) to change its priority; or pick a box from
-**Priority**: in Fine-tune (under More), the 🎯 quick action on its page, the
+onto a to-do to land just there) to change its priority; or tap a square in
+**Priority**, a plain grid with Urgent / Not urgent across the top and
+Important / Not important down the side (no box names to decode): in Fine-tune (under More), the 🎯 quick action on its page, the
 select bar for several at once, and a focus button on each row for VoiceOver,
 TalkBack and the keyboard. Nothing is marked to start, so a to-do starts in
 Later. The marks are stored as `urgent` / `important` on the to-do, so they sync

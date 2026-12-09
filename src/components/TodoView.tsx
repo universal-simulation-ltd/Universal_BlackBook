@@ -2155,33 +2155,55 @@ function GroupEditor({ items, onChange }: { items: TodoItem[]; onChange: (items:
 
 /** The quick snoozes as buttons, each with the day it lands on. */
 /**
- * The urgent / important matrix as four buttons, two by two as the matrix
- * draws them: tap one and the to-do goes in that box. `value` absent (a
- * selection of mixed ones) lights none.
+ * The urgent / important matrix as a grid to tap (James, 2026-12-09: "a grid
+ * choice with urgent and important on the axis so you don't think about do
+ * now etc"): Urgent / Not urgent across the top, Important / Not important
+ * down the side, and four plain boxes between them. The box names (Do first
+ * and so on) stay on the matrix itself, not here. The chosen box takes its
+ * colour and a tick. `value` absent (a selection of mixed ones) ticks none.
  */
 function QuadrantPicker({ value, onPick }: { value?: Quadrant; onPick: (q: Quadrant) => void }) {
   const t = useT()
+  const axis = 'text-xs font-semibold text-slate-400'
+  const cell = (q: Quadrant) => {
+    const on = value === q
+    return (
+      <button
+        key={q}
+        type="button"
+        role="radio"
+        aria-checked={on}
+        aria-label={t(`todo.q_${q}_note` as const)}
+        onClick={() => onPick(q)}
+        className={`flex h-16 items-center justify-center rounded-xl border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${on ? `${QUADRANT_LOOK[q].box} ring-1 ring-orange-400/60` : 'border-slate-800 hover:border-slate-600 hover:bg-slate-800/40'}`}
+      >
+        {on && (
+          <svg viewBox="0 0 24 24" className={`h-6 w-6 ${QUADRANT_LOOK[q].text}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M5 12.5 10 17.5 19 7" />
+          </svg>
+        )}
+      </button>
+    )
+  }
   return (
-    <div role="radiogroup" aria-label={t('todo.priority')} className="grid grid-cols-2 gap-2">
-      {QUADRANTS.map((q) => {
-        const on = value === q
-        return (
-          <button
-            key={q}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onPick(q)}
-            className={`rounded-xl border px-3 py-2 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${on ? `${QUADRANT_LOOK[q].box} ring-1 ring-orange-400/60` : 'border-slate-800 hover:border-slate-600'}`}
-          >
-            <span className={`block text-sm font-semibold ${on ? QUADRANT_LOOK[q].text : 'text-slate-200'}`}>
-              <span aria-hidden>{QUADRANT_LOOK[q].emoji} </span>
-              {t(`todo.q_${q}` as const)}
-            </span>
-            <span className="block text-xs text-slate-500">{t(`todo.q_${q}_note` as const)}</span>
-          </button>
-        )
-      })}
+    <div role="radiogroup" aria-label={t('todo.priority')} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
+      <span />
+      <span className={`${axis} text-center`} aria-hidden>
+        {t('todo.urgent')}
+      </span>
+      <span className={`${axis} text-center`} aria-hidden>
+        {t('todo.not_urgent')}
+      </span>
+      <span className={`${axis} pr-1 text-right`} aria-hidden>
+        {t('todo.important')}
+      </span>
+      {cell('do')}
+      {cell('plan')}
+      <span className={`${axis} pr-1 text-right`} aria-hidden>
+        {t('todo.not_important')}
+      </span>
+      {cell('delegate')}
+      {cell('later')}
     </div>
   )
 }
