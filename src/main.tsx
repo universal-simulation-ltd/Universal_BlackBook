@@ -1,3 +1,5 @@
+// Practice mode (SDK 0.274.0+): must run before anything reads storage.
+import '@unisim/sdk/practice-boot'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
