@@ -327,6 +327,31 @@ describe("Add to what's here keeps a colour the file has", () => {
     expect(merged.pages[0].updatedAt).toBe(T0 + 5000)
   })
 
+  it('same id and edit time, tags only in the file: the tags come across and it counts as updated', () => {
+    const merged = mergeBackup(
+      { contacts: [], tags: [tag('t-xmas', 'Christmas')], todos: [], pages: [note('n1')] },
+      file({ tags: [tag('t-xmas', 'Christmas')], pages: [note('n1', { tagIds: ['t-xmas'] })] }),
+    )
+    expect(merged.pages[0].tagIds).toEqual(['t-xmas'])
+    expect(merged.pages[0].updatedAt).toBeGreaterThan(T0)
+  })
+
+  it('a tag folded into one of the same name here is pointed at that one', () => {
+    const merged = mergeBackup(
+      { contacts: [], tags: [tag('here-xmas', 'Christmas')], todos: [], pages: [note('n1')] },
+      file({ tags: [tag('file-xmas', 'Christmas')], pages: [note('n1', { tagIds: ['file-xmas'] })] }),
+    )
+    expect(merged.pages[0].tagIds).toEqual(['here-xmas'])
+  })
+
+  it('never replaces tags already here', () => {
+    const merged = mergeBackup(
+      { contacts: [], tags: [tag('a', 'A'), tag('b', 'B')], todos: [], pages: [note('n1', { tagIds: ['a'] })] },
+      file({ tags: [tag('a', 'A'), tag('b', 'B')], pages: [note('n1', { tagIds: ['b'] })] }),
+    )
+    expect(merged.pages[0].tagIds).toEqual(['a'])
+  })
+
   it('to-dos too', () => {
     const merged = mergeBackup(
       { contacts: [], tags: [], todos: [todo('t-here', 'Buy tree')], pages: [] },

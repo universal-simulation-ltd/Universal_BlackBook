@@ -480,27 +480,37 @@ export interface MergedBackup {
  * is not added again either. So opening the same backup twice adds nothing.
  */
 /**
- * A colour the file has and the copy kept here has not comes across (James,
- * 2026-12-09: his coloured "Christmas list" note was in both books under two
- * ids, so adding the old book kept this one, uncoloured, and dropped the
- * file's as a duplicate). Matched by id, else by the same key that decides
- * "the same note" above. Never replaces a colour already here. The item is
- * stamped now, so the change syncs and is counted as updated.
+ * A colour or tags the file has and the copy kept here has not come across
+ * (James, 2026-12-09). His notes are coloured by their tags; in the old book
+ * seven notes had tags that the same notes, same ids and edit times, had lost
+ * here, so "the newer copy wins" kept the bare one and said "nothing new".
+ * The colour half is for a note in both books under two ids, which is
+ * dropped from the file as a duplicate. Matched by id, else by the same key
+ * that decides "the same item" above. Never replaces a colour or tags already
+ * here. The item is stamped now, so the change syncs and counts as updated.
  */
-function carryTint<T extends { id: string; tint?: string; updatedAt: number }>(kept: T[], file: T[], key: (x: T) => string): T[] {
+function carryLooks<T extends { id: string; tint?: string; tagIds?: string[]; updatedAt: number }>(
+  kept: T[],
+  file: T[],
+  key: (x: T) => string,
+  remap: Map<string, string>,
+): T[] {
   const byId = new Map<string, T>()
   const byKey = new Map<string, T>()
   for (const x of file) {
-    if (!x.tint) continue
+    if (!x.tint && !x.tagIds?.length) continue
     byId.set(x.id, x)
     if (!byKey.has(key(x))) byKey.set(key(x), x)
   }
   if (!byId.size) return kept
   const now = Date.now()
   return kept.map((x) => {
-    if (x.tint) return x
     const from = byId.get(x.id) ?? byKey.get(key(x))
-    return from?.tint ? { ...x, tint: from.tint, updatedAt: Math.max(now, x.updatedAt + 1) } : x
+    if (!from) return x
+    const tint = !x.tint && from.tint ? from.tint : undefined
+    const tagIds = !x.tagIds?.length && from.tagIds?.length ? [...new Set(from.tagIds.map((id) => remap.get(id) ?? id))] : undefined
+    if (!tint && !tagIds) return x
+    return { ...x, ...(tint ? { tint } : {}), ...(tagIds ? { tagIds } : {}), updatedAt: Math.max(now, x.updatedAt + 1) }
   })
 }
 
@@ -513,7 +523,7 @@ export function mergeBackup(
   const hereIds = new Set(here.todos.map((t) => t.id))
   const hereKeys = new Set(here.todos.map(sameTodo))
   const incoming = file.todos.filter((t) => hereIds.has(t.id) || !hereKeys.has(sameTodo(t)))
-  const todos = carryTint(mergeTodos(here.todos, incoming, book.remap), file.todos, sameTodo)
+  const todos = carryLooks(mergeTodos(here.todos, incoming, book.remap), file.todos, sameTodo, book.remap)
   const before = new Map(here.todos.map((t) => [t.id, t.updatedAt]))
   let todosAdded = 0
   let todosUpdated = 0
@@ -527,7 +537,7 @@ export function mergeBackup(
   const sameNote = (n: Note) => `${n.title.trim()}\u0000${n.details.trim()}`
   const herePageIds = new Set(here.pages.map((n) => n.id))
   const herePageKeys = new Set(here.pages.map(sameNote))
-  const pages = carryTint(
+  const pages = carryLooks(
     mergeNotes(
       here.pages,
       file.pages.filter((n) => herePageIds.has(n.id) || !herePageKeys.has(sameNote(n))),
@@ -535,6 +545,7 @@ export function mergeBackup(
     ),
     file.pages,
     sameNote,
+    book.remap,
   )
   const pagesBefore = new Map(here.pages.map((n) => [n.id, n.updatedAt]))
   for (const n of pages) {
@@ -547,10 +558,11 @@ export function mergeBackup(
   const herePlaces = here.places ?? []
   const herePlaceIds = new Set(herePlaces.map((p) => p.id))
   const herePlaceKeys = new Set(herePlaces.map(samePlace))
-  const places = carryTint(
+  const places = carryLooks(
     mergePlaces(herePlaces, file.places.filter((p) => herePlaceIds.has(p.id) || !herePlaceKeys.has(samePlace(p))), book.remap),
     file.places,
     samePlace,
+    book.remap,
   )
   const placesBefore = new Map(herePlaces.map((p) => [p.id, p.updatedAt]))
   for (const p of places) {
