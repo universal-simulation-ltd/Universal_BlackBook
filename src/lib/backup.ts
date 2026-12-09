@@ -541,3 +541,48 @@ export function mergeBackup(
     updated: book.updated + todosUpdated,
   }
 }
+
+// ── Tabs after "Add to what's here" ──────────────────────────────────────────
+
+export interface AddedTabs {
+  emailLists: boolean
+  todos: boolean
+  notes: boolean
+  places: boolean
+  shownFields: FormField[]
+}
+
+/**
+ * Which tabs and form fields to show after a backup is ADDED to this device's
+ * book. Null: nothing changes, so nothing is written (a write stamps the tabs as
+ * just chosen, and that would beat a newer choice from another device).
+ *
+ * A tab comes on only when the file brings something for it (its own switch
+ * on AND items of that kind), and only on a device whose tabs were never
+ * tuned (`tunedAt` 0). A tab hidden on purpose stays hidden: James, 2026-12-09,
+ * after a restore turned Places back on and synced that to every device.
+ * Adding never turns a tab off. Form fields are only added.
+ */
+export function tabsAfterAdding(
+  here: AddedTabs & { tunedAt: number },
+  file: BackupData,
+): AddedTabs | null {
+  const s = file.settings
+  if (!s) return null
+  const open = here.tunedAt === 0
+  const show = (now: boolean, fileOn: boolean, brings: boolean) => now || (open && fileOn && brings)
+  const next: AddedTabs = {
+    emailLists: show(here.emailLists, s.emailLists, file.tags.some((t) => t.kind === 'list')),
+    todos: show(here.todos, s.todos, file.todos.length > 0),
+    notes: show(here.notes, s.notes, file.pages.length > 0),
+    places: show(here.places, s.places !== false, file.places.length > 0),
+    shownFields: FORM_FIELDS.filter((f) => here.shownFields.includes(f) || s.shownFields.includes(f)),
+  }
+  const same =
+    next.emailLists === here.emailLists &&
+    next.todos === here.todos &&
+    next.notes === here.notes &&
+    next.places === here.places &&
+    next.shownFields.length === here.shownFields.length
+  return same ? null : next
+}

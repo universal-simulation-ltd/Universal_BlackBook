@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { TRANSFER_ACCEPT, transferErrorText, useFileDrop, useLanguage, type TransferErrorReason } from '@unisim/sdk'
 import { saveBlob } from '@unisim/media/save'
-import { mergeBackup, openBackup, packBackup, type BackupData } from '../lib/backup'
+import { mergeBackup, openBackup, packBackup, tabsAfterAdding, type BackupData } from '../lib/backup'
 import { useBookStore } from '../stores/bookStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useTodoStore } from '../stores/todoStore'
@@ -169,17 +169,10 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
         await useTodoStore.getState().replace(merged.todos)
         await useNoteStore.getState().replace(merged.pages)
         await useNoteStore.getState().replaceTemplates(merged.templates)
-        // Switches the file had on are turned on here too (so its to-dos and
-        // lists can be seen); none is ever turned off by adding.
-        if (data.settings) {
-          settings.set({
-            emailLists: settings.emailLists || data.settings.emailLists,
-            todos: settings.todos || data.settings.todos,
-            notes: settings.notes || data.settings.notes,
-            places: settings.places || data.settings.places !== false,
-            shownFields: [...new Set([...settings.shownFields, ...data.settings.shownFields])],
-          })
-        }
+        // Tabs the file brings something for come on, but only on a device
+        // whose tabs were never tuned; adding never hides one (lib/backup.ts).
+        const tabs = tabsAfterAdding(settings, data)
+        if (tabs) settings.set(tabs)
         const bits = [merged.added > 0 ? t('bk.added', { count: merged.added }) : t('bk.nothing_new')]
         if (merged.updated > 0) bits.push(t('bk.updated', { count: merged.updated }))
         await restoreBook({ contacts: merged.contacts, tags: merged.tags }, t('bk.opened', { text: bits.join(', ') }))

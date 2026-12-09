@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeBackup, openBackup, packBackup, parseBackup, type BackupSource } from './backup'
+import { mergeBackup, openBackup, packBackup, parseBackup, tabsAfterAdding, type BackupData, type BackupSource } from './backup'
 import type { Contact, Tag } from './types'
 import type { Todo } from './todos'
 
@@ -244,5 +244,51 @@ describe('mergeBackup (Add to what is here)', () => {
     expect(data.contacts[0].phoneLink).toEqual({ id: 'ABC-123:ABPerson', name: 'Ada L' })
     expect(data.contacts[1].phoneLink).toBeUndefined()
     expect(data.contacts[2].phoneLink).toBeUndefined()
+  })
+})
+
+describe("tabsAfterAdding (Add to what's here)", () => {
+  const file = (patch: Partial<BackupData> = {}): BackupData => ({
+    contacts: [],
+    tags: [],
+    todos: [],
+    pages: [],
+    templates: null,
+    places: [],
+    settings: { emailLists: true, todos: true, notes: true, places: true, shownFields: [] },
+    view: null,
+    ...patch,
+  })
+  const here = (patch = {}) => ({ emailLists: false, todos: true, notes: true, places: false, shownFields: [], tunedAt: 0, ...patch })
+  const aPlace = { id: 'p1', name: 'Cafe', tagIds: [], createdAt: T0, updatedAt: T0 } as unknown as BackupData['places'][number]
+
+  it('keeps a tab hidden on purpose, even when the file brings places', () => {
+    expect(tabsAfterAdding(here({ tunedAt: T0 }), file({ places: [aPlace] }))).toBeNull()
+  })
+
+  it('writes nothing when nothing changes, so the tabs are not stamped as just chosen', () => {
+    expect(tabsAfterAdding(here(), file())).toBeNull()
+  })
+
+  it('turns a tab on for an untuned device only when the file brings items for it', () => {
+    expect(tabsAfterAdding(here(), file({ places: [aPlace] }))?.places).toBe(true)
+    expect(tabsAfterAdding(here(), file({ places: [aPlace], settings: { emailLists: false, todos: true, notes: true, places: false, shownFields: [] } }))).toBeNull()
+  })
+
+  it('shows email lists only when the file has a list', () => {
+    expect(tabsAfterAdding(here(), file({ tags: [tag('l1', 'Team', { kind: 'list' })] }))?.emailLists).toBe(true)
+    expect(tabsAfterAdding(here(), file({ tags: [tag('t1', 'Work')] }))).toBeNull()
+  })
+
+  it('never hides a tab, and adds form fields', () => {
+    const next = tabsAfterAdding(
+      here({ tunedAt: T0, places: true }),
+      file({ settings: { emailLists: false, todos: false, notes: false, places: false, shownFields: ['phone'] } }),
+    )
+    expect(next).toEqual({ emailLists: false, todos: true, notes: true, places: true, shownFields: ['phone'] })
+  })
+
+  it('a file without settings changes nothing', () => {
+    expect(tabsAfterAdding(here(), file({ settings: null, places: [aPlace] }))).toBeNull()
   })
 })
