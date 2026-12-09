@@ -479,6 +479,31 @@ export interface MergedBackup {
  * a to-do with a new id but the same title, details and deadline as one here
  * is not added again either. So opening the same backup twice adds nothing.
  */
+/**
+ * A colour the file has and the copy kept here has not comes across (James,
+ * 2026-12-09: his coloured "Christmas list" note was in both books under two
+ * ids, so adding the old book kept this one, uncoloured, and dropped the
+ * file's as a duplicate). Matched by id, else by the same key that decides
+ * "the same note" above. Never replaces a colour already here. The item is
+ * stamped now, so the change syncs and is counted as updated.
+ */
+function carryTint<T extends { id: string; tint?: string; updatedAt: number }>(kept: T[], file: T[], key: (x: T) => string): T[] {
+  const byId = new Map<string, T>()
+  const byKey = new Map<string, T>()
+  for (const x of file) {
+    if (!x.tint) continue
+    byId.set(x.id, x)
+    if (!byKey.has(key(x))) byKey.set(key(x), x)
+  }
+  if (!byId.size) return kept
+  const now = Date.now()
+  return kept.map((x) => {
+    if (x.tint) return x
+    const from = byId.get(x.id) ?? byKey.get(key(x))
+    return from?.tint ? { ...x, tint: from.tint, updatedAt: Math.max(now, x.updatedAt + 1) } : x
+  })
+}
+
 export function mergeBackup(
   here: { contacts: Contact[]; tags: Tag[]; todos: Todo[]; pages: Note[]; templates?: NoteTemplate[]; places?: Place[] },
   file: BackupData,
@@ -488,7 +513,7 @@ export function mergeBackup(
   const hereIds = new Set(here.todos.map((t) => t.id))
   const hereKeys = new Set(here.todos.map(sameTodo))
   const incoming = file.todos.filter((t) => hereIds.has(t.id) || !hereKeys.has(sameTodo(t)))
-  const todos = mergeTodos(here.todos, incoming, book.remap)
+  const todos = carryTint(mergeTodos(here.todos, incoming, book.remap), file.todos, sameTodo)
   const before = new Map(here.todos.map((t) => [t.id, t.updatedAt]))
   let todosAdded = 0
   let todosUpdated = 0
@@ -502,10 +527,14 @@ export function mergeBackup(
   const sameNote = (n: Note) => `${n.title.trim()}\u0000${n.details.trim()}`
   const herePageIds = new Set(here.pages.map((n) => n.id))
   const herePageKeys = new Set(here.pages.map(sameNote))
-  const pages = mergeNotes(
-    here.pages,
-    file.pages.filter((n) => herePageIds.has(n.id) || !herePageKeys.has(sameNote(n))),
-    book.remap,
+  const pages = carryTint(
+    mergeNotes(
+      here.pages,
+      file.pages.filter((n) => herePageIds.has(n.id) || !herePageKeys.has(sameNote(n))),
+      book.remap,
+    ),
+    file.pages,
+    sameNote,
   )
   const pagesBefore = new Map(here.pages.map((n) => [n.id, n.updatedAt]))
   for (const n of pages) {
@@ -518,7 +547,11 @@ export function mergeBackup(
   const herePlaces = here.places ?? []
   const herePlaceIds = new Set(herePlaces.map((p) => p.id))
   const herePlaceKeys = new Set(herePlaces.map(samePlace))
-  const places = mergePlaces(herePlaces, file.places.filter((p) => herePlaceIds.has(p.id) || !herePlaceKeys.has(samePlace(p))), book.remap)
+  const places = carryTint(
+    mergePlaces(herePlaces, file.places.filter((p) => herePlaceIds.has(p.id) || !herePlaceKeys.has(samePlace(p))), book.remap),
+    file.places,
+    samePlace,
+  )
   const placesBefore = new Map(herePlaces.map((p) => [p.id, p.updatedAt]))
   for (const p of places) {
     const was = placesBefore.get(p.id)

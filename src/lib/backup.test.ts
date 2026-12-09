@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mergeBackup, openBackup, packBackup, parseBackup, tabsAfterAdding, type BackupData, type BackupSource } from './backup'
 import type { Contact, Tag } from './types'
 import type { Todo } from './todos'
+import type { Note } from './notes'
 
 const T0 = Date.UTC(2026, 0, 1)
 
@@ -290,5 +291,48 @@ describe("tabsAfterAdding (Add to what's here)", () => {
 
   it('a file without settings changes nothing', () => {
     expect(tabsAfterAdding(here(), file({ settings: null, places: [aPlace] }))).toBeNull()
+  })
+})
+
+describe("Add to what's here keeps a colour the file has", () => {
+  const file = (patch: Partial<BackupData>): BackupData => ({
+    contacts: [], tags: [], todos: [], pages: [], templates: null, places: [], settings: null, view: null, ...patch,
+  })
+  const note = (id: string, patch: Partial<Note> = {}): Note => ({ id, title: 'Christmas list', details: 'Gifts', createdAt: T0, updatedAt: T0, ...patch })
+
+  it('a note here under another id, same title and text: the file\'s colour comes across, no duplicate', () => {
+    const merged = mergeBackup(
+      { contacts: [], tags: [], todos: [], pages: [note('here-1', { updatedAt: T0 + 5000 })] },
+      file({ pages: [note('file-1', { tint: 'rose' })] }),
+    )
+    expect(merged.pages).toHaveLength(1)
+    expect(merged.pages[0]).toMatchObject({ id: 'here-1', tint: 'rose' })
+    expect(merged.pages[0].updatedAt).toBeGreaterThan(T0 + 5000)
+  })
+
+  it('same id, the copy here newer but uncoloured: keeps its text and takes the colour', () => {
+    const merged = mergeBackup(
+      { contacts: [], tags: [], todos: [], pages: [note('n1', { details: 'Newer', updatedAt: T0 + 5000 })] },
+      file({ pages: [note('n1', { tint: 'sky' })] }),
+    )
+    expect(merged.pages[0]).toMatchObject({ details: 'Newer', tint: 'sky' })
+  })
+
+  it('never replaces a colour already here', () => {
+    const merged = mergeBackup(
+      { contacts: [], tags: [], todos: [], pages: [note('n1', { tint: 'mint', updatedAt: T0 + 5000 })] },
+      file({ pages: [note('n1', { tint: 'rose' })] }),
+    )
+    expect(merged.pages[0].tint).toBe('mint')
+    expect(merged.pages[0].updatedAt).toBe(T0 + 5000)
+  })
+
+  it('to-dos too', () => {
+    const merged = mergeBackup(
+      { contacts: [], tags: [], todos: [todo('t-here', 'Buy tree')], pages: [] },
+      file({ todos: [todo('t-file', 'Buy tree', { tint: 'amber' })] }),
+    )
+    expect(merged.todos).toHaveLength(1)
+    expect(merged.todos[0]).toMatchObject({ id: 't-here', tint: 'amber' })
   })
 })

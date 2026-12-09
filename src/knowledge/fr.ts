@@ -218,7 +218,7 @@ Votre code PIN n’y figure pas. Le code appartient à l’appareil.
 
 ## Le protéger par un mot de passe
 
-Votre carnet parle d’autres personnes, qui ne se sont inscrites à rien : vous pouvez donc verrouiller le fichier avec un mot de passe. Une nouvelle sauvegarde demande un mot de passe. Cochez Exporter sans mot de passe seulement si vous voulez un fichier en clair.
+Votre carnet parle d’autres personnes, qui ne se sont inscrites à rien : vous pouvez donc verrouiller le fichier avec un mot de passe. Une nouvelle sauvegarde demande un mot de passe. Choisissez En clair seulement si vous voulez un fichier sans mot de passe.
 
 - Le fichier est chiffré avec **AES-GCM et une clé de 256 bits**, une norme très répandue.
 - La clé est dérivée de votre mot de passe avec PBKDF2, SHA-256 et 600 000 tours, ce qui rend chaque tentative lente et coûteuse.

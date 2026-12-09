@@ -132,8 +132,8 @@ into one `.json` file and hands it to you: a download in a browser, the share
 sheet on a phone. Where it goes from there is up to you. Nothing is uploaded
 to us, and no account is needed.
 
-- **Password by default.** A backup asks for a password unless you tick
-  **Export without password**. With one, the file is encrypted on your device with AES-256-GCM, under a key made from your
+- **Password by default.** A backup is **Encrypted** unless you pick
+  **Plain**. With one, the file is encrypted on your device with AES-256-GCM, under a key made from your
   password (PBKDF2-SHA-256, 600,000 rounds). The password is never stored or
   sent anywhere, so nobody, including us, can open the file without it, and a
   forgotten one cannot be reset. Without a password the file is plain text,

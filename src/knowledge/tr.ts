@@ -218,7 +218,7 @@ PIN’iniz dosyada yer almaz. PIN cihaza aittir.
 
 ## Parolayla korumak
 
-Rehberiniz, hiçbir şeye kaydolmamış başka insanlarla ilgilidir; bu yüzden dosyayı bir parolayla kilitleyebilirsiniz. Yeni bir yedek parola ister. Yalnızca şifresiz bir dosya istiyorsanız "Parolasız dışa aktar" kutusunu işaretleyin.
+Rehberiniz, hiçbir şeye kaydolmamış başka insanlarla ilgilidir; bu yüzden dosyayı bir parolayla kilitleyebilirsiniz. Yeni bir yedek parola ister. Yalnızca parolasız bir dosya istiyorsanız "Şifresiz" seçeneğini seçin.
 
 - Dosya, yaygın olarak kullanılan bir standart olan **256 bit anahtarlı AES-GCM** ile şifrelenir.
 - Anahtar, parolanızdan PBKDF2, SHA-256 ve 600.000 turla türetilir; bu da her tahmin denemesini yavaş ve maliyetli kılar.

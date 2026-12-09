@@ -32,6 +32,8 @@ export const appEn = {
   'c.notes_other': '{count} notes',
   'c.tags_one': '{count} tag',
   'c.tags_other': '{count} tags',
+  'c.places_one': "{count} place",
+  'c.places_other': "{count} places",
 
   // ── The contact list ──────────────────────────────────────────────────────
   'list.empty_title': 'Your book is empty',
@@ -247,8 +249,7 @@ export const appEn = {
   'io.csv_skipped_one': "skipped {count} empty row",
   'io.csv_skipped_other': "skipped {count} empty rows",
   'io.csv_failed': "That file could not be read.",
-  'io.export_title': "Export a CSV",
-  'io.export_body': "A plain CSV — Name, Email, Tags, Notes, Birthday, Phone. Opens in any spreadsheet, and BlackBook reads it straight back in. It leaves out your to-dos and notes; the backup file above has everything.",
+  'io.csv_people': "People as CSV",
   'io.download_one': "Download {count} person",
   'io.download_other': "Download {count} people",
   'io.import_title': "Import a CSV",
@@ -266,8 +267,8 @@ export const appEn = {
   // ── Backup file ───────────────────────────────────────────────────────────
   'bk.title': "Backup file",
   'bk.body': "Everything in BlackBook in one file: people with every field, tags and lists, to-dos, notes and your Tune this app choices. Open it on any device to bring the book back. Nothing is sent anywhere. Photos stay on this device and are not in the file.",
-  'bk.no_password': "Export without password",
-  'bk.no_password_note': "Without one, anyone who finds the file can read it. With one, forget it and the file can't be opened, not even by us.",
+  'bk.encrypted': "Encrypted",
+  'bk.plain': "Plain",
   'bk.password': "Password",
   'bk.repeat': "Type it again",
   'bk.mismatch': "The two passwords are different.",

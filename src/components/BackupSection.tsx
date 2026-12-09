@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PickChip } from './SuiteChips'
 import { Capacitor } from '@capacitor/core'
 import { TRANSFER_ACCEPT, transferErrorText, useFileDrop, useLanguage, type TransferErrorReason } from '@unisim/sdk'
 import { saveBlob } from '@unisim/media/save'
@@ -8,7 +9,7 @@ import { useSettingsStore } from '../stores/settingsStore'
 import { useTodoStore } from '../stores/todoStore'
 import { usePlaceStore } from '../stores/placeStore'
 import { useNoteStore } from '../stores/noteStore'
-import { btnDanger, btnGhost, btnPrimary, checkboxCls, inputCls, label } from './ui'
+import { btnDanger, btnGhost, btnPrimary, inputCls, label } from './ui'
 import { autoFocusOK } from '../native/kit'
 import { useT, type Translator } from '../i18n'
 
@@ -51,8 +52,8 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
   const pages = useNoteStore((s) => s.notes)
   const { language } = useLanguage()
 
-  // Locked by default (James, 2026-12-09): the box is "Export without password",
-  // unticked, so a plain file is the thing you choose, not the thing you get.
+  // Encrypted by default (James, 2026-12-09): Plain is the choice you make,
+  // not the thing you get.
   const [plain, setPlain] = useState(false)
   const protect = !plain
   const [password, setPassword] = useState('')
@@ -200,28 +201,29 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
       aria-label={t('bk.title')}
       className={`space-y-3 rounded-xl ${drop.over ? 'outline outline-2 outline-offset-4 outline-orange-400' : ''}`}
     >
-      {part === 'save' && <h3 className="text-sm font-semibold text-slate-100">{t('bk.title')}</h3>}
-      <p className="text-sm text-slate-400">{t('bk.body')}</p>
+      {part === 'open' && <p className="text-sm text-slate-400">{t('bk.body')}</p>}
 
       {/* ── Save ─────────────────────────────────────────────────────── */}
       {part === 'save' && (
       <div className="space-y-2">
-        <label className="flex items-start gap-2 text-sm text-slate-200">
-          <input
-            type="checkbox"
-            className={`${checkboxCls} mt-0.5`}
-            checked={plain}
-            onChange={(e) => {
-              setPlain(e.target.checked)
-              setPassword('')
-              setRepeat('')
-            }}
-          />
-          <span>
-            {t('bk.no_password')}
-            <span className="block text-xs text-slate-500">{t('bk.no_password_note')}</span>
-          </span>
-        </label>
+        {/* Encrypted or Plain, both the whole book (James, 2026-12-09: "you just
+            want to know the contents (totals) and then a choice"). Encrypted
+            is picked to start with; the totals are BookTotals, above. */}
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('bk.save')}>
+          {([false, true] as const).map((p) => (
+            <PickChip
+              key={String(p)}
+              selected={plain === p}
+              onClick={() => {
+                setPlain(p)
+                setPassword('')
+                setRepeat('')
+              }}
+            >
+              {p ? t('bk.plain') : t('bk.encrypted')}
+            </PickChip>
+          ))}
+        </div>
         {protect && (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
@@ -255,9 +257,6 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
         <button type="button" className={btnPrimary} onClick={() => void save()} disabled={!canSave}>
           {saving ? t('bk.saving') : t('bk.save')}
         </button>
-        <p className="text-xs text-slate-500">
-          {t('io.sentence', { text: bookCounts(t, { contacts: contacts.length, todos: todos.length, notes: pages.length, tags: tags.length }) })}
-        </p>
         {saved && (
           <p className="text-sm text-emerald-300" role="status">
             {saved}

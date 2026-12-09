@@ -129,7 +129,7 @@ try {
     // The Advanced section remembers being open, so only open it when shut.
     if (!(await row.isVisible())) await page.getByRole('button', { name: 'Advanced' }).click()
     await row.click()
-    await page.getByRole('heading', { name: 'Backup file' }).waitFor()
+    await page.getByRole('button', { name: 'Save a backup' }).waitFor()
   }
   // Opening a backup is Import ▸ Restore a BlackBook backup since 2026-10-26
   // (ImportPanel: "one door for everything coming in"); Backup & export only saves.
@@ -198,11 +198,13 @@ try {
   await closePanel()
   await openPanel()
 
-  // ── 3. Save a backup, no password (ticked on purpose: a password is the default) ──
-  const plainBox = page.getByLabel(/Export without password/)
-  check(!(await plainBox.isChecked()), 'Export without password starts unticked')
+  // ── 3. Save a backup, Plain (picked on purpose: Encrypted is the default) ──
+  check(await page.getByTestId('book-totals').innerText().then((s) => /2\s*people/.test(s) && /2\s*to-dos/.test(s)), 'totals at the top: 2 people, 2 to-dos')
+  const encryptedChip = page.getByRole('button', { name: 'Encrypted', exact: true })
+  const plainChip = page.getByRole('button', { name: 'Plain', exact: true })
+  check((await encryptedChip.getAttribute('aria-pressed')) === 'true' || (await encryptedChip.getAttribute('aria-checked')) === 'true', 'Encrypted is picked to start with')
   check(await page.getByRole('button', { name: 'Save a backup' }).isDisabled(), 'no saving until a password is typed')
-  await plainBox.check()
+  await plainChip.click()
   const [plainDl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()])
   const plainPath = join(tmp, 'plain-' + plainDl.suggestedFilename())
   await plainDl.saveAs(plainPath)
@@ -214,7 +216,7 @@ try {
   check(plain.data.settings?.todos === true, 'Tune this app choices are in the file')
 
   // ── 4. Save a backup with a password ───────────────────────────────────────
-  await plainBox.uncheck()
+  await encryptedChip.click()
   await page.locator('#backup-password').fill('correct horse')
   await page.locator('#backup-password-repeat').fill('correct horse')
   const [lockedDl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()])

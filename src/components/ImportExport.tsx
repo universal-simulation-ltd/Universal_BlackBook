@@ -8,9 +8,10 @@ import {
 } from '../lib/deviceContacts'
 import { saveBlob } from '@unisim/media/save'
 import { useBookStore } from '../stores/bookStore'
+import { BookTotals } from './BookTotals'
 import { BackupSection } from './BackupSection'
 import { Modal } from './Modal'
-import { btnGhost, btnPrimary, label } from './ui'
+import { btnGhost, label } from './ui'
 import { useT } from '../i18n'
 import { PickChip } from './SuiteChips'
 
@@ -116,14 +117,13 @@ export function ImportExport({ part, onClose, onBack }: { part: 'contacts' | 'ex
     return (
       <Modal title={t('io.title')} onClose={onClose}>
         <div className="space-y-5">
+          <BookTotals />
           <BackupSection part="save" onDone={onClose} />
-          <section className="space-y-2 border-t border-slate-800 pt-4">
-            <h3 className="text-sm font-semibold text-slate-100">{t('io.export_title')}</h3>
-            <p className="text-sm text-slate-400">{t('io.export_body')}</p>
-            <button type="button" className={btnPrimary} onClick={download} disabled={contacts.length === 0}>
-              {t.plural('io.download', contacts.length)}
+          <div className="border-t border-slate-800 pt-4">
+            <button type="button" className={btnGhost} onClick={download} disabled={contacts.length === 0}>
+              {t('io.csv_people')}
             </button>
-          </section>
+          </div>
         </div>
       </Modal>
     )

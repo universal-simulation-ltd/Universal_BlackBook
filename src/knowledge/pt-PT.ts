@@ -218,7 +218,7 @@ O seu PIN não está incluído. O PIN pertence ao dispositivo.
 
 ## Protegê-lo com uma palavra-passe
 
-A sua agenda diz respeito a outras pessoas, que nunca se registaram em nada, por isso pode trancar o ficheiro com uma palavra-passe. Uma cópia nova pede uma palavra-passe. Assinale Exportar sem palavra-passe só se quiser um ficheiro sem encriptação.
+A sua agenda diz respeito a outras pessoas, que nunca se registaram em nada, por isso pode trancar o ficheiro com uma palavra-passe. Uma cópia nova pede uma palavra-passe. Escolha Sem encriptação só se quiser um ficheiro sem palavra-passe.
 
 - O ficheiro é encriptado com **AES-GCM e uma chave de 256 bits**, uma norma amplamente utilizada.
 - A chave é obtida a partir da sua palavra-passe com PBKDF2, SHA-256 e 600 000 iterações, o que torna cada tentativa de a adivinhar lenta e dispendiosa.
