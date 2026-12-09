@@ -316,6 +316,10 @@ function parseTodo(raw: unknown, known: Set<string>): Todo | null {
     ...(typeof raw.rank === 'number' && Number.isFinite(raw.rank) && Math.abs(raw.rank) <= 1e6 ? { rank: Math.round(raw.rank) } : {}),
     ...(items ? { items } : {}),
     ...(base?.snoozedUntil ? { snoozedUntil: base.snoozedUntil } : {}),
+    // Renew daily was missing here until 2026-12-09: a backup file dropped it.
+    ...(raw.daily === true ? { daily: true } : {}),
+    ...(raw.urgent === true ? { urgent: true } : {}),
+    ...(raw.important === true ? { important: true } : {}),
     ...(toTint(raw.tint) ? { tint: toTint(raw.tint) } : {}),
     createdAt,
     updatedAt: time(raw.updatedAt, createdAt),

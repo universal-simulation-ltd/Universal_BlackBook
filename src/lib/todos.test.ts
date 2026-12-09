@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemRenamed, compareTodoName, groupTodosByTag, type Todo } from './todos'
+import { addDays, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemRenamed, compareTodoName, groupTodosByTag, groupByQuadrant, quadrantMarks, quadrantOf, withQuadrant, type Todo } from './todos'
 import { parseBackup } from './backup'
 
 const today = { year: 2026, month: 9, day: 27 }
@@ -288,5 +288,40 @@ describe('Order by (2026-11-29)', () => {
   it('sorts A to Z, numbers naturally, untitled last', () => {
     const xs = ['banana', '', 'Apple', 'item 10', 'item 2'].map((title, i) => todo({ id: String(i), title }))
     expect([...xs].sort(compareTodoName).map((x) => x.title)).toEqual(['Apple', 'banana', 'item 2', 'item 10', ''])
+  })
+})
+
+describe('the urgent / important matrix (2026-12-09)', () => {
+  it('puts each pair of marks in its box, neither in Later', () => {
+    expect(quadrantOf({ urgent: true, important: true })).toBe('do')
+    expect(quadrantOf({ important: true })).toBe('plan')
+    expect(quadrantOf({ urgent: true })).toBe('delegate')
+    expect(quadrantOf({})).toBe('later')
+  })
+
+  it('stores only the yeses', () => {
+    expect(quadrantMarks('do')).toEqual({ urgent: true, important: true })
+    expect(quadrantMarks('later')).toEqual({})
+    const moved = withQuadrant(todo({ urgent: true, important: true }), 'plan', 9)
+    expect(moved).toMatchObject({ important: true, updatedAt: 9 })
+    expect(moved).not.toHaveProperty('urgent')
+    const same = todo({ important: true })
+    expect(withQuadrant(same, 'plan')).toBe(same)
+  })
+
+  it('groups the open ones keeping their order', () => {
+    const xs = [todo({ id: 'a', urgent: true }), todo({ id: 'b' }), todo({ id: 'c', urgent: true }), todo({ id: 'd', important: true })]
+    const g = groupByQuadrant(xs)
+    expect(g.delegate.map((x) => x.id)).toEqual(['a', 'c'])
+    expect(g.plan.map((x) => x.id)).toEqual(['d'])
+    expect(g.later.map((x) => x.id)).toEqual(['b'])
+    expect(g.do).toEqual([])
+  })
+
+  it('reads the marks back strictly, and a backup file keeps them (and Renew daily)', () => {
+    expect(toTodo({ id: 'x', title: 'X', urgent: true, important: 'yes' })).toMatchObject({ urgent: true })
+    expect(toTodo({ id: 'x', title: 'X', important: 'yes' })).not.toHaveProperty('important')
+    const data = parseBackup({ contacts: [], todos: [{ id: 't1', title: 'T', urgent: true, important: true, daily: true }] })!
+    expect(data.todos[0]).toMatchObject({ urgent: true, important: true, daily: true })
   })
 })

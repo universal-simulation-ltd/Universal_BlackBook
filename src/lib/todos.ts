@@ -74,6 +74,14 @@ export interface Todo {
    * never in the list or Done. Absent = an ordinary to-do.
    */
   daily?: boolean
+  /**
+   * The urgent / important matrix (James, 2026-12-09: "organise todos whether
+   * they are urgent / important … display them on an urgent / important
+   * matrix to prioritise"). Two yes-or-no marks; absent is no. Order by ▸
+   * Matrix draws the four boxes they make (`quadrantOf`).
+   */
+  urgent?: boolean
+  important?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -214,6 +222,8 @@ export function toTodo(raw: unknown): Todo | null {
     ...(toItems(r.items) ? { items: toItems(r.items) } : {}),
     ...(toDue(r.snoozedUntil) ? { snoozedUntil: toDue(r.snoozedUntil) } : {}),
     ...(r.daily === true ? { daily: true } : {}),
+    ...(r.urgent === true ? { urgent: true } : {}),
+    ...(r.important === true ? { important: true } : {}),
     ...(toTint(r.tint) ? { tint: toTint(r.tint) } : {}),
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : Date.now(),
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : Date.now(),
@@ -419,4 +429,43 @@ export function compareTodoName(a: Todo, b: Todo): number {
   const tb = b.title.trim()
   if (!ta !== !tb) return ta ? -1 : 1
   return ta.localeCompare(tb, undefined, { sensitivity: 'base', numeric: true }) || b.createdAt - a.createdAt
+}
+
+/**
+ * The matrix's four boxes (the Eisenhower matrix): urgent and important is
+ * Do first, important alone is Plan, urgent alone is Delegate, and neither is
+ * Later. In the order the phone stacks them, and the website reads them
+ * (left to right, top to bottom): urgent on the left, important on top.
+ */
+export const QUADRANTS = ['do', 'plan', 'delegate', 'later'] as const
+export type Quadrant = (typeof QUADRANTS)[number]
+
+/** Which of the matrix's boxes a to-do sits in. */
+export function quadrantOf(todo: Pick<Todo, 'urgent' | 'important'>): Quadrant {
+  if (todo.important) return todo.urgent ? 'do' : 'plan'
+  return todo.urgent ? 'delegate' : 'later'
+}
+
+/** The marks that put a to-do in a box: only the yeses, as stored. */
+export function quadrantMarks(q: Quadrant): { urgent?: true; important?: true } {
+  return {
+    ...(q === 'do' || q === 'delegate' ? { urgent: true as const } : {}),
+    ...(q === 'do' || q === 'plan' ? { important: true as const } : {}),
+  }
+}
+
+/** A to-do moved into a box: its old marks off, the box's on. */
+export function withQuadrant(todo: Todo, q: Quadrant, now = Date.now()): Todo {
+  if (quadrantOf(todo) === q) return todo
+  const { urgent: _u, important: _i, ...rest } = todo
+  void _u
+  void _i
+  return { ...rest, ...quadrantMarks(q), updatedAt: now }
+}
+
+/** The open ones into the four boxes, each keeping the order it came in. */
+export function groupByQuadrant(open: Todo[]): Record<Quadrant, Todo[]> {
+  const out: Record<Quadrant, Todo[]> = { do: [], plan: [], delegate: [], later: [] }
+  for (const t of open) out[quadrantOf(t)].push(t)
+  return out
 }

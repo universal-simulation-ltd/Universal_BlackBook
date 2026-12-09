@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { newId } from '../lib/id'
 import { loadTodos, saveTodos } from '../lib/store'
-import { moveTodo, renewDaily, withItemAdded, withItemBack, withItemDone, withItemRenamed, type Todo, type TodoItem } from '../lib/todos'
+import { moveTodo, renewDaily, withItemAdded, withItemBack, withItemDone, withItemRenamed, withQuadrant, type Quadrant, type Todo, type TodoItem } from '../lib/todos'
 
 /** What the To-do form hands back. */
 export interface TodoDraft {
@@ -16,6 +16,9 @@ export interface TodoDraft {
   snoozedUntil?: string
   /** Renews every day — see `Todo.daily`. */
   daily?: boolean
+  /** The matrix's marks — see `Todo.urgent`. */
+  urgent?: boolean
+  important?: boolean
 }
 
 /** A draft as it would be saved: no blank or undefined fields, keys in one order. */
@@ -86,6 +89,8 @@ interface TodoState {
   clearDone: () => Promise<void>
   /** Snooze until a day (`YYYY-MM-DD`), or wake (undefined). */
   snooze: (ids: string[], until: string | undefined) => Promise<void>
+  /** Into one of the matrix's boxes (lib/todos.ts ▸ withQuadrant). */
+  setQuadrant: (ids: string[], q: Quadrant) => Promise<void>
   /** Pin to the top, or unpin. */
   setPinned: (id: string, pinned: boolean) => Promise<void>
   /** Drag (or Move up / down): put it just before or after another. */
@@ -159,6 +164,8 @@ export const useTodoStore = create<TodoState>((set, get) => {
           : {}),
         ...(draft.snoozedUntil ? { snoozedUntil: draft.snoozedUntil } : {}),
         ...(draft.daily ? { daily: true } : {}),
+        ...(draft.urgent ? { urgent: true } : {}),
+        ...(draft.important ? { important: true } : {}),
         // Its pastel is set from its page, never by the form.
         ...(existing?.tint ? { tint: existing.tint } : {}),
         createdAt: existing?.createdAt ?? now,
@@ -234,6 +241,14 @@ export const useTodoStore = create<TodoState>((set, get) => {
           return { ...rest, ...(until ? { snoozedUntil: until } : {}), updatedAt: now }
         }),
       )
+    },
+
+    setQuadrant: async (ids, q) => {
+      const now = Date.now()
+      const pick = new Set(ids)
+      const todos = get().todos
+      const next = todos.map((t) => (pick.has(t.id) ? withQuadrant(t, q, now) : t))
+      if (next.some((t, i) => t !== todos[i])) await commit(next)
     },
 
     setPinned: async (id, pinned) => {

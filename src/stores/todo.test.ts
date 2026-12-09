@@ -142,3 +142,19 @@ describe('editing an item in the list (2026-11-23)', () => {
     expect(again.getState().todos[0].items!.map((i) => i.title)).toEqual(['Rolls', 'Milk'])
   })
 })
+
+describe('the matrix (2026-12-09)', () => {
+  it('saves the marks from the form and moves several to a box, across a reload', async () => {
+    const store = await reopen()
+    await store.getState().save(draft({ title: 'A', urgent: true, important: true }))
+    await store.getState().save(draft({ title: 'B' }))
+    expect(store.getState().todos[0]).toMatchObject({ urgent: true, important: true })
+    const ids = store.getState().todos.map((t) => t.id)
+    await store.getState().setQuadrant(ids, 'plan')
+    const again = await reopen()
+    for (const t of again.getState().todos) {
+      expect(t.important).toBe(true)
+      expect(t).not.toHaveProperty('urgent')
+    }
+  })
+})

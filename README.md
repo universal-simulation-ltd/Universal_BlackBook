@@ -201,6 +201,21 @@ Every gesture has a button too, for VoiceOver, TalkBack and the keyboard: Move
 up, Move down, Pin and Delete on each row (shown when focused), and Alt+↑ /
 Alt+↓ on the website.
 
+**Urgent / important matrix** (James, 2026-12-09). Every to-do can be marked
+**urgent**, **important**, both or neither, and **Order by ▸ Matrix** lays the
+open ones out in the four boxes those make: 🔥 **Do first** (urgent and
+important), 📅 **Plan** (important, not urgent), 🤝 **Delegate** (urgent, not
+important) and ☕ **Later** (neither). Two by two on a computer or tablet, urgent
+on the left and important on top; stacked on a phone, Do first at the top. Each
+box keeps your own order. Drag a to-do into another box (onto an empty box, or
+onto a to-do to land just there) to change its priority; or pick a box from
+**Priority**: in Fine-tune (under More), the 🎯 quick action on its page, the
+select bar for several at once, and a focus button on each row for VoiceOver,
+TalkBack and the keyboard. Nothing is marked to start, so a to-do starts in
+Later. The marks are stored as `urgent` / `important` on the to-do, so they sync
+and go in the backup file (which, until this change, also dropped Renew daily:
+fixed with it).
+
 ## Notes
 
 A **Notes** tab sits beside People from the start (Tune this app ▸ **Hide the Notes tab** puts it away): notes of your own,

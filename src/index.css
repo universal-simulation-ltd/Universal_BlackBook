@@ -77,6 +77,11 @@ html:not(.dark) {
   --color-amber-800: oklch(92.4% 0.12 95.746);
   --color-amber-900: oklch(92.4% 0.12 95.746);
   --color-amber-950: oklch(98.7% 0.022 95.277);
+
+  /* Sky (a snoozed to-do, the matrix's Plan) and violet (its Delegate),
+     stepped deep the same way, so their "300" labels read on white. */
+  --color-sky-300: oklch(50% 0.134 242.749);
+  --color-violet-300: oklch(49.1% 0.27 292.581);
 }
 
 /* The phone app, Light: cream paper, white slips, ink, and the ribbon. */

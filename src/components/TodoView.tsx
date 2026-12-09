@@ -7,7 +7,7 @@ import { actionSwipe, deleteSwipe, FocusActions, pinSwipe, SelectBar, SwipeGroup
 import { usePhoneKit } from '../native/kit'
 import { todayParts } from '../lib/birthday'
 import { isList } from '../lib/lists'
-import { addDays, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupTodosByTag, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
+import { addDays, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupByQuadrant, groupTodosByTag, quadrantMarks, quadrantOf, QUADRANTS, type Quadrant, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
 import { newId } from '../lib/id'
 import { DAILY_OPEN_KEY, foldAllAction, foldDefault, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
 import { foldAsDefault, LongPressButton } from './longPress'
@@ -101,6 +101,9 @@ export function TodoView() {
   // The to-dos the Snooze sheet is open on (a row's, the detail's, or a selection).
   const [snoozing, setSnoozing] = useState<string[] | null>(null)
   const snooze = useTodoStore((s) => s.snooze)
+  // The to-dos the Priority sheet is open on (a row's hidden button or a selection).
+  const [prioritising, setPrioritising] = useState<string[] | null>(null)
+  const setQuadrant = useTodoStore((s) => s.setQuadrant)
   // The tab's search (James, 2026-10-23): pulled down on a phone, a box
   // elsewhere; never remembered.
   const [query, setQuery] = useState('')
@@ -147,7 +150,16 @@ export function TodoView() {
   const moveTo = useMove('todos')
 
   const { drag, dragStart, gripDown } = useTodoDrag(
-    (id, target, after) => void move(id, target, after),
+    (id, target, after) => {
+      // Order by ▸ Matrix: let go on a box's own space and it goes in that
+      // box; on a to-do in another box, in that box at that place.
+      if (target.startsWith(QUADRANT_DROP)) return void setQuadrant([id], target.slice(QUADRANT_DROP.length) as Quadrant)
+      const over = orderBy === 'matrix' ? useTodoStore.getState().todos.find((x) => x.id === target) : undefined
+      void (async () => {
+        if (over) await setQuadrant([id], quadrantOf(over))
+        await move(id, target, after)
+      })()
+    },
     // Held and let go without moving: that selects (James, 2026-10-25) — the
     // phone's select bar, or on a touch screen on the website the row's tick box.
     (id) => (web ? wsel.setMany([id], true) : openSel.start(id)),
@@ -189,6 +201,12 @@ export function TodoView() {
     }
   }
   const reorderable = orderBy === 'yours'
+  // The matrix's boxes keep your order inside them, and a drag also moves a
+  // to-do from one box to another.
+  const draggable = reorderable || orderBy === 'matrix'
+  const quads = useMemo(() => (orderBy === 'matrix' ? groupByQuadrant(open) : null), [open, orderBy])
+  // Two by two where there is the room; a phone stacks the four boxes.
+  const matrixWide = useMediaQuery(phoneScreens() ? TABLET_QUERY : '(min-width: 768px)')
   const byName = useMemo(() => (orderBy === 'name' ? [...open].sort(compareTodoName) : open), [open, orderBy])
   // By Tag: a fold per tag in the book's own tag order, a to-do under each of
   // its tags, then the untagged ones. Folded groups are kept on this device.
@@ -317,7 +335,12 @@ export function TodoView() {
   // List and detail: the to-do shown in full. The first one until one is picked,
   // and again once the picked one is ticked off, filtered out or deleted.
   const [picked, setPicked] = useState<string | null>(null)
-  const firstShown = orderBy === 'tag' ? tagGroups.find((g) => !folds.has(tagFoldId(g)))?.items[0] : byName[0]
+  const firstShown =
+    orderBy === 'tag'
+      ? tagGroups.find((g) => !folds.has(tagFoldId(g)))?.items[0]
+      : quads
+        ? QUADRANTS.map((q) => quads[q][0]).find(Boolean)
+        : byName[0]
   const current = layout === 'detail' ? (open.find((x) => x.id === picked) ?? firstShown ?? open[0]) : undefined
   // The groups on show that have a fold: list and detail's open ones are
   // single lines, their items in the pane.
@@ -371,17 +394,18 @@ export function TodoView() {
             current={current?.id === x.id}
             brief={layout === 'detail'}
             onOpen={layout === 'detail' ? () => setPicked(x.id) : undefined}
-            onTouchStart={reorderable ? dragStart(x.id) : holdSelect(x.id)}
-            onGripDown={reorderable ? gripDown(x.id) : undefined}
+            onTouchStart={draggable ? dragStart(x.id) : holdSelect(x.id)}
+            onGripDown={draggable ? gripDown(x.id) : undefined}
             extra={
               <RowActions
                 todo={x}
-                up={reorderable && i > 0 ? list[i - 1].id : null}
-                down={reorderable && i < list.length - 1 ? list[i + 1].id : null}
+                up={draggable && i > 0 ? list[i - 1].id : null}
+                down={draggable && i < list.length - 1 ? list[i + 1].id : null}
                 onDelete={() => removeWithUndo(x)}
                 // The website's tick box is reachable by itself.
                 onSelect={web ? undefined : () => openSel.start(x.id)}
                 onSnooze={() => setSnoozing([x.id])}
+                onPriority={() => setPrioritising([x.id])}
               />
             }
           />
@@ -398,8 +422,10 @@ export function TodoView() {
    * The open ones in the chosen order: as they always were, A to Z, or a fold
    * per tag (the Daily drawer's look: a caret, the tag's chip and a count).
    */
-  const orderedList = (look: Look, cls: string) =>
-    orderBy !== 'tag' ? (
+  const orderedList = (look: Look, cls: string, stack = false) =>
+    quads ? (
+      matrixBoard(quads, look, cls, stack)
+    ) : orderBy !== 'tag' ? (
       openList(byName, look, cls)
     ) : (
       <div className="space-y-3">
@@ -431,12 +457,52 @@ export function TodoView() {
         })}
       </div>
     )
+  /**
+   * Order by ▸ Matrix (James, 2026-12-09): the open ones in the urgent /
+   * important matrix's four boxes, each in your own order. Urgent on the
+   * left, important on top; a phone (or the narrow list beside the detail
+   * pane) stacks them, Do first at the top. Drag a to-do into another box,
+   * or use Priority (its page, Fine-tune, the select bar) to move it.
+   */
+  const matrixBoard = (groups: Record<Quadrant, Todo[]>, look: Look, cls: string, stack: boolean) => {
+    const two = matrixWide && !stack
+    return (
+      <div className={two ? 'grid grid-cols-2 items-stretch gap-3' : 'space-y-3'}>
+        {QUADRANTS.map((q) => {
+          const items = groups[q]
+          const over = drag?.target?.id === QUADRANT_DROP + q
+          return (
+            <section
+              key={q}
+              data-quadrant={q}
+              aria-label={`${t(`todo.q_${q}` as const)}, ${t(`todo.q_${q}_note` as const)}`}
+              className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${QUADRANT_LOOK[q].box} ${over ? 'ring-2 ring-orange-400' : ''}`}
+            >
+              <h2 className="flex flex-wrap items-baseline gap-x-2 px-1.5 pb-1.5">
+                <span className={`text-sm font-semibold ${QUADRANT_LOOK[q].text}`}>
+                  <span aria-hidden>{QUADRANT_LOOK[q].emoji} </span>
+                  {t(`todo.q_${q}` as const)}
+                </span>
+                <span className="text-xs text-slate-500">{t(`todo.q_${q}_note` as const)}</span>
+                <span className="ml-auto text-xs tabular-nums text-slate-500">{items.length}</span>
+              </h2>
+              {items.length > 0 ? (
+                openList(items, two ? 'row' : look, two ? `${listClass('list')} ${ticks}` : cls)
+              ) : (
+                <p className="px-2 py-4 text-center text-xs text-slate-500">{t('todo.q_empty')}</p>
+              )}
+            </section>
+          )
+        })}
+      </div>
+    )
+  }
   const orderPicker = (
     <div role="group" aria-label={t('todo.order_by')} className="mb-3 flex flex-wrap items-center gap-1.5">
       <span className="text-xs text-slate-500">{t('todo.order_by')}</span>
       {TODO_ORDERS.map((o) => (
         <PickChip key={o} selected={orderBy === o} onClick={() => setOrderBy(o)}>
-          {o === 'yours' ? t('todo.order_yours') : o === 'tag' ? t('todo.order_tag') : t('todo.order_name')}
+          {o === 'yours' ? t('todo.order_yours') : o === 'tag' ? t('todo.order_tag') : o === 'matrix' ? t('todo.order_matrix') : t('todo.order_name')}
         </PickChip>
       ))}
     </div>
@@ -567,6 +633,17 @@ export function TodoView() {
                     {t('todo.snooze')}
                   </Button>
                 )}
+                {tickedOpen.length > 0 && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setPrioritising(tickedOpen.map((x) => x.id))
+                      wsel.clear()
+                    }}
+                  >
+                    {t('todo.priority')}
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   onClick={() => {
@@ -667,13 +744,14 @@ export function TodoView() {
             { label: t('todo.pin'), onClick: (ids) => ids.forEach((id) => void setPinned(id, true)) },
             { label: t('todo.mark_done_short'), onClick: (ids) => ids.forEach((id) => void setDone(id, true)) },
             { label: t('todo.snooze'), onClick: (ids) => setSnoozing(ids) },
+            { label: t('todo.priority'), onClick: (ids) => setPrioritising(ids) },
             { label: t('sel.move'), onClick: moveTo.start },
             { label: t('c.delete'), danger: true, onClick: (ids) => removeManyWithUndo(open.filter((x) => ids.includes(x.id))) },
           ]}
         />
         {layout === 'detail' ? (
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-start gap-6">
-            {orderedList('row', `${listClass('list')} ${ticks}`)}
+            {orderedList('row', `${listClass('list')} ${ticks}`, true)}
             {/* Stays in sight while the list scrolls under it. */}
             <aside className="bb-detail sticky top-4" aria-live="polite">
               {current && <TodoDetail key={current.id} todo={current} byId={byId} today={today} onSnooze={() => setSnoozing([current.id])} />}
@@ -881,6 +959,17 @@ export function TodoView() {
         />
       )}
       {editing && <TodoForm key={editing} id={editing} />}
+      {prioritising && (
+        <QuadrantSheet
+          count={prioritising.length}
+          value={prioritising.length === 1 ? quadrantFor(todos, prioritising[0]) : undefined}
+          onPick={(q) => {
+            void setQuadrant(prioritising, q)
+            setPrioritising(null)
+          }}
+          onClose={() => setPrioritising(null)}
+        />
+      )}
       {snoozing && (
         <SnoozeSheet
           count={snoozing.length}
@@ -936,6 +1025,11 @@ function useTodoDrag(onDrop: (id: string, targetId: string, after: boolean) => v
       const across = el.parentElement?.dataset.across !== undefined && (el.parentElement?.clientWidth ?? r.width) > r.width * 1.5
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
         return { id: el.dataset.todo!, across, after: across ? x > r.left + r.width / 2 : y > r.top + r.height / 2 }
+    }
+    // Order by ▸ Matrix: a box's own space (an empty box, or around its list).
+    for (const el of document.querySelectorAll<HTMLElement>('[data-quadrant]')) {
+      const r = el.getBoundingClientRect()
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return { id: QUADRANT_DROP + el.dataset.quadrant, after: true }
     }
     return dragRef.current?.target ?? null
   }
@@ -1033,7 +1127,7 @@ function useTodoDrag(onDrop: (id: string, targetId: string, after: boolean) => v
  * VoiceOver, TalkBack and the keyboard reach Move up, Move down, Pin and
  * Delete without a gesture.
  */
-function RowActions({ todo, up, down, onDelete, onSelect, onSnooze }: { todo: Todo; up: string | null; down: string | null; onDelete: () => void; onSelect?: () => void; onSnooze: () => void }) {
+function RowActions({ todo, up, down, onDelete, onSelect, onSnooze, onPriority }: { todo: Todo; up: string | null; down: string | null; onDelete: () => void; onSelect?: () => void; onSnooze: () => void; onPriority: () => void }) {
   const t = useT()
   const move = useTodoStore((s) => s.move)
   const setPinned = useTodoStore((s) => s.setPinned)
@@ -1048,6 +1142,7 @@ function RowActions({ todo, up, down, onDelete, onSelect, onSnooze }: { todo: To
           onClick: () => void setPinned(todo.id, !todo.pinnedAt),
         },
         { label: t('todo.snooze_label', { title: todo.title }), onClick: onSnooze },
+        { label: t('todo.priority_label', { title: todo.title }), onClick: onPriority },
         { label: t('todo.delete_label', { title: todo.title }), onClick: onDelete },
       ]}
     />
@@ -1065,9 +1160,28 @@ type Look = 'card' | 'row'
 /** The To-do tab's Order by (James, 2026-11-29), and its folded tag groups, per device. */
 const TODO_ORDER_KEY = 'blackbook:todo-order'
 const TODO_GROUPS_SHUT_KEY = 'blackbook:todo-groups-shut'
-const TODO_ORDERS = ['yours', 'tag', 'name'] as const
+const TODO_ORDERS = ['yours', 'tag', 'name', 'matrix'] as const
 type TodoOrder = (typeof TODO_ORDERS)[number]
 const UNTAGGED_GROUP = '~untagged'
+/** A drag's target when it is a matrix box rather than a to-do. */
+const QUADRANT_DROP = 'quadrant:'
+
+/**
+ * Each matrix box's look: an emoji, and a tint on its frame and name. Orange
+ * (the suite's accent) for Do first; never red, which means something is wrong.
+ */
+const QUADRANT_LOOK: Record<Quadrant, { emoji: string; box: string; text: string }> = {
+  do: { emoji: '\u{1F525}', box: 'border-orange-500/40 bg-orange-500/5', text: 'text-orange-300' },
+  plan: { emoji: '\u{1F4C5}', box: 'border-sky-500/40 bg-sky-500/5', text: 'text-sky-300' },
+  delegate: { emoji: '\u{1F91D}', box: 'border-violet-500/40 bg-violet-500/5', text: 'text-violet-300' },
+  later: { emoji: '\u{2615}', box: 'border-slate-800 bg-slate-900/40', text: 'text-slate-300' },
+}
+
+/** The box one to-do is in, for the Priority sheet's lit choice. */
+function quadrantFor(todos: Todo[], id: string): Quadrant | undefined {
+  const x = todos.find((t) => t.id === id)
+  return x ? quadrantOf(x) : undefined
+}
 
 function readTodoOrder(): TodoOrder {
   try {
@@ -2040,6 +2154,48 @@ function GroupEditor({ items, onChange }: { items: TodoItem[]; onChange: (items:
 }
 
 /** The quick snoozes as buttons, each with the day it lands on. */
+/**
+ * The urgent / important matrix as four buttons, two by two as the matrix
+ * draws them: tap one and the to-do goes in that box. `value` absent (a
+ * selection of mixed ones) lights none.
+ */
+function QuadrantPicker({ value, onPick }: { value?: Quadrant; onPick: (q: Quadrant) => void }) {
+  const t = useT()
+  return (
+    <div role="radiogroup" aria-label={t('todo.priority')} className="grid grid-cols-2 gap-2">
+      {QUADRANTS.map((q) => {
+        const on = value === q
+        return (
+          <button
+            key={q}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onPick(q)}
+            className={`rounded-xl border px-3 py-2 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${on ? `${QUADRANT_LOOK[q].box} ring-1 ring-orange-400/60` : 'border-slate-800 hover:border-slate-600'}`}
+          >
+            <span className={`block text-sm font-semibold ${on ? QUADRANT_LOOK[q].text : 'text-slate-200'}`}>
+              <span aria-hidden>{QUADRANT_LOOK[q].emoji} </span>
+              {t(`todo.q_${q}` as const)}
+            </span>
+            <span className="block text-xs text-slate-500">{t(`todo.q_${q}_note` as const)}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** 🎯 Priority for one to-do or several: a tap on a box moves them there and closes. */
+function QuadrantSheet({ count, value, onPick, onClose }: { count: number; value?: Quadrant; onPick: (q: Quadrant) => void; onClose: () => void }) {
+  const t = useT()
+  return (
+    <Modal title={count === 1 ? t('todo.priority') : t.plural('todo.priority_many', count)} onClose={onClose} phone="sheet">
+      <QuadrantPicker value={value} onPick={onPick} />
+    </Modal>
+  )
+}
+
 function SnoozeButtons({ today, value, onPick }: { today: ReturnType<typeof todayParts>; value?: string; onPick: (until: string) => void }) {
   const t = useT()
   return (
@@ -2121,13 +2277,14 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
   const setDone = useTodoStore((s) => s.setDone)
   const setPinned = useTodoStore((s) => s.setPinned)
   const snooze = useTodoStore((s) => s.snooze)
+  const setQuadrant = useTodoStore((s) => s.setQuadrant)
   const allTags = useBookStore((s) => s.tags)
   const order = useSettingsStore((s) => s.todoActions)
   const setSettings = useSettingsStore((s) => s.set)
   const say = useNativeNav((s) => s.say)
   const addPhotos = useAddPhotos(photoOwner('todo', id))
   const today = useMemo(() => todayParts(), [])
-  const [sheet, setSheet] = useState<'tags' | 'colour' | 'snooze' | 'due' | null>(null)
+  const [sheet, setSheet] = useState<'tags' | 'colour' | 'snooze' | 'due' | 'priority' | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [typing, setTyping] = useState(false)
   const [draft, setDraft] = useState(todo?.details ?? '')
@@ -2147,6 +2304,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
   const chips = todo.tagIds.map((x) => allTags.find((y) => y.id === x)).filter((x): x is Tag => Boolean(x) && !isList(x!))
   const days = todo.due ? daysUntil(todo.due, today) : null
   const progress = groupProgress(todo)
+  const quadrant = quadrantOf(todo)
   const close = () => view(null)
   const tell = (message: string) => {
     if (kit) return say(message)
@@ -2173,6 +2331,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
     },
     snooze: { emoji: '\u{1F4A4}', label: t('todo.snooze'), pressed: isSnoozed(todo, today), onClick: () => setSheet('snooze') },
     due: { emoji: '\u{23F0}', label: t('todo.deadline'), pressed: Boolean(todo.due), onClick: () => setSheet('due') },
+    priority: { emoji: '\u{1F3AF}', label: t('todo.priority'), pressed: quadrant !== 'later', onClick: () => setSheet('priority') },
     pin: { emoji: '\u{1F4CC}', label: todo.pinnedAt ? t('todo.unpin') : t('todo.pin'), pressed: Boolean(todo.pinnedAt), onClick: () => void setPinned(todo.id, !todo.pinnedAt) },
     photo: { emoji: '\u{1F4F7}', label: t('photo.add'), onClick: () => void addPhotos() },
     tags: { emoji: '\u{1F3F7}\u{FE0F}', label: t('field.tags'), onClick: () => setSheet('tags') },
@@ -2214,15 +2373,32 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
               onClose={() => setSheet(null)}
             />
           )}
+          {sheet === 'priority' && (
+            <QuadrantSheet
+              count={1}
+              value={quadrant}
+              onPick={(q) => {
+                void setQuadrant([todo.id], q)
+                setSheet(null)
+              }}
+              onClose={() => setSheet(null)}
+            />
+          )}
           {sheet === 'due' && <DueSheet value={todo.due} onPick={(due) => void patch(todo.id, { due })} onClose={() => setSheet(null)} />}
           {sheet === 'tags' && <TagSheet value={todo.tagIds} onChange={(tagIds) => void patch(todo.id, { tagIds })} onClose={() => setSheet(null)} backLabel={title} />}
           {sheet === 'colour' && <TintSheet value={todo.tint} tags={chips} onChange={(tint) => void patch(todo.id, { tint })} onClose={() => setSheet(null)} />}
         </>
       }
     >
-      {(todo.due || isSnoozed(todo, today) || todo.daily || done || todo.pinnedAt) && (
+      {(todo.due || isSnoozed(todo, today) || todo.daily || done || todo.pinnedAt || quadrant !== 'later') && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {done && <span className="font-medium text-emerald-300">{t('todo.mark_done_short')}</span>}
+          {quadrant !== 'later' && (
+            <button type="button" className={`font-medium ${QUADRANT_LOOK[quadrant].text}`} onClick={() => setSheet('priority')}>
+              <span aria-hidden>{QUADRANT_LOOK[quadrant].emoji} </span>
+              {t(`todo.q_${quadrant}` as const)}
+            </button>
+          )}
           {todo.pinnedAt && !done && (
             <span className="text-slate-400">
               <PinMark />
@@ -2375,6 +2551,8 @@ function TodoForm({ id }: { id: string }) {
     ...(existing?.items?.length ? { items: existing.items } : {}),
     ...(existing?.snoozedUntil ? { snoozedUntil: existing.snoozedUntil } : {}),
     ...(existing?.daily ? { daily: true } : {}),
+    ...(existing?.urgent ? { urgent: true } : {}),
+    ...(existing?.important ? { important: true } : {}),
   }))
   const [draft, setDraft] = useState<TodoDraft>(start)
   const draftRef = useRef(draft)
@@ -2499,6 +2677,10 @@ function TodoForm({ id }: { id: string }) {
               )}
             </div>
           </div>
+        </div>
+        <div>
+          <span className={label}>{t('todo.priority')}</span>
+          <QuadrantPicker value={quadrantOf(draft)} onPick={(q) => patch({ urgent: undefined, important: undefined, ...quadrantMarks(q) })} />
         </div>
         <div>
           <span className={label}>{t('field.tags')}</span>
