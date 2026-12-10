@@ -461,7 +461,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'todo.q_do_note': "Acil ve önemli",
   'todo.q_plan': "Planla",
   'todo.q_plan_note': "Önemli, acil değil",
-  'todo.q_delegate': "Devret",
+  'todo.q_delegate': "Sonra yap",
   'todo.q_delegate_note': "Acil, önemli değil",
   'todo.q_later': "Sonra",
   'todo.q_later_note': "Ne acil ne önemli",

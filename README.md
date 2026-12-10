@@ -216,7 +216,7 @@ wins a merge without the drag reshuffling Date order.
 **Urgent / important matrix** (James, 2026-12-09). Every to-do can be marked
 **urgent**, **important**, both or neither, and **Order by ▸ Matrix** lays the
 open ones out in the four boxes those make: 🔥 **Do first** (urgent and
-important), 📅 **Plan** (important, not urgent), 🤝 **Delegate** (urgent, not
+important), 📅 **Plan** (important, not urgent), ⏳ **Do later** (urgent, not
 important) and ☕ **Later** (neither). Two by two on a computer or tablet, urgent
 on the left and important on top; stacked on a phone, Do first at the top. Each
 box keeps your own order, and has a quick-add box at its foot (2026-12-10): type,
