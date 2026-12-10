@@ -215,8 +215,9 @@ export function NotesView() {
       after={(o) =>
         o === 'date' && (
           <DirectionSwitch
-            top={oldestFirst ? t('notes.old_short') : t('notes.new_short')}
-            bottom={oldestFirst ? t('notes.new_short') : t('notes.old_short')}
+            top={t('notes.new_short')}
+            bottom={t('notes.old_short')}
+            up={oldestFirst}
             label={`${oldestFirst ? t('notes.oldest_first') : t('notes.newest_first')}. ${oldestFirst ? t('notes.to_newest') : t('notes.to_oldest')}`}
             onFlip={flipDate}
           />

@@ -67,10 +67,13 @@ function useAtTop(on: boolean) {
 /**
  * A small switch beside the chosen order for its direction (James,
  * 2026-12-10): A to Z / Z to A on To-do's Name, newest / oldest first on
- * Notes' Date. `top` / `bottom` are the two short marks stacked over the
- * arrow; the label says what it is now and what a tap does.
+ * Notes' Date. `top` / `bottom` are the two short marks stacked beside the
+ * arrow, always in the same order; only the arrow turns (James, 2026-12-10:
+ * "just change the arrow not the words"): down = top to bottom (newest first,
+ * A to Z), `up` = the other way. The label says what it is now and what a tap
+ * does.
  */
-export function DirectionSwitch({ top, bottom, label, onFlip }: { top: string; bottom: string; label: string; onFlip: () => void }) {
+export function DirectionSwitch({ top, bottom, up = false, label, onFlip }: { top: string; bottom: string; up?: boolean; label: string; onFlip: () => void }) {
   return (
     <button
       type="button"
@@ -83,7 +86,7 @@ export function DirectionSwitch({ top, bottom, label, onFlip }: { top: string; b
         <span>{top}</span>
         <span>{bottom}</span>
       </span>
-      <svg aria-hidden viewBox="0 0 12 20" className="h-4 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden viewBox="0 0 12 20" className={`h-4 w-2.5 transition-transform duration-200 ${up ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M6 3v14M2.5 13.5 6 17l3.5-3.5" />
       </svg>
     </button>

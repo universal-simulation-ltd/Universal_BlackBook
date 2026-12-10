@@ -531,8 +531,9 @@ export function TodoView() {
       after={(o) =>
         o === 'name' && (
           <DirectionSwitch
-            top={nameDesc ? 'Z' : 'A'}
-            bottom={nameDesc ? 'A' : 'Z'}
+            top="A"
+            bottom="Z"
+            up={nameDesc}
             label={`${nameDesc ? t('todo.order_za') : t('todo.order_az')}. ${nameDesc ? t('todo.order_to_az') : t('todo.order_to_za')}`}
             onFlip={flipName}
           />
