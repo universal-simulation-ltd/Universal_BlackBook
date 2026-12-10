@@ -8,6 +8,7 @@ import { useDefaultView, useMediaQuery, type AboutAppConfig } from '@unisim/sdk'
 import credits from './generated/credits.json'
 import { AppSwitchesPreference } from './components/AppSwitchesPreference'
 import { FormFieldsPreference } from './components/FormFieldsPreference'
+import { MatrixNamesPreference } from './components/MatrixNamesPreference'
 import { TemplatesPreference } from './components/TemplateManager'
 import { TabOrderPreference } from './components/TabOrderPreference'
 import { OpenSourceNote } from './components/OpenSourceNote'
@@ -46,6 +47,7 @@ export const PREFERENCE_ROWS = (
     <OpensOnPreference />
     {/* The phone's To-do is always its one-column list. */}
     <TodoLayoutPreference />
+    <MatrixNamesPreference />
     <FormFieldsPreference />
     {/* The phone has its own row in Tune ▸ Your book. */}
     {!phoneScreens() && <TemplatesPreference />}

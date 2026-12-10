@@ -10,6 +10,7 @@
 // (the SDK keeps those on the account). What IS here of the look is this
 // app's own override of them, and the tab it opens on.
 
+import { normaliseMatrixNames, type MatrixNames } from './matrixNames'
 import { isSupportedLanguage, type ThemePref } from '@unisim/sdk'
 import { FORM_FIELDS, isFormField, type FormField } from './formFields'
 import { normaliseContactActions, normalisePlaceActions, normaliseQuickActions, normaliseTodoActions, type ContactAction, type PlaceAction, type QuickAction, type Slots, type TodoAction } from './quickActions'
@@ -37,6 +38,8 @@ export interface Tuning {
    */
   todoActions?: Slots<TodoAction>
   placeActions?: Slots<PlaceAction>
+  /** The matrix's own names (2026-12-10). Absent from an older build: ours stand. */
+  matrixNames?: MatrixNames
   /** Absent from a device that has not seen its look yet: it then says nothing about it. */
   look?: Look
   at: number
@@ -77,6 +80,7 @@ export function parseTuning(raw: unknown): Tuning | null {
     contactActions: normaliseContactActions(r.contactActions),
     ...(Array.isArray(r.todoActions) && { todoActions: normaliseTodoActions(r.todoActions) }),
     ...(Array.isArray(r.placeActions) && { placeActions: normalisePlaceActions(r.placeActions) }),
+    ...(typeof r.matrixNames === 'object' && r.matrixNames !== null ? { matrixNames: normaliseMatrixNames(r.matrixNames) } : {}),
     look: parseLook(r.look),
     at: r.at,
   }

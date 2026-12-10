@@ -46,6 +46,8 @@ import { phoneScreens } from '../native/shell'
 import { saveKeyLabel } from '../lib/saveKey'
 import { isQuickTodo, TABLET_QUERY, TODO_LAYOUT_DEFAULT, TODO_LAYOUT_VIEW, TODO_LAYOUTS, type TodoLayout } from '../lib/todoLayout'
 import { PickChip } from './SuiteChips'
+import { useMatrixLabels } from './matrixLabels'
+import { QUADRANT_LOOK } from '../lib/quadrantLook'
 
 /**
  * The To-do tab (owner's request, 2026-09-27), there only with App
@@ -56,6 +58,8 @@ import { PickChip } from './SuiteChips'
  */
 export function TodoView() {
   const t = useT()
+  const mx = useMatrixLabels()
+  const openTune = useSettingsStore((s) => s.openTune)
   const todos = useTodoStore((s) => s.todos)
   const loaded = useTodoStore((s) => s.loaded)
   const editing = useTodoStore((s) => s.editing)
@@ -524,15 +528,15 @@ export function TodoView() {
             <section
               key={q}
               data-quadrant={q}
-              aria-label={`${t(`todo.q_${q}` as const)}, ${t(`todo.q_${q}_note` as const)}`}
+              aria-label={`${mx.box(q)}, ${mx.note(q)}`}
               className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${QUADRANT_LOOK[q].box} ${over ? 'ring-2 ring-orange-400' : ''}`}
             >
               <h2 className="flex flex-wrap items-baseline gap-x-2 px-1.5 pb-1.5">
                 <span className={`text-sm font-semibold ${QUADRANT_LOOK[q].text}`}>
                   <span aria-hidden>{QUADRANT_LOOK[q].emoji} </span>
-                  {t(`todo.q_${q}` as const)}
+                  {mx.box(q)}
                 </span>
-                <span className="text-xs text-slate-500">{t(`todo.q_${q}_note` as const)}</span>
+                <span className="text-xs text-slate-500">{mx.note(q)}</span>
                 <span className="ml-auto text-xs tabular-nums text-slate-500">{items.length}</span>
               </h2>
               {items.length > 0 && openList(items, two ? 'row' : look, two ? `${listClass('list')} ${ticks}` : cls)}
@@ -552,7 +556,19 @@ export function TodoView() {
         label: o === 'yours' ? t('todo.order_yours') : o === 'tag' ? t('todo.order_tag') : o === 'matrix' ? t('todo.order_matrix') : t('todo.order_name'),
       }))}
       after={(o) =>
-        o === 'name' && (
+        o === 'matrix' ? (
+          <button
+            type="button"
+            onClick={() => openTune('matrix')}
+            aria-label={t('todo.matrix_rename')}
+            title={t('todo.matrix_rename')}
+            className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-slate-700 px-1.5 text-slate-300 hover:border-slate-500 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+          >
+            <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />
+            </svg>
+          </button>
+        ) : o === 'name' && (
           <DirectionSwitch
             top="A"
             bottom="Z"
@@ -1120,6 +1136,7 @@ const QUADRANT_DROP = 'quadrant:'
  */
 function QuadrantAdd({ quadrant, web, onAdd }: { quadrant: Quadrant; web: boolean; onAdd: (title: string) => void }) {
   const t = useT()
+  const mx = useMatrixLabels()
   const [text, setText] = useState('')
   const add = () => {
     const title = text.trim().replace(/\s+/g, ' ')
@@ -1137,7 +1154,7 @@ function QuadrantAdd({ quadrant, web, onAdd }: { quadrant: Quadrant; web: boolea
         enterKeyHint="enter"
         autoComplete="off"
         value={text}
-        aria-label={`${t('todo.q_add')}: ${t(`todo.q_${quadrant}` as const)}`}
+        aria-label={`${t('todo.q_add')}: ${mx.box(quadrant)}`}
         placeholder={t('todo.q_add')}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -1155,12 +1172,6 @@ function QuadrantAdd({ quadrant, web, onAdd }: { quadrant: Quadrant; web: boolea
 /** The Ongoing block above the list: pinned-looking, apart from the four boxes. */
 const ONGOING_LOOK = { emoji: '\u{1F4CC}', box: 'border-emerald-500/40 bg-emerald-500/5', text: 'text-emerald-300' }
 
-const QUADRANT_LOOK: Record<Quadrant, { emoji: string; box: string; text: string }> = {
-  do: { emoji: '\u{1F525}', box: 'border-orange-500/40 bg-orange-500/5', text: 'text-orange-300' },
-  plan: { emoji: '\u{1F4C5}', box: 'border-sky-500/40 bg-sky-500/5', text: 'text-sky-300' },
-  delegate: { emoji: '\u{23F3}', box: 'border-violet-500/40 bg-violet-500/5', text: 'text-violet-300' },
-  later: { emoji: '\u{2615}', box: 'border-slate-800 bg-slate-900/40', text: 'text-slate-300' },
-}
 
 /** The box one to-do is in, for the Priority sheet's lit choice. */
 function quadrantFor(todos: Todo[], id: string): Quadrant | undefined {
@@ -2140,6 +2151,7 @@ function GroupEditor({ items, onChange }: { items: TodoItem[]; onChange: (items:
  */
 function QuadrantPicker({ value, onPick }: { value?: Quadrant; onPick: (q: Quadrant) => void }) {
   const t = useT()
+  const mx = useMatrixLabels()
   const axis = 'text-xs font-semibold text-slate-400'
   const cell = (q: Quadrant) => {
     const on = value === q
@@ -2149,7 +2161,7 @@ function QuadrantPicker({ value, onPick }: { value?: Quadrant; onPick: (q: Quadr
         type="button"
         role="radio"
         aria-checked={on}
-        aria-label={t(`todo.q_${q}_note` as const)}
+        aria-label={mx.note(q)}
         onClick={() => onPick(q)}
         className={`flex h-16 items-center justify-center rounded-xl border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${on ? `${QUADRANT_LOOK[q].box} ring-1 ring-orange-400/60` : 'border-slate-800 hover:border-slate-600 hover:bg-slate-800/40'}`}
       >
@@ -2165,18 +2177,18 @@ function QuadrantPicker({ value, onPick }: { value?: Quadrant; onPick: (q: Quadr
     <div role="radiogroup" aria-label={t('todo.priority')} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
       <span />
       <span className={`${axis} text-center`} aria-hidden>
-        {t('todo.urgent')}
+        {mx.urgent}
       </span>
       <span className={`${axis} text-center`} aria-hidden>
-        {t('todo.not_urgent')}
+        {mx.notUrgent}
       </span>
       <span className={`${axis} pr-1 text-right`} aria-hidden>
-        {t('todo.important')}
+        {mx.important}
       </span>
       {cell('do')}
       {cell('plan')}
       <span className={`${axis} pr-1 text-right`} aria-hidden>
-        {t('todo.not_important')}
+        {mx.notImportant}
       </span>
       {cell('delegate')}
       {cell('later')}
@@ -2267,6 +2279,7 @@ function SnoozeSheet({
  */
 function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) {
   const t = useT()
+  const mx = useMatrixLabels()
   const kit = usePhoneKit()
   const todo = useTodoStore((s) => s.todos.find((x) => x.id === id))
   const view = useTodoStore((s) => s.view)
@@ -2393,7 +2406,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
           {quadrant !== 'later' && (
             <button type="button" className={`font-medium ${QUADRANT_LOOK[quadrant].text}`} onClick={() => setSheet('priority')}>
               <span aria-hidden>{QUADRANT_LOOK[quadrant].emoji} </span>
-              {t(`todo.q_${quadrant}` as const)}
+              {mx.box(quadrant)}
             </button>
           )}
           {todo.pinnedAt && !done && (
