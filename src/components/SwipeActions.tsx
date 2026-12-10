@@ -223,8 +223,9 @@ export function useHoldSelect(ids: string[], phone: boolean): HoldSelect {
  * broke wherever the width ran out and Select all sat among Pin and Delete as
  * if it were one of them.
  *
- * Sticky, so it stays in reach while ticking (below the phone's fixed top
- * bar: native.css ▸ `.bb-selectbar`).
+ * Sticky at the top on the website; on the phone it floats at the foot of the
+ * screen above the tab bar and takes no room, so the held row does not move
+ * (native.css ▸ `.bb-selectbar`).
  */
 export function SelectFrame({
   count,

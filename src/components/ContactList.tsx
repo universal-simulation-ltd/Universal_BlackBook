@@ -903,7 +903,7 @@ function ConfirmDelete({
  * The strip that replaces nothing and sits over the list while selecting.
  *
  * `sticky top-0`, so the actions stay in reach while you scroll down ticking
- * people (below the phone's fixed top bar: native.css ▸ `.bb-selectbar`).
+ * people (on the phone, at the foot of the screen: native.css ▸ `.bb-selectbar`).
  */
 function SelectBar({
   count,
