@@ -318,6 +318,7 @@ function parseTodo(raw: unknown, known: Set<string>): Todo | null {
     ...(base?.snoozedUntil ? { snoozedUntil: base.snoozedUntil } : {}),
     // Renew daily was missing here until 2026-12-09: a backup file dropped it.
     ...(raw.daily === true ? { daily: true } : {}),
+    ...(raw.ongoing === true ? { ongoing: true } : {}),
     ...(raw.urgent === true ? { urgent: true } : {}),
     ...(raw.important === true ? { important: true } : {}),
     ...(toTint(raw.tint) ? { tint: toTint(raw.tint) } : {}),

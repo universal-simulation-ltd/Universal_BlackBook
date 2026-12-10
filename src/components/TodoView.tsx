@@ -220,7 +220,12 @@ export function TodoView() {
   // The matrix's boxes keep your order inside them, and a drag also moves a
   // to-do from one box to another.
   const draggable = reorderable || orderBy === 'matrix'
-  const quads = useMemo(() => (orderBy === 'matrix' ? groupByQuadrant(open) : null), [open, orderBy])
+  // Ongoing ones (James, 2026-12-10) sit in their own block above the list in
+  // every order, above the matrix's four boxes too; they stay in `open`, so
+  // swipes, the hold's select bar and dragging treat them like any other.
+  const ongoing = useMemo(() => open.filter((x) => x.ongoing), [open])
+  const rest = useMemo(() => (ongoing.length ? open.filter((x) => !x.ongoing) : open), [open, ongoing])
+  const quads = useMemo(() => (orderBy === 'matrix' ? groupByQuadrant(rest) : null), [rest, orderBy])
   // Matrix order shows its four boxes (and their quick add) even with nothing
   // open, unless a search or a tag filter is what emptied them.
   const emptyMatrix = quads !== null && !query.trim() && activeFilter.length === 0
@@ -230,13 +235,13 @@ export function TodoView() {
   // to switch between A-Z and Z-A"); kept on this device.
   const [nameDesc, flipName] = useStoredFlag(TODO_NAME_DESC_KEY)
   const byName = useMemo(() => {
-    if (orderBy !== 'name') return open
-    const sorted = [...open].sort(compareTodoName)
+    if (orderBy !== 'name') return rest
+    const sorted = [...rest].sort(compareTodoName)
     return nameDesc ? sorted.reverse() : sorted
-  }, [open, orderBy, nameDesc])
+  }, [rest, orderBy, nameDesc])
   // By Tag: a fold per tag in the book's own tag order, a to-do under each of
   // its tags, then the untagged ones. Folded groups are kept on this device.
-  const tagGroups = useMemo(() => (orderBy === 'tag' ? groupTodosByTag(open, usedTags) : []), [open, usedTags, orderBy])
+  const tagGroups = useMemo(() => (orderBy === 'tag' ? groupTodosByTag(rest, usedTags) : []), [rest, usedTags, orderBy])
   // Their folds live in the same store as every other group's (lib/folds), so
   // the tab's Collapse all / Open all folds the tag groups too (James,
   // 2026-11-29: "collapse all should collapse the group of tags").
@@ -362,11 +367,12 @@ export function TodoView() {
   // and again once the picked one is ticked off, filtered out or deleted.
   const [picked, setPicked] = useState<string | null>(null)
   const firstShown =
-    orderBy === 'tag'
+    ongoing[0] ??
+    (orderBy === 'tag'
       ? tagGroups.find((g) => !folds.has(tagFoldId(g)))?.items[0]
       : quads
         ? QUADRANTS.map((q) => quads[q][0]).find(Boolean)
-        : byName[0]
+        : byName[0])
   const current = layout === 'detail' ? (open.find((x) => x.id === picked) ?? firstShown ?? open[0]) : undefined
   // The groups on show that have a fold: list and detail's open ones are
   // single lines, their items in the pane.
@@ -448,7 +454,24 @@ export function TodoView() {
    * The open ones in the chosen order: as they always were, A to Z, or a fold
    * per tag (the Daily drawer's look: a caret, the tag's chip and a count).
    */
-  const orderedList = (look: Look, cls: string, stack = false) =>
+  const orderedList = (look: Look, cls: string, stack = false) => (
+    <>
+      {ongoing.length > 0 && (
+        <section aria-label={t('todo.ongoing')} className={`mb-3 rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${ONGOING_LOOK.box}`}>
+          <h2 className="flex flex-wrap items-baseline gap-x-2 px-1.5 pb-1.5">
+            <span className={`text-sm font-semibold ${ONGOING_LOOK.text}`}>
+              <span aria-hidden>{ONGOING_LOOK.emoji} </span>
+              {t('todo.ongoing')}
+            </span>
+            <span className="ml-auto text-xs tabular-nums text-slate-500">{ongoing.length}</span>
+          </h2>
+          {openList(ongoing, look, cls)}
+        </section>
+      )}
+      {orderedRest(look, cls, stack)}
+    </>
+  )
+  const orderedRest = (look: Look, cls: string, stack: boolean) =>
     quads ? (
       matrixBoard(quads, look, cls, stack)
     ) : orderBy !== 'tag' ? (
@@ -1128,6 +1151,9 @@ function QuadrantAdd({ quadrant, web, onAdd }: { quadrant: Quadrant; web: boolea
     </div>
   )
 }
+
+/** The Ongoing block above the list: pinned-looking, apart from the four boxes. */
+const ONGOING_LOOK = { emoji: '\u{1F4CC}', box: 'border-emerald-500/40 bg-emerald-500/5', text: 'text-emerald-300' }
 
 const QUADRANT_LOOK: Record<Quadrant, { emoji: string; box: string; text: string }> = {
   do: { emoji: '\u{1F525}', box: 'border-orange-500/40 bg-orange-500/5', text: 'text-orange-300' },
@@ -2522,6 +2548,7 @@ function TodoForm({ id }: { id: string }) {
     ...(existing?.items?.length ? { items: existing.items } : {}),
     ...(existing?.snoozedUntil ? { snoozedUntil: existing.snoozedUntil } : {}),
     ...(existing?.daily ? { daily: true } : {}),
+    ...(existing?.ongoing ? { ongoing: true } : {}),
     ...(existing?.urgent ? { urgent: true } : {}),
     ...(existing?.important ? { important: true } : {}),
   }))
@@ -2598,11 +2625,20 @@ function TodoForm({ id }: { id: string }) {
         {existing && <PhotoStrip owner={photoOwner("todo", existing.id)} name={existing.title || t("c.untitled")} addable={false} />}
         {/* Renew daily (2026-11-20): unticked to start, as every switch is. */}
         <label className="flex items-start gap-2.5 text-sm text-slate-200">
-          <input type="checkbox" className={`${checkboxCls} mt-0.5`} checked={Boolean(draft.daily)} onChange={(e) => patch({ daily: e.target.checked || undefined })} />
+          <input type="checkbox" className={`${checkboxCls} mt-0.5`} checked={Boolean(draft.daily)} onChange={(e) => patch({ daily: e.target.checked || undefined, ...(e.target.checked ? { ongoing: undefined } : {}) })} />
           <span>
             <span aria-hidden>🔁 </span>
             {t('todo.daily')}
             <span className="block text-xs text-slate-500">{t('todo.daily_note')}</span>
+          </span>
+        </label>
+        {/* Ongoing (2026-12-10): unticked to start; one or the other with Renew daily. */}
+        <label className="flex items-start gap-2.5 text-sm text-slate-200">
+          <input type="checkbox" className={`${checkboxCls} mt-0.5`} checked={Boolean(draft.ongoing)} onChange={(e) => patch({ ongoing: e.target.checked || undefined, ...(e.target.checked ? { daily: undefined } : {}) })} />
+          <span>
+            <span aria-hidden>📌 </span>
+            {t('todo.ongoing_keep')}
+            <span className="block text-xs text-slate-500">{t('todo.ongoing_note')}</span>
           </span>
         </label>
         {/* A new one is its name, its text and maybe a group (James,

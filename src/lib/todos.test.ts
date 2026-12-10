@@ -129,6 +129,23 @@ describe('groups (2026-10-30)', () => {
     expect(reopened.items![0]).not.toHaveProperty('doneAt')
   })
 
+  it('an ongoing group stays open with every item ticked, through rename and Undo too', () => {
+    const client = { ...group, ongoing: true as const }
+    const both = withItemDone(withItemDone(client, 'a', true, 10), 'b', true, 20)
+    expect(both.doneAt).toBeUndefined()
+    expect(groupProgress(both)).toEqual({ done: 2, count: 2 })
+    // Ticked as a whole (the to-do's own tick), unticking an item still opens it.
+    const finished = { ...both, doneAt: 25 }
+    expect(withItemDone(finished, 'a', false, 30).doneAt).toBeUndefined()
+    // Renaming the last open item away, or an Undo, never finishes it either.
+    const oneLeft = withItemDone(client, 'a', true, 10)
+    expect(withItemRenamed(oneLeft, 'b', '', 20).doneAt).toBeUndefined()
+    expect(withItemBack(both, { id: 'c', title: 'Call', doneAt: 5 }, 9, 30).doneAt).toBeUndefined()
+    // The mark survives a read from sync and from a backup.
+    expect(toTodo(client)!.ongoing).toBe(true)
+    expect(toTodo(group)).not.toHaveProperty('ongoing')
+  })
+
   it('an item renamed in the list keeps its place and tick; the same name is no change', () => {
     const ticked = withItemDone(group, 'a', true, 10)
     const renamed = withItemRenamed(ticked, 'a', '  Sourdough   loaf ', 20)

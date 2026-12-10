@@ -75,6 +75,15 @@ export interface Todo {
    */
   daily?: boolean
   /**
+   * Ongoing (James, 2026-12-10: "tasks that are ongoing that I need to always
+   * look at but can't necessarily action them e.g. an important client and
+   * then I add sub-tasks when needed"): it stays open when its items are all
+   * ticked, and only a tick on the to-do itself finishes it. Open ones sit in
+   * an Ongoing block above the list in every order (above the matrix's four
+   * boxes too). Absent = an ordinary to-do.
+   */
+  ongoing?: boolean
+  /**
    * The urgent / important matrix (James, 2026-12-09: "organise todos whether
    * they are urgent / important … display them on an urgent / important
    * matrix to prioritise"). Two yes-or-no marks; absent is no. Order by ▸
@@ -154,7 +163,9 @@ export function withItemDone(todo: Todo, itemId: string, done: boolean, now = Da
     return done ? { ...rest, doneAt: now } : rest
   })
   const all = items.length > 0 && items.every((i) => i.doneAt !== undefined)
-  return { ...todo, items, doneAt: all ? (todo.doneAt ?? now) : done ? todo.doneAt : undefined, updatedAt: now }
+  // An ongoing one never finishes by its items; unticking one still opens it.
+  const doneAt = todo.ongoing ? (done ? todo.doneAt : undefined) : all ? (todo.doneAt ?? now) : done ? todo.doneAt : undefined
+  return { ...todo, items, doneAt, updatedAt: now }
 }
 
 /**
@@ -168,10 +179,13 @@ export function withItemAdded(todo: Todo, title: string, id: string, now = Date.
   return { ...todo, items: [...(todo.items ?? []), { id, title: name }], doneAt: undefined, updatedAt: now }
 }
 
-/** A group whose items are all ticked is ticked; one with an item to do is open. */
+/**
+ * A group whose items are all ticked is ticked; one with an item to do is
+ * open. An ongoing one is never ticked by its items.
+ */
 function settled(todo: Todo, items: TodoItem[], now: number): Todo {
   const all = items.length > 0 && items.every((i) => i.doneAt !== undefined)
-  return { ...todo, items, doneAt: all ? (todo.doneAt ?? now) : undefined, updatedAt: now }
+  return { ...todo, items, doneAt: all ? (todo.ongoing ? todo.doneAt : (todo.doneAt ?? now)) : undefined, updatedAt: now }
 }
 
 /**
@@ -222,6 +236,7 @@ export function toTodo(raw: unknown): Todo | null {
     ...(toItems(r.items) ? { items: toItems(r.items) } : {}),
     ...(toDue(r.snoozedUntil) ? { snoozedUntil: toDue(r.snoozedUntil) } : {}),
     ...(r.daily === true ? { daily: true } : {}),
+    ...(r.ongoing === true ? { ongoing: true } : {}),
     ...(r.urgent === true ? { urgent: true } : {}),
     ...(r.important === true ? { important: true } : {}),
     ...(toTint(r.tint) ? { tint: toTint(r.tint) } : {}),

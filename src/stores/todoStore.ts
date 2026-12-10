@@ -16,6 +16,8 @@ export interface TodoDraft {
   snoozedUntil?: string
   /** Renews every day — see `Todo.daily`. */
   daily?: boolean
+  /** Stays open until ticked itself — see `Todo.ongoing`. */
+  ongoing?: boolean
   /** The matrix's marks — see `Todo.urgent`. */
   urgent?: boolean
   important?: boolean
@@ -164,6 +166,7 @@ export const useTodoStore = create<TodoState>((set, get) => {
           : {}),
         ...(draft.snoozedUntil ? { snoozedUntil: draft.snoozedUntil } : {}),
         ...(draft.daily ? { daily: true } : {}),
+        ...(draft.ongoing ? { ongoing: true } : {}),
         ...(draft.urgent ? { urgent: true } : {}),
         ...(draft.important ? { important: true } : {}),
         // Its pastel is set from its page, never by the form.
