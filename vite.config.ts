@@ -111,6 +111,10 @@ export default defineConfig(({ mode }) => {
           // The map (MapLibre, ~1 MB) is fetched only when the map is opened,
           // never precached in the background (2026-10-25).
           globIgnores: ['**/maplibre-gl-*', '**/MapView-*'],
+          // The app's own bundle passed workbox's 2 MiB default with SDK
+          // 0.285.0 (2.1 MB), which stops the build. 3 MiB keeps it precached
+          // so BlackBook still opens offline (2026-12-10).
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         },
         devOptions: { enabled: false },
       })]),
