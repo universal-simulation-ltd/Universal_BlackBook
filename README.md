@@ -207,7 +207,9 @@ open ones out in the four boxes those make: 🔥 **Do first** (urgent and
 important), 📅 **Plan** (important, not urgent), 🤝 **Delegate** (urgent, not
 important) and ☕ **Later** (neither). Two by two on a computer or tablet, urgent
 on the left and important on top; stacked on a phone, Do first at the top. Each
-box keeps your own order. Drag a to-do into another box (onto an empty box, or
+box keeps your own order, and has a quick-add box at its foot (2026-12-10): type,
+press Return, and the to-do is in that box, with the box still ready for the
+next (all four show even with nothing open). Drag a to-do into another box (onto an empty box, or
 onto a to-do to land just there) to change its priority; or tap a square in
 **Priority**, a plain grid with Urgent / Not urgent across the top and
 Important / Not important down the side (no box names to decode): in Fine-tune (under More), the 🎯 quick action on its page, the

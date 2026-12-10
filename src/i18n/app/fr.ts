@@ -458,7 +458,7 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'todo.q_delegate_note': "Urgent, pas important",
   'todo.q_later': "Plus tard",
   'todo.q_later_note': "Ni urgent ni important",
-  'todo.q_empty': "Rien ici",
+  'todo.q_add': "Tapez une tâche puis Entrée",
   'todo.urgent': "Urgent",
   'todo.not_urgent': "Pas urgent",
   'todo.important': "Important",

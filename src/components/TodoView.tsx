@@ -205,6 +205,9 @@ export function TodoView() {
   // to-do from one box to another.
   const draggable = reorderable || orderBy === 'matrix'
   const quads = useMemo(() => (orderBy === 'matrix' ? groupByQuadrant(open) : null), [open, orderBy])
+  // Matrix order shows its four boxes (and their quick add) even with nothing
+  // open, unless a search or a tag filter is what emptied them.
+  const emptyMatrix = quads !== null && !query.trim() && activeFilter.length === 0
   // Two by two where there is the room; a phone stacks the four boxes.
   const matrixWide = useMediaQuery(phoneScreens() ? TABLET_QUERY : '(min-width: 768px)')
   const byName = useMemo(() => (orderBy === 'name' ? [...open].sort(compareTodoName) : open), [open, orderBy])
@@ -486,11 +489,8 @@ export function TodoView() {
                 <span className="text-xs text-slate-500">{t(`todo.q_${q}_note` as const)}</span>
                 <span className="ml-auto text-xs tabular-nums text-slate-500">{items.length}</span>
               </h2>
-              {items.length > 0 ? (
-                openList(items, two ? 'row' : look, two ? `${listClass('list')} ${ticks}` : cls)
-              ) : (
-                <p className="px-2 py-4 text-center text-xs text-slate-500">{t('todo.q_empty')}</p>
-              )}
+              {items.length > 0 && openList(items, two ? 'row' : look, two ? `${listClass('list')} ${ticks}` : cls)}
+              <QuadrantAdd quadrant={q} web={web} onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], ...quadrantMarks(q) })} />
             </section>
           )
         })}
@@ -721,11 +721,15 @@ export function TodoView() {
         </section>
       )}
 
-      {loaded && todos.length === 0 ? (
+      {/* The matrix with nothing open still shows its four boxes, so each
+          one's quick add is there to type into (2026-12-10). It is drawn in
+          the same place as a full one, so adding the first to-do does not
+          rebuild the box being typed in (that lost the next one typed). */}
+      {loaded && todos.length === 0 && !emptyMatrix ? (
         <div className={`${emptyBox} px-6 py-14 text-center`}>
           <p className="text-sm text-slate-400">{phoneScreens() ? t('todo.none_phone') : t('todo.none')}</p>
         </div>
-      ) : open.length === 0 && daily.length > 0 && !query.trim() && activeFilter.length === 0 ? null : open.length === 0 ? (
+      ) : open.length === 0 && !emptyMatrix && daily.length > 0 && !query.trim() && activeFilter.length === 0 ? null : open.length === 0 && !emptyMatrix ? (
         <p className={`${emptyBox} px-6 py-8 text-center text-sm text-slate-400`}>
           {query.trim()
             ? t('todo.no_match')
@@ -1170,6 +1174,46 @@ const QUADRANT_DROP = 'quadrant:'
  * Each matrix box's look: an emoji, and a tint on its frame and name. Orange
  * (the suite's accent) for Do first; never red, which means something is wrong.
  */
+/**
+ * Quick add at the foot of a matrix box (James, 2026-12-10: "have a quick add
+ * box in each quadrant where you can easily type, click enter and have a todo
+ * item in that list"). Return adds it there, marked for that box, and the box
+ * stays in the field for the next one.
+ */
+function QuadrantAdd({ quadrant, web, onAdd }: { quadrant: Quadrant; web: boolean; onAdd: (title: string) => void }) {
+  const t = useT()
+  const [text, setText] = useState('')
+  const add = () => {
+    const title = text.trim().replace(/\s+/g, ' ')
+    if (!title) return
+    onAdd(title)
+    setText('')
+  }
+  return (
+    <div className="relative mt-1.5">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${QUADRANT_LOOK[quadrant].text}`} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      <input
+        type="text"
+        enterKeyHint="enter"
+        autoComplete="off"
+        value={text}
+        aria-label={`${t('todo.q_add')}: ${t(`todo.q_${quadrant}` as const)}`}
+        placeholder={t('todo.q_add')}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            e.preventDefault()
+            add()
+          }
+        }}
+        className={`w-full rounded-xl border border-dashed border-slate-700 bg-transparent py-2 pl-9 pr-3 text-slate-100 placeholder:text-slate-500 focus:border-solid focus:border-orange-500 focus:outline-none ${web ? 'text-sm' : 'text-[16px]'}`}
+      />
+    </div>
+  )
+}
+
 const QUADRANT_LOOK: Record<Quadrant, { emoji: string; box: string; text: string }> = {
   do: { emoji: '\u{1F525}', box: 'border-orange-500/40 bg-orange-500/5', text: 'text-orange-300' },
   plan: { emoji: '\u{1F4C5}', box: 'border-sky-500/40 bg-sky-500/5', text: 'text-sky-300' },

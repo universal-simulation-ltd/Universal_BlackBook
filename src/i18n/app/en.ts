@@ -508,7 +508,7 @@ export const appEn = {
   'todo.q_delegate_note': "Urgent, not important",
   'todo.q_later': "Later",
   'todo.q_later_note': "Neither urgent nor important",
-  'todo.q_empty': "Nothing here",
+  'todo.q_add': "Type a to-do and press Return",
   'todo.urgent': "Urgent",
   'todo.not_urgent': "Not urgent",
   'todo.important': "Important",
