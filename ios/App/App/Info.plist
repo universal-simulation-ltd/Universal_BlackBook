@@ -46,7 +46,7 @@
 	     the name, numbers, emails, birthday and postal address. Keep the
 	     wording in step with PRIVACY.md and PrivacyInfo.xcprivacy. -->
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>BlackBook uses your location only when you turn on “Fill in my current location”: to find the nearest town in its own list, on this phone. The position is not stored or sent anywhere.</string>
+	<string>BlackBook uses your location only when you ask: with “Fill in my current location” on, to find the nearest town in its own list on this phone; and when you tap “Use where I am”, to look up the nearest street (sent to Photon, an OpenStreetMap search). The position is never stored.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>BlackBook uses the camera only when you tap the camera on a to-do, place or note, to take a photo for it. The photo is kept on this phone, and leaves it only inside your end-to-end encrypted online copy if photo sync is on for your account. It is never in a backup file.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

@@ -186,6 +186,16 @@ page that pretended otherwise would look like a lie.
   found in BlackBook's own list on the device, and the position is forgotten.
   It is not stored and not sent anywhere. The place lists (GeoNames) are part
   of the app's own files.
+- **Place search and "Use where I am", only when you use them.** The location
+  boxes (a note's location, a contact's address, a place) can search for a
+  place by name or address, and fill in the street you are in. Both ask
+  [Photon](https://photon.komoot.io), komoot's free search over OpenStreetMap
+  (`photon.komoot.io`): a search sends the words you typed; "Use where I am"
+  asks the device where it is (precisely, this once) and sends that position.
+  Either way Photon sees your device's IP address, but nothing about who or
+  what is in your book, and BlackBook stores no coordinates: only the address
+  you keep. The town, county and country still come from BlackBook's own list
+  on the device. Until you search or tap the button, nothing is sent.
 
 **There is no third-party analytics, no tracking pixel, and no advertising
 script.** The website's security policy ([`public/_headers`](public/_headers))

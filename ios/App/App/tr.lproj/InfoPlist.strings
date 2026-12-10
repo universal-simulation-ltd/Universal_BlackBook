@@ -1,5 +1,5 @@
 /* Shown when BlackBook asks for location (Tune this app ▸ Fill in my current location). */
-"NSLocationWhenInUseUsageDescription" = "BlackBook konumunuzu yalnızca “Mevcut konumumu doldur” açıksa kullanır: bu telefonda kendi listesindeki en yakın yerleşimi bulmak için. Konum saklanmaz ve gönderilmez.";
+"NSLocationWhenInUseUsageDescription" = "BlackBook konumunuzu yalnızca siz istediğinizde kullanır: “Mevcut konumumu doldur” açıkken bu telefonda kendi listesindeki en yakın yerleşimi bulmak için, “Bulunduğum yeri kullan”a dokunduğunuzda da en yakın sokağı bulmak için (bir OpenStreetMap araması olan Photon'a gönderilir). Konum hiçbir zaman saklanmaz.";
 
 /* Shown when BlackBook asks for the camera or your photos (the camera on a to-do, place or note). */
 "NSCameraUsageDescription" = "BlackBook kamerayı yalnızca bir yapılacak, yer veya notta kameraya dokunduğunuzda, onun için fotoğraf çekmek üzere kullanır. Fotoğraf bu telefonda kalır; hesabınızda fotoğraf eşitleme açıksa yalnızca uçtan uca şifreli çevrimiçi kopyanızın içinde telefondan çıkar. Asla bir yedek dosyasına girmez.";

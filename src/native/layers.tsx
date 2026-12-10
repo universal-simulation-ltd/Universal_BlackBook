@@ -76,6 +76,9 @@ export function Page({ title, onBack, backLabel, actions, footer, children, bare
       backLabel={backLabel}
       actions={actions}
       footer={footer}
+      // The quick actions ride on top of the keyboard while typing (James,
+      // 2026-12-10: "so that you see them just above the on-screen keyboard").
+      footerOverKeyboard
       className="bb-page"
       bodyClassName={bare ? 'bb-pagebody bare' : 'bb-pagebody'}
     >

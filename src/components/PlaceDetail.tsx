@@ -86,6 +86,7 @@ export function PlaceDetail({ id }: { id: string }) {
               ask={!located}
               hasOne={located}
               onSave={(location) => void patch(place.id, { location })}
+              onName={place.name.trim() ? undefined : (name) => void patch(place.id, { name })}
               onClose={() => setLocating(null)}
             />
           )}
@@ -248,12 +249,15 @@ function LocationSheet({
   ask,
   hasOne,
   onSave,
+  onName,
   onClose,
 }: {
   start: Location
   ask: boolean
   hasOne: boolean
   onSave: (location: Location | undefined) => void
+  /** A place without a name takes the name of a place found by search. */
+  onName?: (name: string) => void
   onClose: () => void
 }) {
   const t = useT()
@@ -290,7 +294,7 @@ function LocationSheet({
             {status === 'finding' ? t('place.locating') : status === 'found' ? t('place.located_rough') : t('place.locate_failed')}
           </p>
         )}
-        <LocationFields withPlace={false} value={loc} onChange={setLoc} />
+        <LocationFields withPlace={false} value={loc} onChange={setLoc} onFoundName={onName} />
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           {hasOne ? (
             <button

@@ -2377,7 +2377,6 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
       backLabel={t('tab_todos')}
       onClose={close}
       onFineTune={() => edit(todo.id)}
-      hideActions={typing}
       actions={
         <QuickActions buttons={buttons} all={TODO_ACTIONS} order={order} onChange={(todoActions) => setSettings({ todoActions })} label={t('actions_label')} status={status} footer={Boolean(kit)} />
       }

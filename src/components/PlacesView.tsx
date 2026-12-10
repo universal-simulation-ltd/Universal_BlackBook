@@ -430,7 +430,14 @@ function PlaceForm({ id }: { id: string }) {
         </div>
         <fieldset>
           <legend className={label}>{t('place.address')}</legend>
-          <LocationFields withPlace={false} value={draft.location ?? newLocation()} onChange={(location) => patch({ location })} />
+          <LocationFields
+            withPlace={false}
+            value={draft.location ?? newLocation()}
+            onChange={(location) => patch({ location })}
+            onFoundName={(name) => {
+              if (!draft.name.trim()) patch({ name })
+            }}
+          />
         </fieldset>
         <div>
           <label htmlFor={phoneId} className={label}>

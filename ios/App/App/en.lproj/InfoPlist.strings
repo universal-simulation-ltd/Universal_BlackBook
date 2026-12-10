@@ -1,5 +1,5 @@
 /* Shown when BlackBook asks for location (Tune this app ▸ Fill in my current location). */
-"NSLocationWhenInUseUsageDescription" = "BlackBook uses your location only when you turn on “Fill in my current location”: to find the nearest town in its own list, on this phone. The position is not stored or sent anywhere.";
+"NSLocationWhenInUseUsageDescription" = "BlackBook uses your location only when you ask: with “Fill in my current location” on, to find the nearest town in its own list on this phone; and when you tap “Use where I am”, to look up the nearest street (sent to Photon, an OpenStreetMap search). The position is never stored.";
 
 /* Shown when BlackBook asks for the camera or your photos (the camera on a to-do, place or note). */
 "NSCameraUsageDescription" = "BlackBook uses the camera only when you tap the camera on a to-do, place or note, to take a photo for it. The photo is kept on this phone, and leaves it only inside your end-to-end encrypted online copy if photo sync is on for your account. It is never in a backup file.";

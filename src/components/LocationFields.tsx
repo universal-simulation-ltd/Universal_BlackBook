@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { GrowingTextarea } from '@unisim/sdk'
 import {
   countryName,
@@ -11,7 +11,10 @@ import {
   type Location,
   type Suggestion,
 } from '../lib/geo'
+import { searchPlaces, streetAt, type FoundPlace } from '../lib/placeSearch'
 import { useT, type Key } from '../i18n'
+import { preciseHere } from './currentLocation'
+import { ActionChip } from './SuiteChips'
 import { inputCls, label, textareaCls } from './ui'
 
 const WORD: Record<ReturnType<typeof divisionWord>, Key> = {
@@ -28,8 +31,23 @@ const WORD: Record<ReturnType<typeof divisionWord>, Key> = {
  * fills its county and country; anything typed that is not in a list is kept
  * as typed. The County box is named as the country names it: County, State,
  * Province or Region.
+ *
+ * Above them (James, 2026-12-10): a search by name or address ("Farnham Sea
+ * Cadets"), and "Use where I am", which fills in the nearest street. Those two
+ * ask Photon (lib/placeSearch.ts), only when used.
  */
-export function LocationFields({ value, onChange, withPlace = true }: { value: Location; onChange: (next: Location) => void; withPlace?: boolean }) {
+export function LocationFields({
+  value,
+  onChange,
+  withPlace = true,
+  onFoundName,
+}: {
+  value: Location
+  onChange: (next: Location) => void
+  withPlace?: boolean
+  /** Without a Place box (a place's own address): a found place's name, for the place's Name. */
+  onFoundName?: (name: string) => void
+}) {
   const t = useT()
   const ids = useId()
   const [ready, setReady] = useState(false)
@@ -56,6 +74,21 @@ export function LocationFields({ value, onChange, withPlace = true }: { value: L
 
   return (
     <div className="space-y-4">
+      <PlaceFinder
+        onFound={(fill) => {
+          if (!withPlace && fill.place) onFoundName?.(fill.place)
+          onChange(
+            tidyLocation({
+              place: withPlace ? (fill.place ?? value.place) : value.place,
+              street: fill.street,
+              city: fill.city,
+              county: fill.county,
+              country: fill.country,
+            }),
+          )
+        }}
+        onHere={(here) => onChange(tidyLocation({ ...value, street: here.street ?? value.street, city: here.city, county: here.county, country: here.country }))}
+      />
       {withPlace && (
         <div>
           <label htmlFor={`${ids}-p`} className={label}>
@@ -102,6 +135,149 @@ export function LocationFields({ value, onChange, withPlace = true }: { value: L
           set({ country: s.code ?? s.value })
         }}
       />
+    </div>
+  )
+}
+
+function tidyLocation(loc: Location): Location {
+  const out: Location = {}
+  for (const k of Object.keys(loc) as (keyof Location)[]) if (loc[k]) out[k] = loc[k]
+  return out
+}
+
+/** How long typing pauses before the search goes off, ms. */
+const SEARCH_PAUSE = 600
+
+/**
+ * Search for a place by name or address, and "Use where I am". A pick fills
+ * the boxes below; what was there is replaced (the Place name is kept when
+ * the result has none).
+ */
+function PlaceFinder({ onFound, onHere }: { onFound: (fill: Location) => void; onHere: (here: Location) => void }) {
+  const t = useT()
+  const id = useId()
+  const [q, setQ] = useState('')
+  const [found, setFound] = useState<FoundPlace[]>([])
+  const [state, setState] = useState<'idle' | 'busy' | 'none' | 'failed'>('idle')
+  const [here, setHere] = useState<'idle' | 'busy' | 'failed'>('idle')
+  const run = useRef<AbortController | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  const search = (text: string) => {
+    clearTimeout(timer.current)
+    run.current?.abort()
+    if (text.trim().length < 3) {
+      setFound([])
+      setState('idle')
+      return
+    }
+    const ctl = new AbortController()
+    run.current = ctl
+    setState('busy')
+    void (async () => {
+      try {
+        await loadGeo().catch(() => undefined)
+        const list = await searchPlaces(text, t.locale, ctl.signal)
+        if (ctl.signal.aborted) return
+        setFound(list)
+        setState(list.length ? 'idle' : 'none')
+      } catch {
+        if (!ctl.signal.aborted) setState('failed')
+      }
+    })()
+  }
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current)
+      run.current?.abort()
+    },
+    [],
+  )
+
+  const pick = (f: FoundPlace) => {
+    onFound(f.fill)
+    run.current?.abort()
+    setQ('')
+    setFound([])
+    setState('idle')
+  }
+
+  const findHere = async () => {
+    setHere('busy')
+    const pos = await preciseHere()
+    if (!pos) {
+      setHere('failed')
+      return
+    }
+    await loadGeo().catch(() => undefined)
+    const loc = await streetAt(pos.lat, pos.lng)
+    if (!loc.street && !loc.city) {
+      setHere('failed')
+      return
+    }
+    onHere(loc)
+    setHere('idle')
+  }
+
+  const message =
+    state === 'busy' ? t('loc.searching') : state === 'none' ? t('loc.search_none') : state === 'failed' ? t('loc.search_failed') : null
+
+  return (
+    <div className="space-y-2">
+      <label htmlFor={`${id}-q`} className={label}>
+        {t('loc.search')}
+      </label>
+      <input
+        id={`${id}-q`}
+        type="search"
+        enterKeyHint="search"
+        autoComplete="off"
+        className={inputCls}
+        value={q}
+        placeholder={t('loc.search_placeholder')}
+        aria-controls={`${id}-found`}
+        onChange={(e) => {
+          const text = e.target.value
+          setQ(text)
+          clearTimeout(timer.current)
+          timer.current = setTimeout(() => search(text), SEARCH_PAUSE)
+        }}
+        onKeyDown={(e) => {
+          // Inside a form: Return searches, it does not save.
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            search(q)
+          }
+        }}
+      />
+      {found.length > 0 && (
+        <ul id={`${id}-found`} className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+          {found.map((f, i) => (
+            <li key={`${f.title}-${f.detail}-${i}`}>
+              <button type="button" onClick={() => pick(f)} className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-slate-800">
+                <span className="text-sm text-slate-100">{f.title}</span>
+                {f.detail && <span className="text-xs text-slate-500">{f.detail}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {message && (
+        <p className={`text-xs ${state === 'failed' ? 'text-red-400' : 'text-slate-400'}`} role="status">
+          {message}
+        </p>
+      )}
+      {(found.length > 0 || state === 'none') && <p className="text-[11px] text-slate-500">{t('loc.search_credit')}</p>}
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        <ActionChip icon="📍" onClick={() => void findHere()} disabled={here === 'busy'}>
+          {here === 'busy' ? t('loc.here_busy') : t('loc.here')}
+        </ActionChip>
+        {here === 'failed' && (
+          <span className="text-xs text-red-400" role="status">
+            {t('loc.here_failed')}
+          </span>
+        )}
+      </div>
     </div>
   )
 }

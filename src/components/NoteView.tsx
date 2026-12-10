@@ -522,8 +522,8 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
         backLabel={kit.t('tab_notes')}
         onBack={back}
         // The quick actions at the bottom of the screen, in thumb reach (James,
-        // 2026-11-26); out of the way while the keyboard is up for the text.
-        footer={typing ? undefined : <div className="mx-auto w-full max-w-2xl">{footerRow}</div>}
+        // 2026-11-26), and on top of the keyboard while typing (2026-12-10).
+        footer={<div className="mx-auto w-full max-w-2xl">{footerRow}</div>}
         actions={
           <button type="button" className="min-h-[44px] px-2 text-[16px] font-semibold text-orange-400" onClick={fineTune}>
             {kit.t('fine_tune')}

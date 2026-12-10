@@ -417,7 +417,17 @@ when the setting is ticked, and a refusal unticks it), the nearest town is found
 in the bundled list on the device, City / County / Country are filled in, and
 the position is forgotten. Nothing is sent anywhere and no coordinates are
 stored. iOS: `NSLocationWhenInUseUsageDescription` in 8 languages
-(`ios/App/App/*.lproj/InfoPlist.strings`); Android: `ACCESS_COARSE_LOCATION` only.
+(`ios/App/App/*.lproj/InfoPlist.strings`); Android: `ACCESS_COARSE_LOCATION`,
+plus `ACCESS_FINE_LOCATION` for "Use where I am" below.
+
+**Search for a place** and **Use where I am** (2026-12-10), at the top of
+every location form: type a name or an address ("Farnham Sea Cadets") and pick
+from the list, which fills in Place, Street (with the postcode on its own
+line), City, County and Country; or tap 📍 to fill in the nearest street to
+where you are. Both ask [Photon](https://photon.komoot.io) (free, no key,
+OpenStreetMap data, credited under the results), only when used; City,
+County and Country come from the bundled list by the result's position, so
+they match the boxes' own suggestions. `src/lib/placeSearch.ts`.
 
 ### The map
 

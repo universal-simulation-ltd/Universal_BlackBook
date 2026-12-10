@@ -49,6 +49,36 @@ async function position(): Promise<{ lat: number; lng: number }> {
   })
 }
 
+/**
+ * Where the device is, to the street: "Use where I am" in the location boxes
+ * (James, 2026-12-10). Precise this time, since a street needs it, and asked
+ * for only when the button is tapped. Null when the device will not say
+ * (permission refused, no fix in time).
+ */
+export async function preciseHere(): Promise<{ lat: number; lng: number } | null> {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const p = await Geolocation.checkPermissions()
+      if (p.location !== 'granted') {
+        const asked = await Geolocation.requestPermissions({ permissions: ['location'] })
+        if (asked.location !== 'granted' && asked.coarseLocation !== 'granted') return null
+      }
+      const fix = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 })
+      return { lat: fix.coords.latitude, lng: fix.coords.longitude }
+    }
+    return await new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve(null)
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+        () => resolve(null),
+        { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+      )
+    })
+  } catch {
+    return null
+  }
+}
+
 /** Where the device is, as a town, county and country — or null. */
 export async function currentTown(): Promise<Pick<Location, 'city' | 'county' | 'country'> | null> {
   try {

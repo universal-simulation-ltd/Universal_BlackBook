@@ -21,7 +21,6 @@ export function FullPage({
   onClose,
   onFineTune,
   actions,
-  hideActions = false,
   children,
   layers,
 }: {
@@ -33,8 +32,6 @@ export function FullPage({
   onFineTune: () => void
   /** The quick actions row (QuickActions). */
   actions: ReactNode
-  /** Out of the way while typing on the phone (the keyboard is up). */
-  hideActions?: boolean
   children: ReactNode
   /** Sheets opened from the page, drawn over it. */
   layers?: ReactNode
@@ -47,7 +44,7 @@ export function FullPage({
         editTitle={editTitle}
         backLabel={backLabel}
         onBack={onClose}
-        footer={hideActions ? undefined : <div className="mx-auto w-full max-w-2xl">{actions}</div>}
+        footer={<div className="mx-auto w-full max-w-2xl">{actions}</div>}
         actions={
           <button type="button" className="min-h-[44px] px-2 text-[16px] font-semibold text-orange-400" onClick={onFineTune}>
             {kit.t('fine_tune')}

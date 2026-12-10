@@ -60,7 +60,10 @@
          late on Android (inexact, allowed while the phone idles). -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
     <!-- "Fill in my current location" (Tune this app, off to start): the
-         town is enough, so coarse location only, asked for when the setting
-         is turned on. -->
+         town is enough, so coarse, asked for when the setting is turned on.
+         "Use where I am" in the location boxes (2026-12-10) wants the
+         street, so fine too, asked for when that button is tapped; Android
+         12+ lets the person answer "approximate" and that still gives a town. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 </manifest>
