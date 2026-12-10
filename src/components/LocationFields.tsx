@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { GrowingTextarea } from '@unisim/sdk'
+import { useEffect, useId, useRef, useState } from "react";
+import { GrowingTextarea } from "@unisim/sdk";
 import {
   countryName,
   divisionWord,
@@ -10,19 +10,19 @@ import {
   townFills,
   type Location,
   type Suggestion,
-} from '../lib/geo'
-import { searchPlaces, streetAt, type FoundPlace } from '../lib/placeSearch'
-import { useT, type Key } from '../i18n'
-import { preciseHere } from './currentLocation'
-import { ActionChip } from './SuiteChips'
-import { inputCls, label, textareaCls } from './ui'
+} from "../lib/geo";
+import { searchPlaces, streetAt, type FoundPlace } from "../lib/placeSearch";
+import { useT, type Key } from "../i18n";
+import { preciseHere } from "./currentLocation";
+import { ActionChip } from "./SuiteChips";
+import { inputCls, label, textareaCls } from "./ui";
 
 const WORD: Record<ReturnType<typeof divisionWord>, Key> = {
-  county: 'loc.county',
-  state: 'loc.state',
-  province: 'loc.province',
-  region: 'loc.region',
-}
+  county: "loc.county",
+  state: "loc.state",
+  province: "loc.province",
+  region: "loc.region",
+};
 
 /**
  * Place (optional), Street, City, County, Country (James, 2026-10-25), with
@@ -42,41 +42,47 @@ export function LocationFields({
   withPlace = true,
   onFoundName,
 }: {
-  value: Location
-  onChange: (next: Location) => void
-  withPlace?: boolean
+  value: Location;
+  onChange: (next: Location) => void;
+  withPlace?: boolean;
   /** Without a Place box (a place's own address): a found place's name, for the place's Name. */
-  onFoundName?: (name: string) => void
+  onFoundName?: (name: string) => void;
 }) {
-  const t = useT()
-  const ids = useId()
-  const [ready, setReady] = useState(false)
+  const t = useT();
+  const ids = useId();
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    let live = true
+    let live = true;
     loadGeo()
       .then(() => live && setReady(true))
       .catch(() => {
         // Offline and never loaded: the boxes still take what is typed.
-      })
+      });
     return () => {
-      live = false
-    }
-  }, [])
+      live = false;
+    };
+  }, []);
   const set = (p: Partial<Location>) => {
-    const next = { ...value, ...p }
-    for (const k of Object.keys(next) as (keyof Location)[]) if (!next[k]) delete next[k]
-    onChange(next)
-  }
+    const next = { ...value, ...p };
+    for (const k of Object.keys(next) as (keyof Location)[])
+      if (!next[k]) delete next[k];
+    onChange(next);
+  };
   // The country box shows the name; the code is what is kept.
-  const [countryText, setCountryText] = useState(() => countryName(value.country, t.locale))
-  useEffect(() => setCountryText(countryName(value.country, t.locale)), [value.country, t.locale])
-  const word = WORD[divisionWord(value.country)]
+  const [countryText, setCountryText] = useState(() =>
+    countryName(value.country, t.locale),
+  );
+  useEffect(
+    () => setCountryText(countryName(value.country, t.locale)),
+    [value.country, t.locale],
+  );
+  const word = WORD[divisionWord(value.country)];
 
   return (
     <div className="space-y-4">
       <PlaceFinder
         onFound={(fill) => {
-          if (!withPlace && fill.place) onFoundName?.(fill.place)
+          if (!withPlace && fill.place) onFoundName?.(fill.place);
           onChange(
             tidyLocation({
               place: withPlace ? (fill.place ?? value.place) : value.place,
@@ -85,201 +91,283 @@ export function LocationFields({
               county: fill.county,
               country: fill.country,
             }),
-          )
+          );
         }}
-        onHere={(here) => onChange(tidyLocation({ ...value, street: here.street ?? value.street, city: here.city, county: here.county, country: here.country }))}
+        onHere={(here) =>
+          onChange(
+            tidyLocation({
+              ...value,
+              street: here.street ?? value.street,
+              city: here.city,
+              county: here.county,
+              country: here.country,
+            }),
+          )
+        }
       />
       {withPlace && (
         <div>
           <label htmlFor={`${ids}-p`} className={label}>
-            {t('loc.place')}
+            {t("loc.place")}
           </label>
-          <input id={`${ids}-p`} className={inputCls} value={value.place ?? ''} placeholder={t('place.name_placeholder')} onChange={(e) => set({ place: e.target.value })} />
+          <input
+            id={`${ids}-p`}
+            className={inputCls}
+            value={value.place ?? ""}
+            placeholder={t("place.name_placeholder")}
+            onChange={(e) => set({ place: e.target.value })}
+          />
         </div>
       )}
       <div>
         <label htmlFor={`${ids}-s`} className={label}>
-          {t('loc.street')}
+          {t("loc.street")}
         </label>
-        <GrowingTextarea id={`${ids}-s`} className={textareaCls} rows={2} value={value.street ?? ''} onChange={(e) => set({ street: e.target.value })} />
+        <GrowingTextarea
+          id={`${ids}-s`}
+          className={textareaCls}
+          rows={2}
+          value={value.street ?? ""}
+          onChange={(e) => set({ street: e.target.value })}
+        />
       </div>
       <SuggestInput
         id={`${ids}-c`}
-        label={t('loc.city')}
-        value={value.city ?? ''}
+        label={t("loc.city")}
+        value={value.city ?? ""}
         onChange={(city) => set({ city })}
-        suggest={(q) => (ready ? suggestTowns(q, { country: value.country, county: value.county, locale: t.locale }) : [])}
+        suggest={(q) =>
+          ready
+            ? suggestTowns(q, {
+                country: value.country,
+                county: value.county,
+                locale: t.locale,
+              })
+            : []
+        }
         onPick={(s) => set(s.town ? townFills(s.town) : { city: s.value })}
       />
       <SuggestInput
         id={`${ids}-d`}
         label={t(word)}
-        value={value.county ?? ''}
+        value={value.county ?? ""}
         onChange={(county) => set({ county })}
         suggest={(q) => (ready ? suggestDivisions(q, value.country) : [])}
         onPick={(s) => set({ county: s.value })}
       />
       <SuggestInput
         id={`${ids}-n`}
-        label={t('loc.country')}
+        label={t("loc.country")}
         value={countryText}
         onChange={(text) => {
-          setCountryText(text)
+          setCountryText(text);
           // Typed in full and it is a country: keep its code; else as typed.
-          const exact = ready ? suggestCountries(text, t.locale, 1).find((s) => s.value.toLowerCase() === text.trim().toLowerCase()) : undefined
-          set({ country: exact?.code ?? text })
+          const exact = ready
+            ? suggestCountries(text, t.locale, 1).find(
+                (s) => s.value.toLowerCase() === text.trim().toLowerCase(),
+              )
+            : undefined;
+          set({ country: exact?.code ?? text });
         }}
         suggest={(q) => (ready ? suggestCountries(q, t.locale) : [])}
         onPick={(s) => {
-          setCountryText(s.value)
-          set({ country: s.code ?? s.value })
+          setCountryText(s.value);
+          set({ country: s.code ?? s.value });
         }}
       />
     </div>
-  )
+  );
 }
 
 function tidyLocation(loc: Location): Location {
-  const out: Location = {}
-  for (const k of Object.keys(loc) as (keyof Location)[]) if (loc[k]) out[k] = loc[k]
-  return out
+  const out: Location = {};
+  for (const k of Object.keys(loc) as (keyof Location)[])
+    if (loc[k]) out[k] = loc[k];
+  return out;
 }
 
 /** How long typing pauses before the search goes off, ms. */
-const SEARCH_PAUSE = 600
+const SEARCH_PAUSE = 600;
 
 /**
  * Search for a place by name or address, and "Use where I am". A pick fills
  * the boxes below; what was there is replaced (the Place name is kept when
  * the result has none).
  */
-function PlaceFinder({ onFound, onHere }: { onFound: (fill: Location) => void; onHere: (here: Location) => void }) {
-  const t = useT()
-  const id = useId()
-  const [q, setQ] = useState('')
-  const [found, setFound] = useState<FoundPlace[]>([])
-  const [state, setState] = useState<'idle' | 'busy' | 'none' | 'failed'>('idle')
-  const [here, setHere] = useState<'idle' | 'busy' | 'failed'>('idle')
-  const run = useRef<AbortController | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+function PlaceFinder({
+  onFound,
+  onHere,
+}: {
+  onFound: (fill: Location) => void;
+  onHere: (here: Location) => void;
+}) {
+  const t = useT();
+  const id = useId();
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<FoundPlace[]>([]);
+  const [state, setState] = useState<"idle" | "busy" | "none" | "failed">(
+    "idle",
+  );
+  const [here, setHere] = useState<"idle" | "busy" | "failed">("idle");
+  const run = useRef<AbortController | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const search = (text: string) => {
-    clearTimeout(timer.current)
-    run.current?.abort()
+    clearTimeout(timer.current);
+    run.current?.abort();
     if (text.trim().length < 3) {
-      setFound([])
-      setState('idle')
-      return
+      setFound([]);
+      setState("idle");
+      return;
     }
-    const ctl = new AbortController()
-    run.current = ctl
-    setState('busy')
+    const ctl = new AbortController();
+    run.current = ctl;
+    setState("busy");
     void (async () => {
       try {
-        await loadGeo().catch(() => undefined)
-        const list = await searchPlaces(text, t.locale, ctl.signal)
-        if (ctl.signal.aborted) return
-        setFound(list)
-        setState(list.length ? 'idle' : 'none')
+        await loadGeo().catch(() => undefined);
+        const list = await searchPlaces(text, t.locale, ctl.signal);
+        if (ctl.signal.aborted) return;
+        setFound(list);
+        setState(list.length ? "idle" : "none");
       } catch {
-        if (!ctl.signal.aborted) setState('failed')
+        if (!ctl.signal.aborted) setState("failed");
       }
-    })()
-  }
+    })();
+  };
   useEffect(
     () => () => {
-      clearTimeout(timer.current)
-      run.current?.abort()
+      clearTimeout(timer.current);
+      run.current?.abort();
     },
     [],
-  )
+  );
 
   const pick = (f: FoundPlace) => {
-    onFound(f.fill)
-    run.current?.abort()
-    setQ('')
-    setFound([])
-    setState('idle')
-  }
+    onFound(f.fill);
+    run.current?.abort();
+    setQ("");
+    setFound([]);
+    setState("idle");
+  };
 
   const findHere = async () => {
-    setHere('busy')
-    const pos = await preciseHere()
+    setHere("busy");
+    const pos = await preciseHere();
     if (!pos) {
-      setHere('failed')
-      return
+      setHere("failed");
+      return;
     }
-    await loadGeo().catch(() => undefined)
-    const loc = await streetAt(pos.lat, pos.lng)
+    await loadGeo().catch(() => undefined);
+    const loc = await streetAt(pos.lat, pos.lng);
     if (!loc.street && !loc.city) {
-      setHere('failed')
-      return
+      setHere("failed");
+      return;
     }
-    onHere(loc)
-    setHere('idle')
-  }
+    onHere(loc);
+    setHere("idle");
+  };
 
   const message =
-    state === 'busy' ? t('loc.searching') : state === 'none' ? t('loc.search_none') : state === 'failed' ? t('loc.search_failed') : null
+    state === "busy"
+      ? t("loc.searching")
+      : state === "none"
+        ? t("loc.search_none")
+        : state === "failed"
+          ? t("loc.search_failed")
+          : null;
 
   return (
     <div className="space-y-2">
       <label htmlFor={`${id}-q`} className={label}>
-        {t('loc.search')}
+        {t("loc.search")}
       </label>
-      <input
-        id={`${id}-q`}
-        type="search"
-        enterKeyHint="search"
-        autoComplete="off"
-        className={inputCls}
-        value={q}
-        placeholder={t('loc.search_placeholder')}
-        aria-controls={`${id}-found`}
-        onChange={(e) => {
-          const text = e.target.value
-          setQ(text)
-          clearTimeout(timer.current)
-          timer.current = setTimeout(() => search(text), SEARCH_PAUSE)
-        }}
-        onKeyDown={(e) => {
-          // Inside a form: Return searches, it does not save.
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            search(q)
-          }
-        }}
-      />
+      <div className="relative">
+        {/* A magnifying glass, so the box reads as a search at a glance (James, 2026-12-10). */}
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <input
+          id={`${id}-q`}
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          className={`${inputCls} pl-9`}
+          value={q}
+          placeholder={t("loc.search_placeholder")}
+          aria-controls={`${id}-found`}
+          onChange={(e) => {
+            const text = e.target.value;
+            setQ(text);
+            clearTimeout(timer.current);
+            timer.current = setTimeout(() => search(text), SEARCH_PAUSE);
+          }}
+          onKeyDown={(e) => {
+            // Inside a form: Return searches, it does not save.
+            if (e.key === "Enter") {
+              e.preventDefault();
+              search(q);
+            }
+          }}
+        />
+      </div>
       {found.length > 0 && (
-        <ul id={`${id}-found`} className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+        <ul
+          id={`${id}-found`}
+          className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900"
+        >
           {found.map((f, i) => (
             <li key={`${f.title}-${f.detail}-${i}`}>
-              <button type="button" onClick={() => pick(f)} className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => pick(f)}
+                className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-slate-800"
+              >
                 <span className="text-sm text-slate-100">{f.title}</span>
-                {f.detail && <span className="text-xs text-slate-500">{f.detail}</span>}
+                {f.detail && (
+                  <span className="text-xs text-slate-500">{f.detail}</span>
+                )}
               </button>
             </li>
           ))}
         </ul>
       )}
       {message && (
-        <p className={`text-xs ${state === 'failed' ? 'text-red-400' : 'text-slate-400'}`} role="status">
+        <p
+          className={`text-xs ${state === "failed" ? "text-red-400" : "text-slate-400"}`}
+          role="status"
+        >
           {message}
         </p>
       )}
-      {(found.length > 0 || state === 'none') && <p className="text-[11px] text-slate-500">{t('loc.search_credit')}</p>}
+      {(found.length > 0 || state === "none") && (
+        <p className="text-[11px] text-slate-500">{t("loc.search_credit")}</p>
+      )}
       <div className="flex flex-wrap items-center gap-2 pt-1">
-        <ActionChip icon="📍" onClick={() => void findHere()} disabled={here === 'busy'}>
-          {here === 'busy' ? t('loc.here_busy') : t('loc.here')}
+        <ActionChip
+          icon="📍"
+          onClick={() => void findHere()}
+          disabled={here === "busy"}
+        >
+          {here === "busy" ? t("loc.here_busy") : t("loc.here")}
         </ActionChip>
-        {here === 'failed' && (
+        {here === "failed" && (
           <span className="text-xs text-red-400" role="status">
-            {t('loc.here_failed')}
+            {t("loc.here_failed")}
           </span>
         )}
       </div>
     </div>
-  )
+  );
 }
 
 /**
@@ -295,22 +383,22 @@ function SuggestInput({
   suggest,
   onPick,
 }: {
-  id: string
-  label: string
-  value: string
-  onChange: (v: string) => void
-  suggest: (q: string) => Suggestion[]
-  onPick: (s: Suggestion) => void
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  suggest: (q: string) => Suggestion[];
+  onPick: (s: Suggestion) => void;
 }) {
-  const [open, setOpen] = useState(false)
-  const [active, setActive] = useState(-1)
-  const list = open && value.trim() ? suggest(value) : []
-  const shown = list.length === 1 && list[0].value === value ? [] : list
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const list = open && value.trim() ? suggest(value) : [];
+  const shown = list.length === 1 && list[0].value === value ? [] : list;
   const pick = (s: Suggestion) => {
-    onPick(s)
-    setOpen(false)
-    setActive(-1)
-  }
+    onPick(s);
+    setOpen(false);
+    setActive(-1);
+  };
   return (
     <div>
       <label htmlFor={id} className={label}>
@@ -327,44 +415,55 @@ function SuggestInput({
         aria-activedescendant={active >= 0 ? `${id}-o${active}` : undefined}
         autoComplete="off"
         onChange={(e) => {
-          onChange(e.target.value)
-          setOpen(true)
-          setActive(-1)
+          onChange(e.target.value);
+          setOpen(true);
+          setActive(-1);
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {
-          if (!shown.length) return
-          if (e.key === 'ArrowDown') {
-            e.preventDefault()
-            setActive((a) => Math.min(shown.length - 1, a + 1))
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault()
-            setActive((a) => Math.max(0, a - 1))
-          } else if (e.key === 'Enter' && active >= 0) {
-            e.preventDefault()
-            pick(shown[active])
-          } else if (e.key === 'Escape') setOpen(false)
+          if (!shown.length) return;
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActive((a) => Math.min(shown.length - 1, a + 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((a) => Math.max(0, a - 1));
+          } else if (e.key === "Enter" && active >= 0) {
+            e.preventDefault();
+            pick(shown[active]);
+          } else if (e.key === "Escape") setOpen(false);
         }}
       />
       {shown.length > 0 && (
-        <ul id={`${id}-list`} role="listbox" className="mt-1 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+        <ul
+          id={`${id}-list`}
+          role="listbox"
+          className="mt-1 overflow-hidden rounded-xl border border-slate-800 bg-slate-900"
+        >
           {shown.map((s, i) => (
-            <li key={`${s.value}-${s.detail ?? ''}-${i}`} id={`${id}-o${i}`} role="option" aria-selected={i === active}>
+            <li
+              key={`${s.value}-${s.detail ?? ""}-${i}`}
+              id={`${id}-o${i}`}
+              role="option"
+              aria-selected={i === active}
+            >
               <button
                 type="button"
                 tabIndex={-1}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(s)}
-                className={`flex w-full flex-col items-start px-3 py-2 text-left ${i === active ? 'bg-slate-800' : 'hover:bg-slate-800'}`}
+                className={`flex w-full flex-col items-start px-3 py-2 text-left ${i === active ? "bg-slate-800" : "hover:bg-slate-800"}`}
               >
                 <span className="text-sm text-slate-100">{s.value}</span>
-                {s.detail && <span className="text-xs text-slate-500">{s.detail}</span>}
+                {s.detail && (
+                  <span className="text-xs text-slate-500">{s.detail}</span>
+                )}
               </button>
             </li>
           ))}
         </ul>
       )}
     </div>
-  )
+  );
 }

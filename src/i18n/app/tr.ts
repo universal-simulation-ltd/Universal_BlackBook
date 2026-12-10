@@ -873,7 +873,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'loc.region': "Bölge",
   'loc.country': "Ülke",
   'loc.search': "Yer ara",
-  'loc.search_placeholder': "Bir ad ya da adres",
+  'loc.search_placeholder': "Aramak için bir ad ya da adres yazın",
   'loc.searching': "Aranıyor…",
   'loc.search_none': "Bir şey bulunamadı. Daha az sözcük deneyin ya da şehri ekleyin.",
   'loc.search_failed': "Arama yapılamadı. İnternete bağlı mısınız?",

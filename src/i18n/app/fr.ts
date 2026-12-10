@@ -872,7 +872,7 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'loc.region': "Région",
   'loc.country': "Pays",
   'loc.search': "Rechercher un lieu",
-  'loc.search_placeholder': "Un nom ou une adresse",
+  'loc.search_placeholder': "Tapez un nom ou une adresse pour chercher",
   'loc.searching': "Recherche…",
   'loc.search_none': "Aucun résultat. Essayez avec moins de mots, ou ajoutez la ville.",
   'loc.search_failed': "Recherche impossible. Êtes-vous en ligne ?",

@@ -936,7 +936,7 @@ export const appEn = {
   'loc.region': "Region",
   'loc.country': "Country",
   'loc.search': "Search for a place",
-  'loc.search_placeholder': "A name or an address",
+  'loc.search_placeholder': "Type to search by name or address",
   'loc.searching': "Searching…",
   'loc.search_none': "Nothing found. Try fewer words, or add the town.",
   'loc.search_failed': "Couldn't search. Are you online?",
