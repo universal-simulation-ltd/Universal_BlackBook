@@ -242,9 +242,10 @@ html.bb-phone body {
    (QuickActions), so the bar is --bb-tabs-h tall either way. */
 .bb-page .unisim-phone-foot {
   padding: 6px max(8px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 4px) max(8px, env(safe-area-inset-left));
+  /* The tab bar's ground, without its blur: nothing scrolls under this bar,
+     and a backdrop-filter makes it the box every position:fixed inside it is
+     placed in, which put the bin a held button drops on off the screen. */
   background: color-mix(in srgb, var(--color-slate-900) 94%, transparent);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  backdrop-filter: saturate(1.4) blur(14px);
   border-top: 1px solid var(--color-slate-800);
 }
 /* Each quick action in that bar is a tab (QuickActions ▸ footer): .bb-tab's

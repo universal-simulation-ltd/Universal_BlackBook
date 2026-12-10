@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { hiddenActions, moveSlot, type Slots } from '../lib/quickActions'
 import { useT } from '../i18n'
 import { usePhoneKit } from '../native/kit'
@@ -312,12 +313,18 @@ export function QuickActions<K extends string>({
           {status ?? ''}
         </span>
       </div>
-      {heldIsButton && kit && (
-        <div ref={binRef} className={`bb-tabbin${drag.bin ? ' hot' : ''}`} aria-hidden>
-          <IconBin />
-          <span>{kit.t(drag.bin ? 'tab_bin_drop' : 'tab_bin_hint')}</span>
-        </div>
-      )}
+      {/* On the page itself, not in the row: a footer with a filter or a
+          transform would otherwise place this fixed bin inside itself. */}
+      {heldIsButton &&
+        kit &&
+        createPortal(
+          // Over every phone layer (pages stack from z-index 60, layers.tsx).
+          <div ref={binRef} className={`bb-tabbin${drag.bin ? ' hot' : ''}`} style={{ zIndex: 5000 }} aria-hidden>
+            <IconBin />
+            <span>{kit.t(drag.bin ? 'tab_bin_drop' : 'tab_bin_hint')}</span>
+          </div>,
+          document.body,
+        )}
     </>
   )
 }
