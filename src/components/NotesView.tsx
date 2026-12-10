@@ -204,6 +204,27 @@ export function NotesView() {
     },
   )
 
+  const orderPicker = notes.length > 1 && (
+    <OrderPicker
+      label={t('todo.order_by')}
+      state={orderState}
+      options={[
+        { id: 'yours', label: t('todo.order_yours') },
+        { id: 'date', label: t('notes.order_date') },
+      ]}
+      after={(o) =>
+        o === 'date' && (
+          <DirectionSwitch
+            top={oldestFirst ? t('notes.old_short') : t('notes.new_short')}
+            bottom={oldestFirst ? t('notes.new_short') : t('notes.old_short')}
+            label={`${oldestFirst ? t('notes.oldest_first') : t('notes.newest_first')}. ${oldestFirst ? t('notes.to_newest') : t('notes.to_oldest')}`}
+            onFlip={flipDate}
+          />
+        )
+      }
+    />
+  )
+
   return (
     <div className={`space-y-4 ${web && wsel.count > 0 ? 'bb-selecting' : ''}`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -231,26 +252,7 @@ export function NotesView() {
         filtering={active !== null || activeTags.length > 0}
         onEnter={() => addTyped(query)}
       >
-        {notes.length > 1 && (
-          <OrderPicker
-            label={t('todo.order_by')}
-            state={orderState}
-            options={[
-              { id: 'yours', label: t('todo.order_yours') },
-              { id: 'date', label: t('notes.order_date') },
-            ]}
-            after={(o) =>
-              o === 'date' && (
-                <DirectionSwitch
-                  top={oldestFirst ? t('notes.old_short') : t('notes.new_short')}
-                  bottom={oldestFirst ? t('notes.new_short') : t('notes.old_short')}
-                  label={`${oldestFirst ? t('notes.oldest_first') : t('notes.newest_first')}. ${oldestFirst ? t('notes.to_newest') : t('notes.to_oldest')}`}
-                  onFlip={flipDate}
-                />
-              )
-            }
-          />
-        )}
+        {!kit && orderPicker}
         {/* Always: the map is the row's last chip (MapChip). */}
         {(
           <TemplateFilter
@@ -287,6 +289,8 @@ export function NotesView() {
           </div>
         )}
       </ListSearch>
+      {/* On the phone, Order by floats above the tab bar, not in the pull-down. */}
+      {kit && orderPicker}
       {/* What was typed, as a new note's title (James, 2026-10-23). */}
       <AddTyped text={query} onAdd={addTyped} />
 

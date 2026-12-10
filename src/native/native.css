@@ -110,7 +110,35 @@ html.bb-phone body {
 .bb-page:has(.unisim-phone-foot) .bb-selectbar {
   bottom: calc(env(safe-area-inset-bottom) + var(--bb-tabs-h) + 8px);
 }
-.bb-main:has(.bb-selectbar) {
+/* Order by (OrderPicker) floats in the same place while the list is at its
+   top, and slides down behind the tab bar once it is scrolled (`.gone`). It
+   gives way to the select bar while selecting. The list's foot gets room for
+   it so a short list's last row is not under it. */
+.bb-main .bb-orderbar {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + var(--bb-tabs-h) + 8px);
+  z-index: 39;
+  padding: 8px 10px;
+  border: 1px solid var(--color-slate-800);
+  border-radius: 14px;
+  background: var(--color-slate-900);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+  transition: transform 200ms ease, opacity 160ms ease;
+}
+.bb-main .bb-orderbar.gone {
+  transform: translateY(calc(100% + var(--bb-tabs-h)));
+  opacity: 0;
+  pointer-events: none;
+}
+.bb-main:has(> :not(.hidden) .bb-selectbar) .bb-orderbar {
+  display: none;
+}
+.bb-main:has(> :not(.hidden) .bb-orderbar) {
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--bb-tabs-h) + 84px);
+}
+.bb-main:has(> :not(.hidden) .bb-selectbar) {
   padding-bottom: calc(env(safe-area-inset-bottom) + var(--bb-tabs-h) + 140px);
 }
 .bb-page .unisim-phone-body:has(.bb-selectbar)::after {

@@ -1,10 +1,19 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { usePhoneKit } from '../native/kit'
 import type { useOrder } from './useOrder'
 import { PickChip } from './SuiteChips'
 
 /**
  * The "Order by" row (see useOrder): a tap orders the list, a double tap
  * makes that order the default, which carries a dot.
+ *
+ * On the phone it floats at the foot of the screen above the tab bar, in
+ * thumb reach, while the list is at its top; it slides away as soon as the
+ * list is scrolled down and comes back once it is scrolled all the way up
+ * (James, 2026-12-10: "should the order by be at the bottom too and when
+ * start to scroll down it disappears until you scroll all the way up again?
+ * Easier to reach with hand"). native.css ▸ `.bb-orderbar`. The tabs give it
+ * outside the pull-down search drawer there, so nothing traps the fixed bar.
  */
 export function OrderPicker<T extends string>({
   label,
@@ -18,8 +27,10 @@ export function OrderPicker<T extends string>({
   after?: (id: T) => ReactNode
 }) {
   const { order, pick, dv } = state
-  return (
-    <div role="group" aria-label={label} className="mb-3 flex flex-wrap items-center gap-1.5">
+  const kit = usePhoneKit()
+  const atTop = useAtTop(Boolean(kit))
+  const row = (
+    <div role="group" aria-label={label} className={kit ? 'flex flex-wrap items-center gap-1.5' : 'mb-3 flex flex-wrap items-center gap-1.5'}>
       <span className="text-xs text-slate-500">{label}</span>
       {options.map((o) => (
         <Fragment key={o.id}>
@@ -32,6 +43,25 @@ export function OrderPicker<T extends string>({
       ))}
     </div>
   )
+  if (!kit) return row
+  return (
+    <div className={`bb-orderbar${atTop ? '' : ' gone'}`} aria-hidden={!atTop || undefined}>
+      {row}
+    </div>
+  )
+}
+
+/** The page is scrolled to its very top (or pulled past it). The phone's tabs scroll the window. */
+function useAtTop(on: boolean) {
+  const [atTop, setAtTop] = useState(true)
+  useEffect(() => {
+    if (!on) return
+    const check = () => setAtTop(window.scrollY <= 4)
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    return () => window.removeEventListener('scroll', check)
+  }, [on])
+  return atTop
 }
 
 /**

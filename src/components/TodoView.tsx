@@ -578,7 +578,7 @@ export function TodoView() {
         filtering={activeFilter.length > 0}
         onEnter={() => (query.trim().startsWith('#') && tagHits.length ? filterByHit(tagHits[0].id) : addTyped(query))}
       >
-        {orderPicker}
+        {!kit && orderPicker}
         {/* Only with Order by ▸ Tag (James, 2026-12-10), or while a filter is
             on (picked from the search, say), so it can always be seen and
             cleared. */}
@@ -612,6 +612,8 @@ export function TodoView() {
           </div>
         )}
       </ListSearch>
+      {/* On the phone, Order by floats above the tab bar, not in the pull-down. */}
+      {kit && orderPicker}
       {/* A tag named by what is typed: one tap filters by it (James,
           2026-12-10: "let people use a tag in the search box to quickly
           filter"). "#work" and Return does the same. */}
