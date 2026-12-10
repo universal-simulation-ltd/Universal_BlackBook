@@ -248,6 +248,34 @@ html.bb-phone body {
   background: color-mix(in srgb, var(--color-slate-900) 94%, transparent);
   border-top: 1px solid var(--color-slate-800);
 }
+/* Lifted on top of the keyboard (SDK footerOverKeyboard) the bar is solid,
+   and its ground carries on down behind the keyboard and fades in above it
+   (James, 2026-12-10: "it needs a colour / fade below so the entry text isn't
+   clearly visible in the gaps"). iOS 26's keyboard bar (the ^ v ✓ pill)
+   floats with clear room round it, and the note's text showed through that
+   room and through the 94% ground. */
+.bb-page .unisim-phone-foot[data-over-keyboard] {
+  background: var(--color-slate-900);
+}
+.bb-page .unisim-phone-foot[data-over-keyboard]::before,
+.bb-page .unisim-phone-foot[data-over-keyboard]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.bb-page .unisim-phone-foot[data-over-keyboard]::before {
+  bottom: 100%;
+  height: 20px;
+  margin-bottom: 1px;
+  background: linear-gradient(to bottom, transparent, var(--color-slate-900));
+}
+.bb-page .unisim-phone-foot[data-over-keyboard]::after {
+  top: 100%;
+  height: 240px;
+  background: var(--color-slate-900);
+}
 /* Each quick action in that bar is a tab (QuickActions ▸ footer): .bb-tab's
    icon over a name, the emoji standing in for the icon at its 24px. */
 .bb-qa {

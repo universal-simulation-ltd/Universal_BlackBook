@@ -294,6 +294,12 @@ export function QuickActions<K extends string>({
               onChange={(e) => {
                 const pick = e.target.value as K
                 e.target.value = ''
+                // Shut the phone's own list before what was picked opens, so a
+                // drawer (Tags) rises alone and closing it leaves nothing
+                // behind (James, 2026-12-10: "the menu for more actions should
+                // already be closed"). Run straight away, not after a tick: a
+                // photo picker needs the tap that chose it.
+                e.target.blur()
                 if (pick) buttons[pick].onClick()
               }}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
