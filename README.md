@@ -201,6 +201,18 @@ Every gesture has a button too, for VoiceOver, TalkBack and the keyboard: Move
 up, Move down, Pin and Delete on each row (shown when focused), and Alt+↑ /
 Alt+↓ on the website.
 
+**Order by** (2026-12-10), on To-do and Notes: a tap orders the list, a
+**double tap makes that order the default** the tab opens on (a dot marks it;
+the SDK's `useDefaultView`, so it syncs with Tune and Reset to defaults forgets
+it). To-do: Your order, Tag, Name (with an A↓Z / Z↓A switch beside it) and
+Matrix; **Filter by tag** shows only with Tag, or while a filter is on. Typing
+in the search offers matching tags as chips: one tap filters by that tag (or
+type `#work` and Return). Notes: **Your order** (hold and drag, the mouse's
+grip on a hovered card, or Move up / down; saved on each note as `rank`, in
+sync and the backup file) and **Date** (last edited, with a New/Old switch).
+A drag nudges each renumbered note's `updatedAt` by 1 ms, so the newer copy
+wins a merge without the drag reshuffling Date order.
+
 **Urgent / important matrix** (James, 2026-12-09). Every to-do can be marked
 **urgent**, **important**, both or neither, and **Order by ▸ Matrix** lays the
 open ones out in the four boxes those make: 🔥 **Do first** (urgent and

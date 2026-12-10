@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { newId } from '../lib/id'
-import { blankNote, type Note } from '../lib/notes'
+import { blankNote, moveNote, type Note } from '../lib/notes'
 import { loadPages, loadTemplates, loadTemplatesSeeded, markTemplatesSeeded, savePages, saveTemplates } from '../lib/store'
 import { bookTemplate, convertNote, retireFields, type NoteTemplate } from '../lib/templates'
 import { currentT } from '../i18n'
@@ -58,6 +58,8 @@ interface NoteState {
   remove: (id: string) => Promise<void>
   /** Pin these notes to the top of the list, or unpin them. */
   setPinned: (ids: string[], pinned: boolean) => Promise<void>
+  /** Order by ▸ Your order: put it just before or after another (drag, Move up / down). */
+  move: (id: string, targetId: string, after: boolean) => Promise<void>
   /** Delete several at once (selection, swipe). */
   removeMany: (ids: string[]) => Promise<void>
   /** Undo a delete: the notes as they were. */
@@ -251,6 +253,11 @@ export const useNoteStore = create<NoteState>((set, get) => {
           return { ...rest, ...(pinned ? { pinnedAt: now } : {}), updatedAt: now }
         }),
       )
+    },
+
+    move: async (id, targetId, after) => {
+      const changed = new Map(moveNote(get().notes, id, targetId, after).map((n) => [n.id, n]))
+      if (changed.size) await commit(get().notes.map((n) => changed.get(n.id) ?? n))
     },
 
     removeMany: async (ids) => {

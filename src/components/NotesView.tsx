@@ -10,7 +10,7 @@ import { useNativeNav } from '../native/nav'
 import { Button, SelectCheckbox, SelectionBar, useScrollHint, useSelection } from '@unisim/sdk'
 import { showValue, type NoteTemplate } from '../lib/templates'
 import { AddTyped, ListSearch } from './ListSearch'
-import { compareNotes, matchesNote, matchesNoteTags, noteText, preview, type Note } from '../lib/notes'
+import { compareNotesByDate, compareNotesYours, matchesNote, matchesNoteTags, noteText, preview, type Note } from '../lib/notes'
 import { isList } from '../lib/lists'
 import type { Tag } from '../lib/types'
 import { useNoteStore } from '../stores/noteStore'
@@ -29,6 +29,9 @@ import { DetailMarks } from './DetailMarks'
 import { tintProps } from './Tint'
 import { MapChip } from './MapChip'
 import { LabelChip, PickChip } from './SuiteChips'
+import { DirectionSwitch, OrderPicker } from './OrderPicker'
+import { useOrder, useStoredFlag } from './useOrder'
+import { dropClass, useListDrag } from './useListDrag'
 
 /**
  * The Notes tab (James, 2026-10-23), there only with Tune this app ▸ Notes
@@ -40,6 +43,10 @@ import { LabelChip, PickChip } from './SuiteChips'
  * the contact list's (SearchDrawer); a tap on the Notes tab while on it opens
  * it too. Everywhere else the box is on show.
  */
+const NOTE_ORDERS = ['yours', 'date'] as const
+type NoteOrder = (typeof NOTE_ORDERS)[number]
+const NOTE_OLDEST_KEY = 'blackbook:note-oldest-first'
+
 export function NotesView() {
   const t = useT()
   const notes = useNoteStore((s) => s.notes)
@@ -62,7 +69,13 @@ export function NotesView() {
     setQuery('')
   }
 
-  const sorted = useMemo(() => [...notes].sort(compareNotes), [notes])
+  // Order by (James, 2026-12-10: "Notes should also have a 'your order'", and
+  // a switch on Date for newest or oldest first). Date, last edited, is how
+  // the list always ran, so it stays the default; a double tap changes that.
+  const orderState = useOrder<NoteOrder>('note-order', 'date', NOTE_ORDERS)
+  const yours = orderState.order === 'yours'
+  const [oldestFirst, flipDate] = useStoredFlag(NOTE_OLDEST_KEY)
+  const sorted = useMemo(() => [...notes].sort(yours ? compareNotesYours : compareNotesByDate(oldestFirst)), [notes, yours, oldestFirst])
   // A filter for a template since deleted shows everything.
   const active = templates.some((x) => x.id === filter) ? filter : null
   // Tags, as on To-do (2026-11-03): the book's, and only those some note
@@ -178,6 +191,18 @@ export function NotesView() {
     else setSelected((s) => new Set([...(s ?? []), id]))
   })
   useLeaveSelection(selecting, () => setSelected(null), { enabled: Boolean(kit) })
+  // Your order: hold and drag (or the grip with a mouse), as on To-do; held
+  // and let go without moving still selects.
+  const moveNote = useNoteStore((s) => s.move)
+  const { drag, dragStart, gripDown } = useListDrag(
+    'note',
+    (id, target, after) => void moveNote(id, target, after),
+    (id) => {
+      setOpenRow(null)
+      if (web) wsel.setMany([id], true)
+      else setSelected((s) => new Set([...(s ?? []), id]))
+    },
+  )
 
   return (
     <div className={`space-y-4 ${web && wsel.count > 0 ? 'bb-selecting' : ''}`}>
@@ -206,6 +231,26 @@ export function NotesView() {
         filtering={active !== null || activeTags.length > 0}
         onEnter={() => addTyped(query)}
       >
+        {notes.length > 1 && (
+          <OrderPicker
+            label={t('todo.order_by')}
+            state={orderState}
+            options={[
+              { id: 'yours', label: t('todo.order_yours') },
+              { id: 'date', label: t('notes.order_date') },
+            ]}
+            after={(o) =>
+              o === 'date' && (
+                <DirectionSwitch
+                  top={oldestFirst ? t('notes.old_short') : t('notes.new_short')}
+                  bottom={oldestFirst ? t('notes.new_short') : t('notes.old_short')}
+                  label={`${oldestFirst ? t('notes.oldest_first') : t('notes.newest_first')}. ${oldestFirst ? t('notes.to_newest') : t('notes.to_oldest')}`}
+                  onFlip={flipDate}
+                />
+              )
+            }
+          />
+        )}
         {/* Always: the map is the row's last chip (MapChip). */}
         {(
           <TemplateFilter
@@ -325,11 +370,17 @@ export function NotesView() {
               copied={copied}
             />
           )}
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-describedby={hintId}>
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-describedby={hintId} data-across="">
             {shown.map((n, i) => {
               const tpl = n.templateId ? byTemplate.get(n.templateId) : undefined
               return (
-                <li key={n.id} className="bb-todo relative" onTouchStart={holdStart(n.id)}>
+                <li
+                  key={n.id}
+                  data-note={n.id}
+                  className={`bb-todo relative ${yours ? dropClass(drag, n.id) : ''}`}
+                  style={drag?.id === n.id ? { transform: `translate(${drag.dx}px, ${drag.dy}px)`, zIndex: 40 } : undefined}
+                  onTouchStart={yours && !selecting ? dragStart(n.id) : holdStart(n.id)}
+                >
                   {selecting ? (
                     <NoteRow
                       note={n}
@@ -365,10 +416,24 @@ export function NotesView() {
                               : undefined
                           }
                         />
+                        {/* Your order with a mouse: the grip in the corner. */}
+                        {yours && web && (
+                          <span
+                            aria-hidden
+                            onPointerDown={gripDown(n.id)}
+                            className="bb-ngrip absolute right-1.5 top-1.5 flex h-6 w-5 cursor-grab items-center justify-center rounded text-slate-500 hover:bg-slate-800 hover:text-slate-300"
+                          >
+                            <svg viewBox="0 0 10 16" className="h-3.5 w-2.5" fill="currentColor">
+                              <circle cx="3" cy="3" r="1.3" /><circle cx="7" cy="3" r="1.3" /><circle cx="3" cy="8" r="1.3" /><circle cx="7" cy="8" r="1.3" /><circle cx="3" cy="13" r="1.3" /><circle cx="7" cy="13" r="1.3" />
+                            </svg>
+                          </span>
+                        )}
                         <FocusActions
                           actions={[
                             // The website's tick box is reachable by itself.
                             ...(web ? [] : [{ label: t('nsel.select_label', { title: n.title || t('c.untitled') }), onClick: () => setSelected(new Set([n.id])) }]),
+                            ...(yours && i > 0 ? [{ label: t('todo.move_up', { title: n.title || t('c.untitled') }), onClick: () => void moveNote(n.id, shown[i - 1].id, false) }] : []),
+                            ...(yours && i < shown.length - 1 ? [{ label: t('todo.move_down', { title: n.title || t('c.untitled') }), onClick: () => void moveNote(n.id, shown[i + 1].id, true) }] : []),
                             {
                               label: n.pinnedAt ? t('todo.unpin_label', { title: n.title }) : t('todo.pin_label', { title: n.title }),
                               onClick: () => void setPinned([n.id], !n.pinnedAt),

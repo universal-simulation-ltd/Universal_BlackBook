@@ -39,3 +39,42 @@ describe('note links and places (2026-10-25)', () => {
     expect(data.pages[1]).not.toHaveProperty('pinnedAt')
   })
 })
+
+describe('Order by (2026-12-10)', () => {
+  const n = (id: string, at: number, extra: Partial<Note> = {}): Note => ({ id, title: id, details: '', createdAt: at, updatedAt: at, ...extra })
+  const ids = (list: Note[]) => list.map((x) => x.id)
+
+  it('Date: pinned first, then newest edited first, or oldest first', async () => {
+    const { compareNotesByDate } = await import('./notes')
+    const list = [n('a', 1), n('b', 3), n('c', 2), n('p', 0, { pinnedAt: 5 })]
+    expect(ids([...list].sort(compareNotesByDate()))).toEqual(['p', 'b', 'c', 'a'])
+    expect(ids([...list].sort(compareNotesByDate(true)))).toEqual(['p', 'a', 'c', 'b'])
+  })
+
+  it('Your order: a drag puts it there, and the order holds', async () => {
+    const { compareNotesYours, moveNote } = await import('./notes')
+    let list = [n('a', 1), n('b', 2), n('c', 3)]
+    expect(ids([...list].sort(compareNotesYours))).toEqual(['c', 'b', 'a']) // never moved: newest made first
+    const changed = new Map(moveNote(list, 'a', 'c', false).map((x) => [x.id, x]))
+    list = list.map((x) => changed.get(x.id) ?? x)
+    expect(ids([...list].sort(compareNotesYours))).toEqual(['a', 'c', 'b'])
+    // A note made since sits above the hand-made order.
+    expect(ids([...list, n('d', 9)].sort(compareNotesYours))).toEqual(['d', 'a', 'c', 'b'])
+  })
+
+  it('a drag nudges updatedAt by 1 ms: wins a merge, leaves Date order alone', async () => {
+    const { moveNote } = await import('./notes')
+    const changed = moveNote([n('a', 100), n('b', 200)], 'a', 'b', false)
+    expect(changed.find((x) => x.id === 'a')?.updatedAt).toBe(101)
+    expect(changed.every((x) => typeof x.rank === 'number')).toBe(true)
+  })
+
+  it('rank survives a reload (toNote)', () => {
+    expect(toNote({ id: 'a', title: 'A', details: '', createdAt: 1, updatedAt: 1, rank: 2 })?.rank).toBe(2)
+  })
+  it('rank survives a backup file', () => {
+    const data = parseBackup({ contacts: [], pages: [{ id: 'n1', title: 'T', rank: 3 }, { id: 'n2', title: 'U', rank: 'x' }] })!
+    expect(data.pages?.find((p) => p.id === 'n1')?.rank).toBe(3)
+    expect(data.pages?.find((p) => p.id === 'n2')?.rank).toBeUndefined()
+  })
+})

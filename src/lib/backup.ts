@@ -352,6 +352,7 @@ function parseNote(raw: unknown, known: Set<string>): Note | null {
     ...(fields ? { fields } : {}),
     ...(tagIds.length ? { tagIds } : {}),
     ...(optTime(raw.pinnedAt) ? { pinnedAt: optTime(raw.pinnedAt) } : {}),
+    ...(typeof raw.rank === 'number' && Number.isFinite(raw.rank) && Math.abs(raw.rank) <= 1e6 ? { rank: Math.round(raw.rank) } : {}),
     ...(toTint(raw.tint) ? { tint: toTint(raw.tint) } : {}),
     createdAt,
     updatedAt: time(raw.updatedAt, createdAt),

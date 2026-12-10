@@ -66,6 +66,11 @@ export interface Note {
   /** Pinned to the top of the Notes list (swipe right, 2026-10-25): when. Absent = not pinned. */
   pinnedAt?: number
   /**
+   * Its place in Order by ▸ Your order (James, 2026-12-10), set by a drag;
+   * absent until it has been moved (moveNote).
+   */
+  rank?: number
+  /**
    * The card's pastel (lib/tint.ts, 2026-11-30): absent follows its tags,
    * 'none' is plain, else a swatch key or `#rrggbb` of its own.
    */
@@ -102,6 +107,7 @@ export function toNote(raw: unknown): Note | null {
     ...(toLocation(r.location ?? r.place) ? { location: toLocation(r.location ?? r.place) } : {}),
     ...(typeof r.templateId === 'string' && LINK_ID.test(r.templateId) ? { templateId: r.templateId } : {}),
     ...(typeof r.pinnedAt === 'number' && Number.isFinite(r.pinnedAt) ? { pinnedAt: r.pinnedAt } : {}),
+    ...(typeof r.rank === 'number' && Number.isFinite(r.rank) ? { rank: r.rank } : {}),
     ...(toFieldValues(r.fields) ? { fields: toFieldValues(r.fields) } : {}),
     ...(toNoteTagIds(r.tagIds) ? { tagIds: toNoteTagIds(r.tagIds) } : {}),
     ...(toTint(r.tint) ? { tint: toTint(r.tint) } : {}),
@@ -131,6 +137,61 @@ export function compareNotes(a: Note, b: Note): number {
   if (Boolean(a.pinnedAt) !== Boolean(b.pinnedAt)) return a.pinnedAt ? -1 : 1
   if (a.pinnedAt && b.pinnedAt && a.pinnedAt !== b.pinnedAt) return b.pinnedAt - a.pinnedAt
   return b.updatedAt - a.updatedAt || b.createdAt - a.createdAt
+}
+
+function pinnedFirst(a: Note, b: Note): number {
+  if (Boolean(a.pinnedAt) !== Boolean(b.pinnedAt)) return a.pinnedAt ? -1 : 1
+  if (a.pinnedAt && b.pinnedAt && a.pinnedAt !== b.pinnedAt) return b.pinnedAt - a.pinnedAt
+  return 0
+}
+
+/** Order by ▸ Date: pinned first, then by last edited, newest first (or oldest first with `oldestFirst`). */
+export function compareNotesByDate(oldestFirst = false): (a: Note, b: Note) => number {
+  return (a, b) => {
+    const pin = pinnedFirst(a, b)
+    if (pin) return pin
+    const d = b.updatedAt - a.updatedAt || b.createdAt - a.createdAt
+    return oldestFirst ? -d : d
+  }
+}
+
+/**
+ * Order by ▸ Your order (2026-12-10): pinned first, then the hand-made order,
+ * with notes never moved above it, newest made first (so a new note shows at
+ * the top, the To-do tab's rule).
+ */
+export function compareNotesYours(a: Note, b: Note): number {
+  if (Boolean(a.pinnedAt) !== Boolean(b.pinnedAt)) return a.pinnedAt ? -1 : 1
+  const ra = a.rank !== undefined
+  const rb = b.rank !== undefined
+  if (ra && rb) return a.rank! - b.rank! || b.createdAt - a.createdAt
+  if (ra !== rb) return ra ? 1 : -1
+  if (a.pinnedAt && b.pinnedAt && a.pinnedAt !== b.pinnedAt) return b.pinnedAt - a.pinnedAt
+  return b.createdAt - a.createdAt
+}
+
+/**
+ * Move a note to just before (or after) another in Your order, and number its
+ * group (pinned, or not) afresh. Returns the notes whose rank changed.
+ *
+ * Their `updatedAt` goes up by one millisecond, not to now: enough for the
+ * newer copy to win when two devices merge (mergeNotes), without a drag
+ * putting the notes at the top of Order by ▸ Date, which is by last edited.
+ */
+export function moveNote(notes: Note[], id: string, targetId: string, after: boolean): Note[] {
+  const moving = notes.find((n) => n.id === id)
+  const target = notes.find((n) => n.id === targetId)
+  if (!moving || !target || id === targetId) return []
+  const pinned = Boolean(moving.pinnedAt)
+  const order = notes.filter((n) => Boolean(n.pinnedAt) === pinned && n.id !== id).sort(compareNotesYours)
+  let at = Boolean(target.pinnedAt) === pinned ? order.findIndex((n) => n.id === targetId) + (after ? 1 : 0) : pinned ? order.length : 0
+  if (at < 0) at = 0
+  order.splice(at, 0, moving)
+  const changed: Note[] = []
+  order.forEach((n, i) => {
+    if (n.rank !== i) changed.push({ ...n, rank: i, updatedAt: n.updatedAt + 1 })
+  })
+  return changed
 }
 
 /** Lower-case, accents folded: "cafe" finds "Café". */

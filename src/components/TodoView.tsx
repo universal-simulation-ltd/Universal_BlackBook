@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Button, GrowingTextarea, SelectCheckbox, SelectionBar, useDefaultView, useMediaQuery, useSelection, type UseDefaultView } from '@unisim/sdk'
 import { SwipeRow, type SwipeSide as Side } from '@unisim/sdk'
@@ -8,6 +8,10 @@ import { usePhoneKit } from '../native/kit'
 import { todayParts } from '../lib/birthday'
 import { isList } from '../lib/lists'
 import { addDays, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupByQuadrant, groupTodosByTag, quadrantMarks, quadrantOf, QUADRANTS, type Quadrant, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
+import { fold } from '../lib/filter'
+import { dropClass, useListDrag } from './useListDrag'
+import { DirectionSwitch, OrderPicker } from './OrderPicker'
+import { useOrder, useStoredFlag } from './useOrder'
 import { newId } from '../lib/id'
 import { DAILY_OPEN_KEY, foldAllAction, foldDefault, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
 import { foldAsDefault, LongPressButton } from './longPress'
@@ -149,7 +153,8 @@ export function TodoView() {
   // Select ▸ Move: to Contacts or Notes (MoveTo).
   const moveTo = useMove('todos')
 
-  const { drag, dragStart, gripDown } = useTodoDrag(
+  const { drag, dragStart, gripDown } = useListDrag(
+    'todo',
     (id, target, after) => {
       // Order by ▸ Matrix: let go on a box's own space and it goes in that
       // box; on a to-do in another box, in that box at that place.
@@ -163,6 +168,14 @@ export function TodoView() {
     // Held and let go without moving: that selects (James, 2026-10-25) — the
     // phone's select bar, or on a touch screen on the website the row's tick box.
     (id) => (web ? wsel.setMany([id], true) : openSel.start(id)),
+    // Order by ▸ Matrix: a box's own space (an empty box, or around its list).
+    (x, y) => {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-quadrant]')) {
+        const r = el.getBoundingClientRect()
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return { id: QUADRANT_DROP + el.dataset.quadrant, after: true }
+      }
+      return null
+    },
   )
   // Once per mount, as in ContactList: a tab left open over midnight keeps
   // yesterday's "Due today" until it is reopened.
@@ -178,6 +191,16 @@ export function TodoView() {
   // A filter tag nobody carries any more (the last one was edited off it)
   // would filter to nothing with no lit chip to explain why.
   const activeFilter = tagFilter.filter((id) => usedTags.some((t) => t.id === id))
+  // Tags whose name a word starts with what is typed (a leading # is fine).
+  const tagHits = useMemo(() => {
+    const q = fold(query.trim().replace(/^#/, ''))
+    if (!q) return []
+    return usedTags.filter((tag) => !activeFilter.includes(tag.id) && fold(tag.name).split(/\s+/).some((w) => w.startsWith(q))).slice(0, 6)
+  }, [query, usedTags, activeFilter])
+  const filterByHit = (id: string) => {
+    setTagFilter([...activeFilter, id])
+    setQuery('')
+  }
   const open = useMemo(
     () =>
       todos
@@ -191,15 +214,8 @@ export function TodoView() {
   // keep their own drawers and orders. "Yours" is the list as it always was
   // (pinned, your dragged order, then deadlines) and the only one a drag can
   // re-order; by Tag or by Name a hold still selects.
-  const [orderBy, setOrderByState] = useState<TodoOrder>(readTodoOrder)
-  const setOrderBy = (o: TodoOrder) => {
-    setOrderByState(o)
-    try {
-      localStorage.setItem(TODO_ORDER_KEY, o)
-    } catch {
-      /* private mode: just this visit */
-    }
-  }
+  const orderState = useOrder<TodoOrder>('todo-order', 'yours', TODO_ORDERS, TODO_ORDER_KEY)
+  const orderBy = orderState.order
   const reorderable = orderBy === 'yours'
   // The matrix's boxes keep your order inside them, and a drag also moves a
   // to-do from one box to another.
@@ -210,7 +226,14 @@ export function TodoView() {
   const emptyMatrix = quads !== null && !query.trim() && activeFilter.length === 0
   // Two by two where there is the room; a phone stacks the four boxes.
   const matrixWide = useMediaQuery(phoneScreens() ? TABLET_QUERY : '(min-width: 768px)')
-  const byName = useMemo(() => (orderBy === 'name' ? [...open].sort(compareTodoName) : open), [open, orderBy])
+  // Order by ▸ Name, A to Z or Z to A (James, 2026-12-10: "show a small icon
+  // to switch between A-Z and Z-A"); kept on this device.
+  const [nameDesc, flipName] = useStoredFlag(TODO_NAME_DESC_KEY)
+  const byName = useMemo(() => {
+    if (orderBy !== 'name') return open
+    const sorted = [...open].sort(compareTodoName)
+    return nameDesc ? sorted.reverse() : sorted
+  }, [open, orderBy, nameDesc])
   // By Tag: a fold per tag in the book's own tag order, a to-do under each of
   // its tags, then the untagged ones. Folded groups are kept on this device.
   const tagGroups = useMemo(() => (orderBy === 'tag' ? groupTodosByTag(open, usedTags) : []), [open, usedTags, orderBy])
@@ -498,14 +521,24 @@ export function TodoView() {
     )
   }
   const orderPicker = (
-    <div role="group" aria-label={t('todo.order_by')} className="mb-3 flex flex-wrap items-center gap-1.5">
-      <span className="text-xs text-slate-500">{t('todo.order_by')}</span>
-      {TODO_ORDERS.map((o) => (
-        <PickChip key={o} selected={orderBy === o} onClick={() => setOrderBy(o)}>
-          {o === 'yours' ? t('todo.order_yours') : o === 'tag' ? t('todo.order_tag') : o === 'matrix' ? t('todo.order_matrix') : t('todo.order_name')}
-        </PickChip>
-      ))}
-    </div>
+    <OrderPicker
+      label={t('todo.order_by')}
+      state={orderState}
+      options={TODO_ORDERS.map((o) => ({
+        id: o,
+        label: o === 'yours' ? t('todo.order_yours') : o === 'tag' ? t('todo.order_tag') : o === 'matrix' ? t('todo.order_matrix') : t('todo.order_name'),
+      }))}
+      after={(o) =>
+        o === 'name' && (
+          <DirectionSwitch
+            top={nameDesc ? 'Z' : 'A'}
+            bottom={nameDesc ? 'A' : 'Z'}
+            label={`${nameDesc ? t('todo.order_za') : t('todo.order_az')}. ${nameDesc ? t('todo.order_to_az') : t('todo.order_to_za')}`}
+            onFlip={flipName}
+          />
+        )
+      }
+    />
   )
   const quick = layout === 'lanes' ? open.filter(isQuickTodo) : []
   const bigger = layout === 'lanes' ? open.filter((x) => !isQuickTodo(x)) : []
@@ -543,10 +576,13 @@ export function TodoView() {
         onChange={setQuery}
         label={t('todo.search')}
         filtering={activeFilter.length > 0}
-        onEnter={() => addTyped(query)}
+        onEnter={() => (query.trim().startsWith('#') && tagHits.length ? filterByHit(tagHits[0].id) : addTyped(query))}
       >
         {orderPicker}
-        {usedTags.length > 0 && (
+        {/* Only with Order by ▸ Tag (James, 2026-12-10), or while a filter is
+            on (picked from the search, say), so it can always be seen and
+            cleared. */}
+        {usedTags.length > 0 && (orderBy === 'tag' || activeFilter.length > 0) && (
           <div role="group" aria-label={t('tags.filter_by')}>
             <TagCombo
               options={usedTags}
@@ -576,6 +612,17 @@ export function TodoView() {
           </div>
         )}
       </ListSearch>
+      {/* A tag named by what is typed: one tap filters by it (James,
+          2026-12-10: "let people use a tag in the search box to quickly
+          filter"). "#work" and Return does the same. */}
+      {tagHits.length > 0 && (
+        <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={t('tags.filter_by')}>
+          <span className="text-xs text-slate-500">{t('tags.filter_by')}</span>
+          {tagHits.map((tag) => (
+            <TagChip key={tag.id} name={tag.name} colour={tag.colour} pattern={tag.pattern} onClick={() => filterByHit(tag.id)} />
+          ))}
+        </div>
+      )}
       {/* What was typed, as a new to-do's title. */}
       <AddTyped text={query} onAdd={addTyped} />
 
@@ -990,142 +1037,6 @@ export function TodoView() {
   )
 }
 
-type Drag = { id: string; dx: number; dy: number; target: { id: string; after: boolean; across?: boolean } | null }
-
-/** The orange line where a dragged to-do will land. */
-function dropClass(drag: Drag | null, id: string): string {
-  if (!drag || drag.target?.id !== id) return ''
-  if (drag.target.across) return drag.target.after ? 'bb-drop-right' : 'bb-drop-left'
-  return drag.target.after ? 'bb-drop-after' : 'bb-drop-before'
-}
-
-/**
- * Tap, hold and drag a to-do into a new order (James, 2026-10-25). On a touch
- * screen a hold of 0.4 s lifts the row and the finger moves it; on the website
- * the grip at the row's edge does the same with the mouse. Where it lands is
- * the row under the pointer: its top half puts it before, its bottom half
- * after (left and right halves where the cards sit side by side). The order is saved on the to-dos (lib/todos.ts ▸ moveTodo), so it
- * syncs and goes in the backup file. Move up / Move down on each row (for
- * VoiceOver, TalkBack and the keyboard, Alt+↑ / Alt+↓) do the same.
- */
-function useTodoDrag(onDrop: (id: string, targetId: string, after: boolean) => void, onHold?: (id: string) => void) {
-  const [drag, setDrag] = useState<Drag | null>(null)
-  const st = useRef<{ id: string; x0: number; y0: number; active: boolean; timer?: ReturnType<typeof setTimeout> } | null>(null)
-  const dragRef = useRef<Drag | null>(null)
-  dragRef.current = drag
-  const dropRef = useRef(onDrop)
-  dropRef.current = onDrop
-  const holdRef = useRef(onHold)
-  holdRef.current = onHold
-  const moved = useRef(false)
-
-  const targetAt = (x: number, y: number, id: string): Drag['target'] => {
-    for (const el of document.querySelectorAll<HTMLElement>('li[data-todo]')) {
-      if (el.dataset.todo === id) continue
-      const r = el.getBoundingClientRect()
-      // Cards side by side (the phone app's grid on a tablet) go before or
-      // after by the half the pointer is in across; everything else, the
-      // website's column layouts included, runs down, so by the half down.
-      const across = el.parentElement?.dataset.across !== undefined && (el.parentElement?.clientWidth ?? r.width) > r.width * 1.5
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
-        return { id: el.dataset.todo!, across, after: across ? x > r.left + r.width / 2 : y > r.top + r.height / 2 }
-    }
-    // Order by ▸ Matrix: a box's own space (an empty box, or around its list).
-    for (const el of document.querySelectorAll<HTMLElement>('[data-quadrant]')) {
-      const r = el.getBoundingClientRect()
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return { id: QUADRANT_DROP + el.dataset.quadrant, after: true }
-    }
-    return dragRef.current?.target ?? null
-  }
-
-  const finish = useCallback(() => {
-    const d = dragRef.current
-    if (st.current?.timer) clearTimeout(st.current.timer)
-    const wasActive = st.current?.active
-    st.current = null
-    setDrag(null)
-    if (wasActive) {
-      // The click that ends a drag must not open the to-do.
-      const swallow = (e: Event) => {
-        e.stopPropagation()
-        e.preventDefault()
-      }
-      document.addEventListener('click', swallow, { capture: true, once: true })
-      setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 400)
-    }
-    if (d?.target && moved.current) dropRef.current(d.id, d.target.id, d.target.after)
-    else if (d && wasActive && !moved.current) holdRef.current?.(d.id)
-    moved.current = false
-  }, [])
-
-  useEffect(() => {
-    const move = (e: TouchEvent) => {
-      const s = st.current
-      if (!s) return
-      const t = e.touches[0]
-      if (!s.active) {
-        if (Math.hypot(t.clientX - s.x0, t.clientY - s.y0) > 8) {
-          clearTimeout(s.timer)
-          st.current = null
-        }
-        return
-      }
-      // Lifted: the finger is ours — no scrolling, and the row's swipe is
-      // not told (capture on the document, ahead of React's listeners).
-      e.preventDefault()
-      e.stopPropagation()
-      if (Math.abs(t.clientY - s.y0) > 6 || Math.abs(t.clientX - s.x0) > 6) moved.current = true
-      setDrag({ id: s.id, dx: t.clientX - s.x0, dy: t.clientY - s.y0, target: targetAt(t.clientX, t.clientY, s.id) })
-    }
-    const end = (e: TouchEvent) => {
-      if (st.current?.active) e.stopPropagation()
-      finish()
-    }
-    document.addEventListener('touchmove', move, { passive: false, capture: true })
-    document.addEventListener('touchend', end, { capture: true })
-    document.addEventListener('touchcancel', end, { capture: true })
-    return () => {
-      document.removeEventListener('touchmove', move, { capture: true })
-      document.removeEventListener('touchend', end, { capture: true })
-      document.removeEventListener('touchcancel', end, { capture: true })
-    }
-  }, [finish])
-
-  const dragStart = (id: string) => (e: ReactTouchEvent) => {
-    if (e.touches.length !== 1) return
-    const t = e.touches[0]
-    const s = { id, x0: t.clientX, y0: t.clientY, active: false } as NonNullable<typeof st.current>
-    s.timer = setTimeout(() => {
-      s.active = true
-      navigator.vibrate?.(12)
-      setDrag({ id, dx: 0, dy: 0, target: null })
-    }, 400)
-    st.current = s
-  }
-
-  const gripDown = (id: string) => (e: React.PointerEvent) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return
-    e.preventDefault()
-    const x0 = e.clientX
-    const y0 = e.clientY
-    st.current = { id, x0, y0, active: true }
-    setDrag({ id, dx: 0, dy: 0, target: null })
-    const onMove = (m: PointerEvent) => {
-      moved.current = true
-      setDrag({ id, dx: m.clientX - x0, dy: m.clientY - y0, target: targetAt(m.clientX, m.clientY, id) })
-    }
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-      finish()
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-  }
-
-  return { drag, dragStart, gripDown }
-}
-
 /**
  * The swipe's and the drag's jobs as plain buttons: hidden until focused, so
  * VoiceOver, TalkBack and the keyboard reach Move up, Move down, Pin and
@@ -1163,6 +1074,7 @@ type Look = 'card' | 'row'
 
 /** The To-do tab's Order by (James, 2026-11-29), and its folded tag groups, per device. */
 const TODO_ORDER_KEY = 'blackbook:todo-order'
+const TODO_NAME_DESC_KEY = 'blackbook:todo-name-desc'
 const TODO_GROUPS_SHUT_KEY = 'blackbook:todo-groups-shut'
 const TODO_ORDERS = ['yours', 'tag', 'name', 'matrix'] as const
 type TodoOrder = (typeof TODO_ORDERS)[number]
@@ -1225,15 +1137,6 @@ const QUADRANT_LOOK: Record<Quadrant, { emoji: string; box: string; text: string
 function quadrantFor(todos: Todo[], id: string): Quadrant | undefined {
   const x = todos.find((t) => t.id === id)
   return x ? quadrantOf(x) : undefined
-}
-
-function readTodoOrder(): TodoOrder {
-  try {
-    const v = localStorage.getItem(TODO_ORDER_KEY)
-    return (TODO_ORDERS as readonly string[]).includes(v ?? '') ? (v as TodoOrder) : 'yours'
-  } catch {
-    return 'yours'
-  }
 }
 
 /**
