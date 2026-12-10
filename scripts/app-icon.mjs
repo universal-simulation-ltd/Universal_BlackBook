@@ -39,11 +39,44 @@ const PAPER = '#faf7f1'
 const GROUND = '#efe5d3'
 
 /**
- * The icon as SVG on a 1024 grid.
- * @param {{ wide?: boolean, back?: boolean, book?: boolean }} o
- *   wide — the 108dp adaptive canvas; back / book — which layers to draw.
+ * The suite's theme colours (SDK `THEME_COLOURS`, Tailwind v3 scales 50–950):
+ * the home-screen icon follows the colour picked in the Hub (James,
+ * 2026-12-10: "add the different icons for Blackbook to change to colour
+ * too"; Jukebox did it first, Docs_UNI_SIM/theme-colour-plan.md Part 2). The
+ * book stays black; the ground, the elastic band and the ribbon take the
+ * colour. Each is `AppIcon-<id>`, an alternate icon iOS switches to (SDK
+ * `installThemeColour(…, { appIcon: true })`); BlackBook's own is the plain
+ * `AppIcon` (no tone).
  */
-function svg({ wide = false, back = true, book = true } = {}) {
+const SCALES = {
+  red: '#fef2f2 #fee2e2 #fecaca #fca5a5 #f87171 #ef4444 #dc2626 #b91c1c #991b1b #7f1d1d #450a0a',
+  orange: '#fff7ed #ffedd5 #fed7aa #fdba74 #fb923c #f97316 #ea580c #c2410c #9a3412 #7c2d12 #431407',
+  gold: '#fffbeb #fef3c7 #fde68a #fcd34d #fbbf24 #f59e0b #d97706 #b45309 #92400e #78350f #451a03',
+  green: '#ecfdf5 #d1fae5 #a7f3d0 #6ee7b7 #34d399 #10b981 #059669 #047857 #065f46 #064e3b #022c22',
+  teal: '#f0fdfa #ccfbf1 #99f6e4 #5eead4 #2dd4bf #14b8a6 #0d9488 #0f766e #115e59 #134e4a #042f2e',
+  blue: '#eff6ff #dbeafe #bfdbfe #93c5fd #60a5fa #3b82f6 #2563eb #1d4ed8 #1e40af #1e3a8a #172554',
+  purple: '#f5f3ff #ede9fe #ddd6fe #c4b5fd #a78bfa #8b5cf6 #7c3aed #6d28d9 #5b21b6 #4c1d95 #2e1065',
+  pink: '#fdf2f8 #fce7f3 #fbcfe8 #f9a8d4 #f472b6 #ec4899 #db2777 #be185d #9d174d #831843 #500724',
+}
+const STEP = { 50: 0, 100: 1, 200: 2, 300: 3, 400: 4, 500: 5, 600: 6, 700: 7, 800: 8, 900: 9, 950: 10 }
+/** A colour's icon parts: ground 400 → 700 down the diagonal, the band 100 → 300, the ribbon 700 → 900. */
+const TONES = Object.fromEntries(
+  Object.entries(SCALES).map(([id, list]) => {
+    const v = list.split(' ')
+    const at = (n) => v[STEP[n]]
+    return [id, { ground: [at(400), at(700)], flat: at(600), band: [at(100), at(300)], ribbon: [at(800), at(700), at(900)] }]
+  }),
+)
+/** BlackBook's own: the cream ground, the UNI·SIM orange band, the red ribbon. */
+const OWN = { ground: ['#f7efe1', '#e3d5bb'], flat: GROUND, band: ['#fe8c01', '#e05504'], ribbon: ['#8f1d22', '#c0262d', '#a51d24'] }
+
+/**
+ * The icon as SVG on a 1024 grid.
+ * @param {{ wide?: boolean, back?: boolean, book?: boolean, tone?: typeof OWN }} o
+ *   wide — the 108dp adaptive canvas; back / book — which layers to draw;
+ *   tone — the colours (OWN, or one of TONES).
+ */
+function svg({ wide = false, back = true, book = true, tone = OWN } = {}) {
   const box = wide ? '-318 -318 1660 1660' : '0 0 1024 1024'
   const ground = `<rect x="-340" y="-340" width="1704" height="1704" fill="url(#ground)"/>`
   const notebook = `
@@ -64,10 +97,10 @@ function svg({ wide = false, back = true, book = true } = {}) {
     <rect x="642" y="138" width="10" height="714" rx="5" fill="#fff" fill-opacity="0.18"/>`
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="100%" height="100%">
   <defs>
-    <linearGradient id="ground" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7efe1"/><stop offset="1" stop-color="#e3d5bb"/></linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${tone.ground[0]}"/><stop offset="1" stop-color="${tone.ground[1]}"/></linearGradient>
     <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34302c"/><stop offset="0.55" stop-color="#1a1715"/><stop offset="1" stop-color="#0c0a09"/></linearGradient>
-    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f1d22"/><stop offset="0.25" stop-color="#c0262d"/><stop offset="1" stop-color="#a51d24"/></linearGradient>
-    <linearGradient id="orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fe8c01"/><stop offset="1" stop-color="#e05504"/></linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tone.ribbon[0]}"/><stop offset="0.25" stop-color="${tone.ribbon[1]}"/><stop offset="1" stop-color="${tone.ribbon[2]}"/></linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tone.band[0]}"/><stop offset="1" stop-color="${tone.band[1]}"/></linearGradient>
   </defs>
   ${back ? ground : ''}
   ${book ? notebook : ''}
@@ -92,6 +125,17 @@ async function png(size, art, { inset = 1, radius = '0', ground = null } = {}) {
   const buf = await page.screenshot({ omitBackground: ground === null })
   await page.close()
   return buf
+}
+
+// PREVIEW_TONES=<dir>: BlackBook's own and every colour, for a look.
+if (process.env.PREVIEW_TONES) {
+  mkdirSync(process.env.PREVIEW_TONES, { recursive: true })
+  for (const [id, tone] of [['own', OWN], ...Object.entries(TONES)]) {
+    writeFileSync(path.join(process.env.PREVIEW_TONES, `${id}.png`), await png(256, svg({ tone }), { ground: tone.flat, radius: '22.4%' }))
+  }
+  await browser.close()
+  console.log(`Preview: ${process.env.PREVIEW_TONES}`)
+  process.exit(0)
 }
 
 if (process.env.PREVIEW) {
@@ -123,6 +167,14 @@ const HEADER = `<!-- Written by scripts/app-icon.mjs — edit the drawing there,
 const IOS = 'ios/App/App/Assets.xcassets'
 // Opaque, full bleed: iOS rounds the corners itself and refuses alpha.
 put(`${IOS}/AppIcon.appiconset/AppIcon-512@2x.png`, await png(1024, svg(), { ground: GROUND }))
+// The theme colours' alternates (see `TONES`): 1024, opaque, one set each.
+for (const [id, tone] of Object.entries(TONES)) {
+  put(`${IOS}/AppIcon-${id}.appiconset/AppIcon-${id}.png`, await png(1024, svg({ tone }), { ground: tone.flat }))
+  put(
+    `${IOS}/AppIcon-${id}.appiconset/Contents.json`,
+    JSON.stringify({ images: [{ filename: `AppIcon-${id}.png`, idiom: 'universal', platform: 'ios', size: '1024x1024' }], info: { author: 'xcode', version: 1 } }, null, 2) + '\n',
+  )
+}
 // The splash: the icon, rounded, in the middle of the paper the app opens on.
 const splash = await png(2732, svg(), { inset: 0.26, radius: '22.4%', ground: PAPER })
 for (const name of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) {

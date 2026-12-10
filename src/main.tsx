@@ -80,7 +80,9 @@ html.bb-phone.dark {
   --color-orange-400: ${c.inkDark}; --color-orange-500: ${s[500]}; --color-orange-600: ${c.fill}; --color-orange-700: ${s[800]};
   --color-orange-800: ${s[900]}; --color-orange-900: ${s[900]}; --color-orange-950: ${s[950]};
 }`
-})
+  // The home-screen icon too (iOS): AppIcon-red … AppIcon-pink from
+  // scripts/app-icon.mjs; "each app's own" puts the black book on cream back.
+}, { appIcon: true })
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
