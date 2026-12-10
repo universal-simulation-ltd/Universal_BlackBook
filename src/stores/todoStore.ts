@@ -93,6 +93,8 @@ interface TodoState {
   snooze: (ids: string[], until: string | undefined) => Promise<void>
   /** Into one of the matrix's boxes (lib/todos.ts ▸ withQuadrant). */
   setQuadrant: (ids: string[], q: Quadrant) => Promise<void>
+  /** Keep ongoing on or off for these (the Priority popup, 2026-12-10); on takes Renew daily off. */
+  setOngoing: (ids: string[], on: boolean) => Promise<void>
   /** Pin to the top, or unpin. */
   setPinned: (id: string, pinned: boolean) => Promise<void>
   /** Drag (or Move up / down): put it just before or after another. */
@@ -251,6 +253,20 @@ export const useTodoStore = create<TodoState>((set, get) => {
       const pick = new Set(ids)
       const todos = get().todos
       const next = todos.map((t) => (pick.has(t.id) ? withQuadrant(t, q, now) : t))
+      if (next.some((t, i) => t !== todos[i])) await commit(next)
+    },
+
+    setOngoing: async (ids, on) => {
+      const now = Date.now()
+      const pick = new Set(ids)
+      const todos = get().todos
+      const next = todos.map((t) => {
+        if (!pick.has(t.id) || Boolean(t.ongoing) === on) return t
+        const { ongoing: _o, daily: _d, ...rest } = t
+        void _o
+        void _d
+        return { ...rest, ...(on ? { ongoing: true as const } : t.daily ? { daily: true as const } : {}), updatedAt: now }
+      })
       if (next.some((t, i) => t !== todos[i])) await commit(next)
     },
 

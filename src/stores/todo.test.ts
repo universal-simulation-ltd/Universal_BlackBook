@@ -158,3 +158,20 @@ describe('the matrix (2026-12-09)', () => {
     }
   })
 })
+
+describe('Keep ongoing from the Priority popup (2026-12-10)', () => {
+  it('turns on for several at once, takes Renew daily off, survives a reload and turns off again', async () => {
+    const store = await reopen()
+    await store.getState().save(draft({ title: 'Acme' }))
+    await store.getState().save(draft({ title: 'Gym', daily: true }))
+    const ids = store.getState().todos.map((t) => t.id)
+    await store.getState().setOngoing(ids, true)
+    const again = await reopen()
+    for (const t of again.getState().todos) {
+      expect(t.ongoing).toBe(true)
+      expect(t).not.toHaveProperty('daily')
+    }
+    await again.getState().setOngoing([ids[0]], false)
+    expect(again.getState().todos.find((t) => t.id === ids[0])).not.toHaveProperty('ongoing')
+  })
+})

@@ -112,6 +112,7 @@ export function TodoView() {
   // The to-dos the Priority sheet is open on (a row's hidden button or a selection).
   const [prioritising, setPrioritising] = useState<string[] | null>(null)
   const setQuadrant = useTodoStore((s) => s.setQuadrant)
+  const setOngoing = useTodoStore((s) => s.setOngoing)
   // The tab's search (James, 2026-10-23): pulled down on a phone, a box
   // elsewhere; never remembered.
   const [query, setQuery] = useState('')
@@ -1060,6 +1061,10 @@ export function TodoView() {
             void setQuadrant(prioritising, q)
             setPrioritising(null)
           }}
+          // Ticked when every one picked is ongoing; the sheet stays open so
+          // the tick can be seen, and a tap off it closes it.
+          ongoing={prioritising.every((id) => todos.find((x) => x.id === id)?.ongoing)}
+          onOngoing={(on) => void setOngoing(prioritising, on)}
           onClose={() => setPrioritising(null)}
         />
       )}
@@ -2149,7 +2154,18 @@ function GroupEditor({ items, onChange }: { items: TodoItem[]; onChange: (items:
  * and so on) stay on the matrix itself, not here. The chosen box takes its
  * colour and a tick. `value` absent (a selection of mixed ones) ticks none.
  */
-function QuadrantPicker({ value, onPick }: { value?: Quadrant; onPick: (q: Quadrant) => void }) {
+function QuadrantPicker({
+  value,
+  onPick,
+  ongoing,
+  onOngoing,
+}: {
+  value?: Quadrant
+  onPick: (q: Quadrant) => void
+  /** Keep ongoing (James, 2026-12-10: in the matrix section and the Priority popup). Absent: no toggle. */
+  ongoing?: boolean
+  onOngoing?: (on: boolean) => void
+}) {
   const t = useT()
   const mx = useMatrixLabels()
   const axis = 'text-xs font-semibold text-slate-400'
@@ -2192,16 +2208,52 @@ function QuadrantPicker({ value, onPick }: { value?: Quadrant; onPick: (q: Quadr
       </span>
       {cell('delegate')}
       {cell('later')}
+      {onOngoing && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={Boolean(ongoing)}
+          onClick={() => onOngoing(!ongoing)}
+          className={`col-span-2 col-start-2 mt-1 flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${ongoing ? `${ONGOING_LOOK.box} ring-1 ring-orange-400/60` : 'border-slate-800 hover:border-slate-600 hover:bg-slate-800/40'}`}
+        >
+          <span aria-hidden className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${ongoing ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-600'}`}>
+            {ongoing && (
+              <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12.5 10 17.5 19 7" />
+              </svg>
+            )}
+          </span>
+          <span className="text-sm text-slate-200">
+            <span aria-hidden>{ONGOING_LOOK.emoji} </span>
+            {t('todo.ongoing_keep')}
+            <span className="block text-xs text-slate-500">{t('todo.ongoing_note')}</span>
+          </span>
+        </button>
+      )}
     </div>
   )
 }
 
 /** 🎯 Priority for one to-do or several: a tap on a box moves them there and closes. */
-function QuadrantSheet({ count, value, onPick, onClose }: { count: number; value?: Quadrant; onPick: (q: Quadrant) => void; onClose: () => void }) {
+function QuadrantSheet({
+  count,
+  value,
+  onPick,
+  onClose,
+  ongoing,
+  onOngoing,
+}: {
+  count: number
+  value?: Quadrant
+  onPick: (q: Quadrant) => void
+  onClose: () => void
+  ongoing?: boolean
+  onOngoing?: (on: boolean) => void
+}) {
   const t = useT()
   return (
     <Modal title={count === 1 ? t('todo.priority') : t.plural('todo.priority_many', count)} onClose={onClose} phone="sheet">
-      <QuadrantPicker value={value} onPick={onPick} />
+      <QuadrantPicker value={value} onPick={onPick} ongoing={ongoing} onOngoing={onOngoing} />
     </Modal>
   )
 }
@@ -2289,6 +2341,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
   const setPinned = useTodoStore((s) => s.setPinned)
   const snooze = useTodoStore((s) => s.snooze)
   const setQuadrant = useTodoStore((s) => s.setQuadrant)
+  const setOngoing = useTodoStore((s) => s.setOngoing)
   const allTags = useBookStore((s) => s.tags)
   const order = useSettingsStore((s) => s.todoActions)
   const setSettings = useSettingsStore((s) => s.set)
@@ -2391,6 +2444,8 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
                 void setQuadrant([todo.id], q)
                 setSheet(null)
               }}
+              ongoing={Boolean(todo.ongoing)}
+              onOngoing={(on) => void setOngoing([todo.id], on)}
               onClose={() => setSheet(null)}
             />
           )}
@@ -2645,15 +2700,6 @@ function TodoForm({ id }: { id: string }) {
             <span className="block text-xs text-slate-500">{t('todo.daily_note')}</span>
           </span>
         </label>
-        {/* Ongoing (2026-12-10): unticked to start; one or the other with Renew daily. */}
-        <label className="flex items-start gap-2.5 text-sm text-slate-200">
-          <input type="checkbox" className={`${checkboxCls} mt-0.5`} checked={Boolean(draft.ongoing)} onChange={(e) => patch({ ongoing: e.target.checked || undefined, ...(e.target.checked ? { daily: undefined } : {}) })} />
-          <span>
-            <span aria-hidden>📌 </span>
-            {t('todo.ongoing_keep')}
-            <span className="block text-xs text-slate-500">{t('todo.ongoing_note')}</span>
-          </span>
-        </label>
         {/* A new one is its name, its text and maybe a group (James,
             2026-10-30); the deadline, snooze and tags wait under More. */}
         {!more ? (
@@ -2700,7 +2746,12 @@ function TodoForm({ id }: { id: string }) {
         </div>
         <div>
           <span className={label}>{t('todo.priority')}</span>
-          <QuadrantPicker value={quadrantOf(draft)} onPick={(q) => patch({ urgent: undefined, important: undefined, ...quadrantMarks(q) })} />
+          <QuadrantPicker
+            value={quadrantOf(draft)}
+            onPick={(q) => patch({ urgent: undefined, important: undefined, ...quadrantMarks(q) })}
+            ongoing={Boolean(draft.ongoing)}
+            onOngoing={(on) => patch({ ongoing: on || undefined, ...(on ? { daily: undefined } : {}) })}
+          />
         </div>
         <div>
           <span className={label}>{t('field.tags')}</span>
