@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { useScrollHint } from '@unisim/sdk'
 import { usePhoneKit } from '../native/kit'
 import type { useOrder } from './useOrder'
 import { PickChip } from './SuiteChips'
@@ -29,9 +30,20 @@ export function OrderPicker<T extends string>({
   const { order, pick, dv } = state
   const kit = usePhoneKit()
   const atTop = useAtTop(Boolean(kit))
+  // One line that swipes sideways when the orders run past the edge, as the
+  // Notes chips do (James, 2026-12-10: "Order by should be same, one line you
+  // can swipe"); the SDK's hint fades the edge with more beyond it.
+  const hint = useScrollHint<HTMLDivElement>()
   const row = (
-    <div role="group" aria-label={label} className={kit ? 'flex flex-wrap items-center gap-1.5' : 'mb-3 flex flex-wrap items-center gap-1.5'}>
-      <span className="text-xs text-slate-500">{label}</span>
+    <div
+      ref={hint.ref}
+      role="group"
+      aria-label={label}
+      data-swipe-x="row"
+      className={`${kit ? '' : 'mb-3 '}-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 ${hint.className}`}
+      style={hint.style}
+    >
+      <span className="shrink-0 whitespace-nowrap text-xs text-slate-500">{label}</span>
       {options.map((o) => (
         <Fragment key={o.id}>
           <PickChip selected={order === o.id} {...dv.buttonProps(o.id, o.label)} onClick={() => pick(o.id)}>
@@ -80,7 +92,7 @@ export function DirectionSwitch({ top, bottom, up = false, label, onFlip }: { to
       onClick={onFlip}
       aria-label={label}
       title={label}
-      className="inline-flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-lg border border-slate-700 px-1.5 text-[10px] font-bold leading-none text-slate-300 hover:border-slate-500 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+      className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-0.5 rounded-lg border border-slate-700 px-1.5 text-[10px] font-bold leading-none text-slate-300 hover:border-slate-500 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
     >
       <span aria-hidden className="flex flex-col items-center gap-px">
         <span>{top}</span>

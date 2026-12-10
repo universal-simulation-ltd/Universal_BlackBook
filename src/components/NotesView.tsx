@@ -536,6 +536,10 @@ function TemplateFilter({
       ref={hint.ref}
       role="group"
       aria-label={t('tpl.filter')}
+      // A sideways swiper inside the pull-down search: without the mark the
+      // open drawer froze every touch on it, so the row could not be swiped
+      // on the phone (James, 2026-12-10). "row": a pull may still start here.
+      data-swipe-x="row"
       className={`-mx-1 flex gap-2 overflow-x-auto px-1 py-0.5 ${hint.className}`}
       style={hint.style}
     >
