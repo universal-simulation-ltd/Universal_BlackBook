@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 // Hold and drag to reorder, lifted from TodoView.tsx (2026-12-10) so Notes'
 // Order by ▸ Your order drags the same way.
 
+/** How far a held finger must travel before the hold is a drag, not a select. */
+export const MOVE_PX = 14
+
 export type Drag = { id: string; dx: number; dy: number; target: { id: string; after: boolean; across?: boolean } | null }
 
 /** The orange line where a dragged to-do will land. */
@@ -93,7 +96,13 @@ export function useListDrag(
       // not told (capture on the document, ahead of React's listeners).
       e.preventDefault()
       e.stopPropagation()
-      if (Math.abs(t.clientY - s.y0) > 6 || Math.abs(t.clientX - s.x0) > 6) moved.current = true
+      // ⚠️ A held finger drifts. At 6 px (until 2026-12-11) a still hold
+      // counted as a move, the card followed the finger and letting go did not
+      // select, so a hold "moved the card" (James: "People tap and hold
+      // selects, notes moves the card"). The rule is the suite's: hold and let
+      // go selects, hold and MOVE drags. The card stays put until it is a move.
+      if (!moved.current && Math.hypot(t.clientX - s.x0, t.clientY - s.y0) <= MOVE_PX) return
+      moved.current = true
       setDrag({ id: s.id, dx: t.clientX - s.x0, dy: t.clientY - s.y0, target: targetAt(t.clientX, t.clientY, s.id) })
     }
     const end = (e: TouchEvent) => {

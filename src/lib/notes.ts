@@ -156,6 +156,32 @@ export function compareNotesByDate(oldestFirst = false): (a: Note, b: Note) => n
 }
 
 /**
+ * Order by ▸ Name (James, 2026-12-11: "Notes have A-Z as an order choice"):
+ * pinned first, then A to Z (or Z to A) by title. A note without a title
+ * shows as "Untitled", so those come after the titled ones, in the order of
+ * their first line of text. The same comparison as To-do's (compareTodoName).
+ */
+export function compareNotesName(zToA = false): (a: Note, b: Note) => number {
+  const by = (x: string, y: string) => {
+    const d = x.localeCompare(y, undefined, { sensitivity: 'base', numeric: true })
+    return zToA ? -d : d
+  }
+  const firstLine = (n: Note) => n.details.trim().split('\n')[0].trim()
+  return (a, b) => {
+    const pin = pinnedFirst(a, b)
+    if (pin) return pin
+    const ta = a.title.trim()
+    const tb = b.title.trim()
+    if (!ta !== !tb) return ta ? -1 : 1
+    if (ta) return by(ta, tb) || b.createdAt - a.createdAt
+    const la = firstLine(a)
+    const lb = firstLine(b)
+    if (!la !== !lb) return la ? -1 : 1
+    return by(la, lb) || b.createdAt - a.createdAt
+  }
+}
+
+/**
  * Order by ▸ Your order (2026-12-10): pinned first, then the hand-made order,
  * with notes never moved above it, newest made first (so a new note shows at
  * the top, the To-do tab's rule).

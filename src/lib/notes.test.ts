@@ -51,6 +51,20 @@ describe('Order by (2026-12-10)', () => {
     expect(ids([...list].sort(compareNotesByDate(true)))).toEqual(['p', 'a', 'c', 'b'])
   })
 
+  it('Name: pinned first, then A to Z by title, the Untitled after by first line; or Z to A', async () => {
+    const { compareNotesName } = await import('./notes')
+    const list = [
+      n('b', 1, { title: 'banana' }),
+      n('x', 2, { title: '', details: 'Apple pie\nmore' }),
+      n('e', 3, { title: '', details: '' }),
+      n('c', 4, { title: 'Cherry 10' }),
+      n('d', 5, { title: 'cherry 9' }),
+      n('p', 0, { title: 'zebra', pinnedAt: 5 }),
+    ]
+    expect(ids([...list].sort(compareNotesName()))).toEqual(['p', 'b', 'd', 'c', 'x', 'e'])
+    expect(ids([...list].sort(compareNotesName(true)))).toEqual(['p', 'c', 'd', 'b', 'x', 'e'])
+  })
+
   it('Your order: a drag puts it there, and the order holds', async () => {
     const { compareNotesYours, moveNote } = await import('./notes')
     let list = [n('a', 1), n('b', 2), n('c', 3)]

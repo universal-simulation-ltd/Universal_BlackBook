@@ -10,7 +10,7 @@ import { useNativeNav } from '../native/nav'
 import { Button, SelectCheckbox, SelectionBar, useScrollHint, useSelection } from '@unisim/sdk'
 import { showValue, type NoteTemplate } from '../lib/templates'
 import { AddTyped, ListSearch } from './ListSearch'
-import { compareNotesByDate, compareNotesYours, matchesNote, matchesNoteTags, noteText, preview, type Note } from '../lib/notes'
+import { compareNotesByDate, compareNotesName, compareNotesYours, matchesNote, matchesNoteTags, noteText, preview, type Note } from '../lib/notes'
 import { isList } from '../lib/lists'
 import type { Tag } from '../lib/types'
 import { useNoteStore } from '../stores/noteStore'
@@ -43,9 +43,10 @@ import { dropClass, useListDrag } from './useListDrag'
  * the contact list's (SearchDrawer); a tap on the Notes tab while on it opens
  * it too. Everywhere else the box is on show.
  */
-const NOTE_ORDERS = ['yours', 'date'] as const
+const NOTE_ORDERS = ['yours', 'date', 'name'] as const
 type NoteOrder = (typeof NOTE_ORDERS)[number]
 const NOTE_OLDEST_KEY = 'blackbook:note-oldest-first'
+const NOTE_NAME_DESC_KEY = 'blackbook:note-name-desc'
 
 export function NotesView() {
   const t = useT()
@@ -75,7 +76,13 @@ export function NotesView() {
   const orderState = useOrder<NoteOrder>('note-order', 'date', NOTE_ORDERS)
   const yours = orderState.order === 'yours'
   const [oldestFirst, flipDate] = useStoredFlag(NOTE_OLDEST_KEY)
-  const sorted = useMemo(() => [...notes].sort(yours ? compareNotesYours : compareNotesByDate(oldestFirst)), [notes, yours, oldestFirst])
+  // Name: A to Z, or Z to A by the switch beside it (as on To-do).
+  const [nameDesc, flipName] = useStoredFlag(NOTE_NAME_DESC_KEY)
+  const byName = orderState.order === 'name'
+  const sorted = useMemo(
+    () => [...notes].sort(yours ? compareNotesYours : byName ? compareNotesName(nameDesc) : compareNotesByDate(oldestFirst)),
+    [notes, yours, byName, nameDesc, oldestFirst],
+  )
   // A filter for a template since deleted shows everything.
   const active = templates.some((x) => x.id === filter) ? filter : null
   // Tags, as on To-do (2026-11-03): the book's, and only those some note
@@ -211,9 +218,18 @@ export function NotesView() {
       options={[
         { id: 'yours', label: t('todo.order_yours') },
         { id: 'date', label: t('notes.order_date') },
+        { id: 'name', label: t('todo.order_name') },
       ]}
       after={(o) =>
-        o === 'date' && (
+        o === 'name' ? (
+          <DirectionSwitch
+            top="A"
+            bottom="Z"
+            up={nameDesc}
+            label={`${nameDesc ? t('todo.order_za') : t('todo.order_az')}. ${nameDesc ? t('todo.order_to_az') : t('todo.order_to_za')}`}
+            onFlip={flipName}
+          />
+        ) : o === 'date' && (
           <DirectionSwitch
             top={t('notes.new_short')}
             bottom={t('notes.old_short')}
