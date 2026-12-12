@@ -72,7 +72,9 @@ export function TagManager({ onClose }: { onClose: () => void }) {
   return (
     <Modal title={t('field.tags')} onClose={onClose} wide>
       <div className="space-y-4">
-        <div className="flex gap-2">
+        {/* The field and its own button sit close (.u-join, SDK 0.291.0,
+            BRANDING.md → Text fields: related controls join). */}
+        <div className="u-join">
           <span className={fieldWrap}>
             <input
               className={fieldInput}

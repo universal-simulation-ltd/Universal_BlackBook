@@ -167,7 +167,7 @@ export function ImportPanel({ onClose }: { onClose: () => void }) {
             <div className="mt-1 space-y-1">
               {modes.map(({ k, text }) => (
                 <div key={k}>
-                  <label className="flex min-h-[40px] items-center gap-3 text-sm text-slate-200">
+                  <label className="flex min-h-[44px] items-center gap-3 text-sm text-slate-200">
                     <Radio name="pim-tag" checked={mode === k} onChange={() => setTagMode(k)} />
                     <span>{k === 'section' ? t(text, { names: sections.map(fileTagName).join(', ') }) : t(text)}</span>
                   </label>

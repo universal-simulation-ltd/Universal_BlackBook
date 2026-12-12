@@ -254,9 +254,9 @@ export function OpensOnPreference() {
         {t('pref.opens_on')}
       </p>
       <p className="mb-1.5 mt-0.5 text-xs text-slate-400">{t('pref.opens_on_note')}</p>
-      <div className="grid grid-cols-2 gap-x-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2">
         {tabs.map((tab) => (
-          <label key={tab} className="flex min-h-[36px] items-center gap-3 py-1 text-sm text-slate-200">
+          <label key={tab} className="flex min-h-[44px] items-center gap-3 py-1 text-sm text-slate-200">
             <Radio name={name} checked={current === tab} onChange={() => setDefaultView(tab === 'contacts' ? null : tab)} />
             {tabName(t, tab)}
           </label>
@@ -286,9 +286,9 @@ export function TodoLayoutPreference() {
         {t('pref.todo_layout')}
       </p>
       <p className="mb-1.5 mt-0.5 text-xs text-slate-400">{t('pref.todo_layout_note')}</p>
-      <div className="grid grid-cols-2 gap-x-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2">
         {TODO_LAYOUTS.map((v) => (
-          <label key={v} className="flex min-h-[36px] items-center gap-3 py-1 text-sm text-slate-200">
+          <label key={v} className="flex min-h-[44px] items-center gap-3 py-1 text-sm text-slate-200">
             <Radio name={name} checked={defaultView === v} onChange={() => setDefaultView(v === TODO_LAYOUT_DEFAULT ? null : v)} />
             {t(`todo.layout_${v}` as const)}
           </label>

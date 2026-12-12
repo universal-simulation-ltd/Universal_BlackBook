@@ -40,9 +40,9 @@ export function FormFieldsPreference() {
         {t('pref.form')}
       </p>
       <p className="mb-2 mt-0.5 text-xs text-slate-400">{t('pref.form_note')}</p>
-      <div className="grid grid-cols-2 gap-x-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2">
         {FORM_FIELDS.filter((f) => f !== 'lists' || emailLists).map((f) => (
-          <label key={f} className="flex items-center gap-3 py-1 text-sm text-slate-200">
+          <label key={f} className="flex min-h-[44px] items-center gap-3 text-sm text-slate-200">
             <Tick checked={shown.includes(f)} onChange={(on) => toggle(f, on)} />
             {fieldLabel(f)}
           </label>

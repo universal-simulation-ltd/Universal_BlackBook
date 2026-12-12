@@ -91,7 +91,7 @@ export function ReminderEditor({ onSave, onClose, initial }: { onSave: (r: Remin
           <legend className={label}>{t('rem.repeat')}</legend>
           <div className="flex flex-col">
             {REPEATS.map((r) => (
-              <label key={r} className="flex min-h-[40px] items-center gap-3 text-sm text-slate-200">
+              <label key={r} className="flex min-h-[44px] items-center gap-3 text-sm text-slate-200">
                 <Radio name={`${ids}-repeat`} checked={repeat === r} onChange={() => setRepeat(r)} />
                 {t(REPEAT_KEY[r])}
               </label>
