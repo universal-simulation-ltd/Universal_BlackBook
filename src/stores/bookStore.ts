@@ -1,7 +1,7 @@
 import { currentT } from '../i18n'
 import { create } from 'zustand'
 import type { Contact, Tag } from '../lib/types'
-import { DEFAULT_VIEW, EMPTY_QUERY, UNTAGGED, viewOf, type Query, type View } from '../lib/filter'
+import { DEFAULT_VIEW, EMPTY_QUERY, UNTAGGED, viewOf, type Query, type SortKey, type View } from '../lib/filter'
 import { newId } from '../lib/id'
 import { listIdsOf } from '../lib/lists'
 import { useTodoStore } from './todoStore'
@@ -108,6 +108,8 @@ interface BookState {
   applyDefaultView: () => void
   /** Remember what is on screen as the view the app opens on. */
   saveDefaultView: () => Promise<void>
+  /** The Order by bar's double tap: the saved view's order only, its tags kept. */
+  saveDefaultSort: (sort: SortKey) => Promise<void>
   /** Forget a saved view: back to opening on Name A–Z with no tag filter. */
   forgetDefaultView: () => Promise<void>
   /** Open this contact's full-screen view, or close it with null. */
@@ -325,6 +327,11 @@ export const useBookStore = create<BookState>((set, get) => ({
   resetQuery: () => set({ query: EMPTY_QUERY }),
   applyDefaultView: () => set((s) => ({ query: { ...EMPTY_QUERY, ...s.defaultView } })),
 
+  saveDefaultSort: async (sort) => {
+    const defaultView = { ...get().defaultView, sort }
+    set({ defaultView })
+    await dbSaveDefaultView(defaultView)
+  },
   saveDefaultView: async () => {
     const defaultView = viewOf(get().query)
     set({ defaultView })

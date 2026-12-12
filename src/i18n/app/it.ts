@@ -99,6 +99,8 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'sort.name_desc': "Nome Z–A",
   'sort.recent': "Aggiunti di recente",
   'sort.birthday': "Compleanni",
+  'sort.oldest': "Più vecchie prima",
+  'sort.tag': "Etichetta",
   'filter.untagged': "Senza etichetta",
   'filter.hiding': "nascondendo {tags}",
   'when.today': "oggi",

@@ -4,11 +4,9 @@ import {
   DEFAULT_VIEW,
   describeView,
   sameView,
-  sortLabel,
   tagState,
   UNTAGGED,
   viewOf,
-  type SortKey,
 } from '../lib/filter'
 import { isList } from '../lib/lists'
 import { useBookStore } from '../stores/bookStore'
@@ -20,12 +18,10 @@ import { MapChip } from './MapChip'
 import { useT } from '../i18n'
 import { buttonClass } from '@unisim/sdk'
 import { btnSubtle, inputCls, label, onWeb } from './ui'
-import { PickChip } from './SuiteChips'
 
 // The orders offered as buttons. `birthday` is not among them on purpose — it
 // is the switch above, for the reason in this file's doc comment — but its
 // label lives in the same table so the saved-default line can still name it.
-const SORTS: SortKey[] = ['name', 'name-desc', 'recent']
 
 /**
  * The search box, and everything else behind one ⚙️ button.
@@ -98,7 +94,9 @@ export function FilterBar({
   // other part of the query is invisible while the panel is shut, which is
   // exactly what the badge is for — a list quietly filtered down to four
   // people with no visible reason is the failure this prevents.
-  const active = query.tagIds.length + query.hiddenTagIds.length + (birthdays ? 1 : 0) + (!birthdays && query.sort !== 'name' ? 1 : 0)
+  // The order isn't counted: it has its own Order by bar on the list
+  // (ContactList, 2026-12-12), always on screen at the top.
+  const active = query.tagIds.length + query.hiddenTagIds.length
   const dirty = active > 0 || query.text.trim() !== ''
 
   // Escape and click-away, both only while the panel is open, so tapping a
@@ -144,16 +142,6 @@ export function FilterBar({
         {/* The map lives here (James, 2026-11-30: "Make the map icon more
             discrete by putting it in the filters tab"). */}
         <div className="flex flex-wrap items-center gap-2">
-        <PickChip
-          selected={birthdays}
-          icon={<span aria-hidden>🎂</span>}
-          // Back to Name A–Z when switched off, not to whatever it was
-          // before: remembering the previous order means the list can land
-          // somewhere the user did not choose and cannot see the reason for.
-          onClick={() => setQuery({ sort: birthdays ? 'name' : 'birthday' })}
-        >
-          {t('sort.birthday')}
-        </PickChip>
         <MapChip from="contacts" />
         </div>
         {birthdays && (
@@ -163,21 +151,9 @@ export function FilterBar({
         )}
       </section>
 
-      {/* The order buttons are meaningless while the birthdays view is on —
-          that view IS an order — so they are hidden rather than left there
-          showing a value that is not what the list is doing. */}
-      {!birthdays && (
-        <section>
-          <span className={label}>{t('filter.order')}</span>
-          <div className="flex flex-wrap gap-2">
-            {SORTS.map((s) => (
-              <PickChip key={s} selected={query.sort === s} onClick={() => setQuery({ sort: s })}>
-                {sortLabel(s)}
-              </PickChip>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* The order (Name, Date, Birthday, Tag) moved to the Order by bar
+          over the list (James, 2026-12-12: "do the same bottom bar for
+          people"), so it isn't here twice. */}
 
       <section>
         <span className={label}>{t('field.tags')}</span>

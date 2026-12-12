@@ -9,7 +9,7 @@ import {
   usePullHint,
   useSearchRequests,
 } from '@unisim/sdk'
-import { DEFAULT_VIEW, describeView, sameView, viewOf } from '../lib/filter'
+import { describeView, viewOf } from '../lib/filter'
 import { useBookStore } from '../stores/bookStore'
 import { useSearchReset } from '../stores/searchStore'
 import { FilterBar } from './FilterBar'
@@ -143,7 +143,10 @@ function PhoneSearch({ onContacts }: { onContacts: boolean }) {
   )
 
   const view = viewOf(query)
-  const filtered = !sameView(view, DEFAULT_VIEW)
+  // Only the tags: the order has its own Order by bar over the list
+  // (ContactList, 2026-12-12), so a "Showing Recently added" line here would
+  // say the same thing twice.
+  const filtered = view.tagIds.length + view.hiddenTagIds.length > 0
 
   return (
     <>
@@ -167,7 +170,7 @@ function PhoneSearch({ onContacts }: { onContacts: boolean }) {
           onClick={openDrawer}
           className="-mt-2 mb-3 flex max-w-full items-baseline gap-1.5 rounded text-left text-xs text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
         >
-          <span className="min-w-0 truncate">{t('search.showing', { view: describeView(view, (id) => tagNames.get(id) ?? null) })}</span>
+          <span className="min-w-0 truncate">{t('search.showing', { view: describeView(view, (id) => tagNames.get(id) ?? null, false) })}</span>
           <span className="shrink-0 font-medium text-orange-400">{t('search.change')}</span>
         </button>
       )}

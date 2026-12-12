@@ -12,7 +12,7 @@ import { keptOffContacts } from './lists'
  * list with people who have none is a worse answer to "whose birthday is
  * coming up" than a shorter list is.
  */
-export const SORT_KEYS = ['name', 'name-desc', 'recent', 'birthday'] as const
+export const SORT_KEYS = ['name', 'name-desc', 'recent', 'oldest', 'birthday', 'tag'] as const
 export type SortKey = (typeof SORT_KEYS)[number]
 
 /**
@@ -28,7 +28,9 @@ const SORT_KEYS_I18N = {
   name: 'sort.name',
   'name-desc': 'sort.name_desc',
   recent: 'sort.recent',
+  oldest: 'sort.oldest',
   birthday: 'sort.birthday',
+  tag: 'sort.tag',
 } as const
 
 /** "Name A–Z", in the language on screen. */
@@ -125,7 +127,7 @@ export function cycleTag(
  * raw: a default saved before a tag was deleted should read as the tags that
  * are left, not as a line of gibberish.
  */
-export function describeView(view: View, tagName: (id: string) => string | null): string {
+export function describeView(view: View, tagName: (id: string) => string | null, withSort = true): string {
   const t = currentT()
   const list = (ids: string[]) => {
     const names = ids
@@ -136,7 +138,7 @@ export function describeView(view: View, tagName: (id: string) => string | null)
   }
   const shown = list(view.tagIds)
   const hidden = list(view.hiddenTagIds)
-  return [sortLabel(view.sort), shown, hidden && t('filter.hiding', { tags: hidden })]
+  return [withSort && sortLabel(view.sort), shown, hidden && t('filter.hiding', { tags: hidden })]
     .filter(Boolean)
     .join(' · ')
 }
@@ -265,6 +267,11 @@ export function compare(sort: SortKey, today: Today): (a: Contact, b: Contact) =
       return (a, b) => byName(b, a)
     case 'recent':
       return (a, b) => b.createdAt - a.createdAt || byName(a, b)
+    case 'oldest':
+      return (a, b) => a.createdAt - b.createdAt || byName(a, b)
+    // By tag: the list groups people under their tags (ContactList); within a
+    // group, A to Z.
+    case 'tag':
     case 'birthday':
       // Soonest first. Anyone reaching this comparator has a birthday — the
       // filter above dropped the rest — but the `?? Infinity` keeps it total

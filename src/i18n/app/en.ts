@@ -121,6 +121,8 @@ export const appEn = {
   'sort.name_desc': "Name Z–A",
   'sort.recent': "Recently added",
   'sort.birthday': "Birthdays",
+  'sort.oldest': "Oldest first",
+  'sort.tag': "Tag",
   'filter.untagged': "Untagged",
   'filter.hiding': "hiding {tags}",
   'when.today': "today",

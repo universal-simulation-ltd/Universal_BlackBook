@@ -99,6 +99,8 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'sort.name_desc': "Ad Z–A",
   'sort.recent': "Son eklenenler",
   'sort.birthday': "Doğum günleri",
+  'sort.oldest': "Önce en eski",
+  'sort.tag': "Etiket",
   'filter.untagged': "Etiketsiz",
   'filter.hiding': "gizlenen: {tags}",
   'when.today': "bugün",

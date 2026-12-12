@@ -99,6 +99,8 @@ export const appPtBR: Partial<Record<AppKey, string>> = {
   'sort.name_desc': "Nome Z–A",
   'sort.recent': "Adicionados recentemente",
   'sort.birthday': "Aniversários",
+  'sort.oldest': "Mais antigas primeiro",
+  'sort.tag': "Etiqueta",
   'filter.untagged': "Sem etiqueta",
   'filter.hiding': "ocultando {tags}",
   'when.today': "hoje",

@@ -1,4 +1,6 @@
 import { useId, useMemo, useRef, useState } from 'react'
+import { useDefaultView } from '@unisim/sdk'
+import { DirectionSwitch, OrderPicker } from './OrderPicker'
 import { Elsewhere } from './Elsewhere'
 import { addContactFromSearch } from './addFromSearch'
 import { saveBlob } from '@unisim/media/save'
@@ -11,7 +13,7 @@ import {
   todayParts,
   type NextBirthday,
 } from '../lib/birthday'
-import { addedWhen, hiddenBirthdays, hiddenFromList, isSearching, lastAdded, pinnedContacts, runQuery, searchSeed } from '../lib/filter'
+import { type SortKey, addedWhen, hiddenBirthdays, hiddenFromList, isSearching, lastAdded, pinnedContacts, runQuery, searchSeed } from '../lib/filter'
 import { copyText } from '../lib/clipboard'
 import { toCsv } from '../lib/csv'
 import { toRecipients } from '../lib/emailList'
@@ -25,7 +27,7 @@ import { SwipeRow, type SwipeAction, type SwipeSide as Side } from '@unisim/sdk'
 import { useMove } from './MoveTo'
 import { FocusActions, SelectFrame, selectAct, selectDanger, UndoBar, useHold, useLeaveSelection, useUndo } from './SwipeActions'
 import { ListChip } from './ListChip'
-import { TagDot } from './TagChip'
+import { TagChip, TagDot } from './TagChip'
 import { TagPicker } from './TagPicker'
 import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, onWeb, orbitRow, PlusIcon } from './ui'
 import { currentT, useT } from '../i18n'
@@ -130,6 +132,17 @@ function showAction(contact: Contact, onAction: () => void): SwipeAction {
 /** `onImport` opens Import (ImportPanel) — offered from the empty book, where a
  *  newcomer who already keeps their people in a spreadsheet or another app
  *  would otherwise have to find it in the Actions menu. */
+/** The People tab's Order by chips; each maps onto one or two `query.sort` keys. */
+type PeopleOrder = 'name' | 'date' | 'birthday' | 'tag'
+const PEOPLE_ORDERS: readonly PeopleOrder[] = ['name', 'date', 'birthday', 'tag']
+/** The sort an order starts on when picked: A to Z, newest first. */
+const FIRST_SORT: Record<PeopleOrder, SortKey> = { name: 'name', date: 'recent', birthday: 'birthday', tag: 'tag' }
+function orderOf(sort: SortKey): PeopleOrder {
+  if (sort === 'recent' || sort === 'oldest') return 'date'
+  if (sort === 'birthday' || sort === 'tag') return sort
+  return 'name'
+}
+
 export function ContactList({ onImport }: { onImport?: () => void } = {}) {
   const t = useT()
   const contacts = useBookStore((s) => s.contacts)
@@ -241,6 +254,69 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
     [contacts, listIds],
   )
   const birthdays = query.sort === 'birthday'
+
+  // Order by (James, 2026-12-12: "do the same bottom bar for people i.e order
+  // by date, birthdays, tags"), the To-do and Notes row. ⚠️ ONE source of
+  // truth: the order is still `query.sort`, which the saved "Opens on" view
+  // holds too. A double tap makes it the default the To-do way (the SDK's
+  // default, so the dot, the pop and Tune's Reset to defaults all work) and
+  // also writes it into the saved view, so the two never disagree.
+  const setQuery = useBookStore((s) => s.setQuery)
+  const saveDefaultSort = useBookStore((s) => s.saveDefaultSort)
+  const savedSort = useBookStore((s) => s.defaultView.sort)
+  const order = orderOf(query.sort)
+  const dv = useDefaultView<PeopleOrder>('people-order', orderOf(savedSort), { views: PEOPLE_ORDERS })
+  const pickOrder = (o: PeopleOrder) => {
+    const next: SortKey = o === order ? query.sort : FIRST_SORT[o]
+    if (dv.tap(o)) void saveDefaultSort(next)
+    if (next !== query.sort) setQuery({ sort: next })
+  }
+  const nameDesc = query.sort === 'name-desc'
+  const oldestFirst = query.sort === 'oldest'
+  const [shutGroups, setShutGroups] = useState<Set<string>>(() => new Set())
+  const groups = useMemo(() => {
+    if (query.sort !== 'tag' || showingPins) return null
+    const usable = tags.filter((tg) => !listIds.has(tg.id) && !query.hiddenTagIds.includes(tg.id))
+    const ids = new Set(tags.filter((tg) => !listIds.has(tg.id)).map((tg) => tg.id))
+    const out: { tag: Tag | null; people: Contact[] }[] = usable
+      .map((tag) => ({ tag, people: visible.filter((c) => c.tagIds.includes(tag.id)) }))
+      .filter((g) => g.people.length > 0)
+    const untagged = visible.filter((c) => !c.tagIds.some((id) => ids.has(id)))
+    if (untagged.length) out.push({ tag: null, people: untagged })
+    return out
+  }, [query.sort, query.hiddenTagIds, showingPins, tags, listIds, visible])
+  const orderPicker = contacts.length > 1 && !showingPins && (
+    <OrderPicker
+      label={t('todo.order_by')}
+      state={{ order, pick: pickOrder, dv }}
+      options={[
+        { id: 'name', label: t('todo.order_name') },
+        { id: 'date', label: t('notes.order_date') },
+        { id: 'birthday', label: t('sort.birthday') },
+        { id: 'tag', label: t('todo.order_tag') },
+      ]}
+      after={(o) =>
+        o === 'name' ? (
+          <DirectionSwitch
+            top="A"
+            bottom="Z"
+            up={nameDesc}
+            label={`${nameDesc ? t('todo.order_za') : t('todo.order_az')}. ${nameDesc ? t('todo.order_to_az') : t('todo.order_to_za')}`}
+            onFlip={() => setQuery({ sort: nameDesc ? 'name' : 'name-desc' })}
+          />
+        ) : o === 'date' && (
+          <DirectionSwitch
+            top={t('notes.new_short')}
+            bottom={t('notes.old_short')}
+            up={oldestFirst}
+            label={`${oldestFirst ? t('notes.oldest_first') : t('notes.newest_first')}. ${oldestFirst ? t('notes.to_newest') : t('notes.to_oldest')}`}
+            onFlip={() => setQuery({ sort: oldestFirst ? 'recent' : 'oldest' })}
+          />
+        )
+      }
+    />
+  )
+
   const hidden = useMemo(
     () => (birthdays ? hiddenBirthdays(contacts, today) : []),
     [birthdays, contacts, today],
@@ -357,6 +433,91 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
     )
   }
 
+  /** One person's card in the list; `key` is unique per row (see Order by ▸ Tag). */
+  const personRow = (c: Contact, key: string) => (
+      <li key={key} className="bb-todo" onTouchStart={selecting ? undefined : holdCard(c.id)}>
+        {selecting ? (
+          <SelectableRow
+            contact={c}
+            byId={byId}
+            selected={selected.has(c.id)}
+            onToggle={() => toggle(c.id)}
+            countdown={birthdays ? nextBirthday(c.birthdate, today) : null}
+            age={currentAge(c.birthdate, today)}
+          />
+        ) : (
+        <SwipeRow
+          className="h-full rounded-xl"
+          focusActions={false}
+          open={openRow?.id === key ? openRow.side : null}
+          onOpenChange={(side) => setOpenRow(side ? { id: key, side } : null)}
+          right={deleteAction(c, () => removeWithUndo([c]))}
+          // Swipe RIGHT to hide, and only where hiding means something.
+          // In every other view the row has no left action at all, which
+          // makes that direction a wall rather than a gesture that opens
+          // onto nothing.
+          left={
+            birthdays
+              ? hideAction(c, () => {
+                  void setBirthdayHidden(c.id, true)
+                  setOpenRow(null)
+                })
+              : c.hideFromList
+                ? // Only reachable while SEARCHING — a hidden person is in
+                  // the results but not the list, and the same gesture that
+                  // put them away is the one that brings them back.
+                  showInListAction(c, () => {
+                    void setListHidden(c.id, false)
+                    setOpenRow(null)
+                  })
+                : hideFromListAction(c, () => {
+                    void setListHidden(c.id, true)
+                    setOpenRow(null)
+                  })
+          }
+        >
+          <ContactRow
+            contact={c}
+            byId={byId}
+            // Every card is a button that opens the contact, in the
+            // birthdays view as much as anywhere else — the point of being
+            // told it is somebody's birthday in nine days is being one tap
+            // from their email address and the note about their kids.
+            onOpen={() => openContact(c.id)}
+            countdown={birthdays ? nextBirthday(c.birthdate, today) : null}
+            age={currentAge(c.birthdate, today)}
+            // Only in the birthdays view. Elsewhere the card is a contact
+            // and the flag would mean nothing on it.
+            onToggleHidden={
+              birthdays
+                ? () => void setBirthdayHidden(c.id, true)
+                : () => void setListHidden(c.id, !c.hideFromList)
+            }
+            hideLabel={
+              birthdays
+                ? { on: 'birthdays', hidden: false }
+                : { on: 'list', hidden: Boolean(c.hideFromList) }
+            }
+            dimmed={Boolean(c.hideFromList)}
+            swipeHides
+            select={
+              web
+                ? { checked: sel.has(c.id), onChange: () => sel.toggle(c.id), label: t('nsel.select_label', { title: who(c) }) }
+                : undefined
+            }
+          />
+          <FocusActions
+            actions={[
+              // The website's tick box is reachable by itself.
+              ...(web ? [] : [{ label: t('nsel.select_label', { title: who(c) }), onClick: () => setSelected(new Set([c.id])) }]),
+              { label: t('swipe.delete_label', { name: who(c) }), onClick: () => removeWithUndo([c]) },
+            ]}
+          />
+        </SwipeRow>
+        )}
+      </li>
+  )
+
   // ⚠️ An empty list has TWO causes and they need different words. "Nobody has
   // a birthday recorded" — or "nobody matches that" — is a lie when the truth
   // is that you hid everybody, and it is a lie that hides its own undo: the
@@ -364,6 +525,9 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
   if (visible.length === 0 && hidden.length === 0 && tidiedAway.length === 0) {
     return (
       <>
+      {/* Kept on an empty list: Birthdays with nobody to show still needs a
+          way back to another order. */}
+      {!phoneKit && orderPicker}
       {/* Above what the search found (James, 2026-10-23), here above "nobody
           matches" as much as above a list of results. */}
       {searching && !birthdays && <AddFromSearch text={query.text} className="mb-3" />}
@@ -376,12 +540,14 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
       </div>
       {!birthdays && <Elsewhere here="contacts" query={query.text} />}
       {undoBars}
+      {phoneKit && orderPicker}
       </>
     )
   }
 
   return (
     <>
+      {!phoneKit && !selecting && orderPicker}
       {searching && !selecting && <AddFromSearch text={query.text} className="mb-3" />}
       {showRecent && !selecting && (
         <section aria-labelledby={recentId} className="mb-3">
@@ -545,91 +711,51 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
           onDone={() => setSelected(null)}
         />
       )}
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        {visible.map((c) => (
-          <li key={c.id} className="bb-todo" onTouchStart={selecting ? undefined : holdCard(c.id)}>
-            {selecting ? (
-              <SelectableRow
-                contact={c}
-                byId={byId}
-                selected={selected.has(c.id)}
-                onToggle={() => toggle(c.id)}
-                countdown={birthdays ? nextBirthday(c.birthdate, today) : null}
-                age={currentAge(c.birthdate, today)}
-              />
-            ) : (
-            <SwipeRow
-              className="h-full rounded-xl"
-              focusActions={false}
-              open={openRow?.id === c.id ? openRow.side : null}
-              onOpenChange={(side) => setOpenRow(side ? { id: c.id, side } : null)}
-              right={deleteAction(c, () => removeWithUndo([c]))}
-              // Swipe RIGHT to hide, and only where hiding means something.
-              // In every other view the row has no left action at all, which
-              // makes that direction a wall rather than a gesture that opens
-              // onto nothing.
-              left={
-                birthdays
-                  ? hideAction(c, () => {
-                      void setBirthdayHidden(c.id, true)
-                      setOpenRow(null)
-                    })
-                  : c.hideFromList
-                    ? // Only reachable while SEARCHING — a hidden person is in
-                      // the results but not the list, and the same gesture that
-                      // put them away is the one that brings them back.
-                      showInListAction(c, () => {
-                        void setListHidden(c.id, false)
-                        setOpenRow(null)
-                      })
-                    : hideFromListAction(c, () => {
-                        void setListHidden(c.id, true)
-                        setOpenRow(null)
-                      })
-              }
-            >
-              <ContactRow
-                contact={c}
-                byId={byId}
-                // Every card is a button that opens the contact, in the
-                // birthdays view as much as anywhere else — the point of being
-                // told it is somebody's birthday in nine days is being one tap
-                // from their email address and the note about their kids.
-                onOpen={() => openContact(c.id)}
-                countdown={birthdays ? nextBirthday(c.birthdate, today) : null}
-                age={currentAge(c.birthdate, today)}
-                // Only in the birthdays view. Elsewhere the card is a contact
-                // and the flag would mean nothing on it.
-                onToggleHidden={
-                  birthdays
-                    ? () => void setBirthdayHidden(c.id, true)
-                    : () => void setListHidden(c.id, !c.hideFromList)
-                }
-                hideLabel={
-                  birthdays
-                    ? { on: 'birthdays', hidden: false }
-                    : { on: 'list', hidden: Boolean(c.hideFromList) }
-                }
-                dimmed={Boolean(c.hideFromList)}
-                swipeHides
-                select={
-                  web
-                    ? { checked: sel.has(c.id), onChange: () => sel.toggle(c.id), label: t('nsel.select_label', { title: who(c) }) }
-                    : undefined
-                }
-              />
-              <FocusActions
-                actions={[
-                  // The website's tick box is reachable by itself.
-                  ...(web ? [] : [{ label: t('nsel.select_label', { title: who(c) }), onClick: () => setSelected(new Set([c.id])) }]),
-                  { label: t('swipe.delete_label', { name: who(c) }), onClick: () => removeWithUndo([c]) },
-                ]}
-              />
-            </SwipeRow>
-            )}
-          </li>
-        ))}
-      </ul>
+      {groups ? (
+        // Order by ▸ Tag: a fold per tag, then Untagged. Somebody with two tags
+        // is under both, so a row's key (and which one is swiped open) is
+        // group and person together.
+        <div className="space-y-3">
+          {groups.map((g) => {
+            const gid = g.tag?.id ?? 'untagged'
+            const shut = shutGroups.has(gid)
+            return (
+              <section key={gid}>
+                <button
+                  type="button"
+                  onClick={() => setShutGroups((prev) => {
+                    const next = new Set(prev)
+                    if (shut) next.delete(gid)
+                    else next.add(gid)
+                    return next
+                  })}
+                  aria-expanded={!shut}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                >
+                  <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 transition-transform ${shut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
+                    <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
+                  </svg>
+                  {g.tag ? (
+                    <TagChip name={g.tag.name} colour={g.tag.colour} pattern={g.tag.pattern} />
+                  ) : (
+                    <span className="font-medium text-slate-400">{t('filter.untagged')}</span>
+                  )}
+                  <span className="tabular-nums">{g.people.length}</span>
+                </button>
+                {!shut && (
+                  <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                    {g.people.map((c) => personRow(c, `${gid}:${c.id}`))}
+                  </ul>
+                )}
+              </section>
+            )
+          })}
+        </div>
+      ) : (
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {visible.map((c) => personRow(c, c.id))}
+        </ul>
+      )}
 
       {/* The drawers are not selectable, so they step aside while selecting
           rather than sit there as cards a tap would unexpectedly open. */}
@@ -808,6 +934,8 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
       {/* Then what the same search finds on the other tabs (James, 2026-11-18). */}
       {!birthdays && !selecting && <div className="mt-6"><Elsewhere here="contacts" query={query.text} /></div>}
       {undoBars}
+      {/* The phone's bar floats over the tab bar (native.css ▸ .bb-orderbar). */}
+      {phoneKit && orderPicker}
       {pending && (
         <ConfirmDelete
           contact={pending}
