@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useScrollHint } from '@unisim/sdk'
 import { usePhoneKit } from '../native/kit'
 import type { useOrder } from './useOrder'
-import { PickChip } from './SuiteChips'
+import { ActionChip, PickChip } from './SuiteChips'
 
 /**
  * The "Order by" row (see useOrder): a tap orders the list, a double tap
@@ -87,12 +87,14 @@ function useAtTop(on: boolean) {
  */
 export function DirectionSwitch({ top, bottom, up = false, label, onFlip }: { top: string; bottom: string; up?: boolean; label: string; onFlip: () => void }) {
   return (
-    <button
-      type="button"
+    // The chips' own outline and shape (James, 2026-12-12: "make the secondary
+    // box (A-Z) outline same as the chips"): an SDK action chip, with the two
+    // marks and the arrow packed small inside it.
+    <ActionChip
       onClick={onFlip}
       aria-label={label}
       title={label}
-      className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-0.5 rounded-lg border border-slate-700 px-1.5 text-[10px] font-bold leading-none text-slate-300 hover:border-slate-500 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+      style={{ gap: 2, fontSize: 10, fontWeight: 700, lineHeight: 1, paddingTop: 0, paddingBottom: 0 }}
     >
       <span aria-hidden className="flex flex-col items-center gap-px">
         <span>{top}</span>
@@ -101,6 +103,6 @@ export function DirectionSwitch({ top, bottom, up = false, label, onFlip }: { to
       <svg aria-hidden viewBox="0 0 12 20" className={`h-4 w-2.5 transition-transform duration-200 ${up ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M6 3v14M2.5 13.5 6 17l3.5-3.5" />
       </svg>
-    </button>
+    </ActionChip>
   )
 }
