@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { useScrollHint } from '@unisim/sdk'
+import { Pair, useScrollHint } from '@unisim/sdk'
 import { usePhoneKit } from '../native/kit'
 import type { useOrder } from './useOrder'
-import { ActionChip, PickChip } from './SuiteChips'
+import { PickChip } from './SuiteChips'
 
 /**
  * The "Order by" row (see useOrder): a tap orders the list, a double tap
@@ -85,25 +85,21 @@ function useAtTop(on: boolean) {
  * A to Z), `up` = the other way. The label says what it is now and what a tap
  * does.
  */
-export function DirectionSwitch({ top, bottom, up = false, label, onFlip }: { top: string; bottom: string; up?: boolean; label: string; onFlip: () => void }) {
+export function DirectionSwitch({ first, second, secondOn = false, label, onFlip }: { first: string; second: string; secondOn?: boolean; label: string; onFlip: () => void }) {
+  // Two named answers the reader needs to see, so the suite's Pair
+  // (BRANDING.md → Switches and ticks, 2026-12-12): "A–Z | Z–A",
+  // "New | Old", "1–9 | 9–1". Choosing the other one flips the order.
   return (
-    // The chips' own shape, quiet (James, 2026-12-12: "make the secondary box
-    // (A-Z) outline same as the chips … not the light just the border shape"):
-    // the SDK's hairline chip, no lit edge, the marks and arrow packed small.
-    <ActionChip
-      className="u-chip--quiet"
-      onClick={onFlip}
-      aria-label={label}
-      title={label}
-      style={{ gap: 2, fontSize: 10, fontWeight: 700, lineHeight: 1, paddingTop: 0, paddingBottom: 0, minHeight: 28 }}
-    >
-      <span aria-hidden className="flex flex-col items-center gap-px">
-        <span>{top}</span>
-        <span>{bottom}</span>
-      </span>
-      <svg aria-hidden viewBox="0 0 12 20" className={`h-4 w-2.5 transition-transform duration-200 ${up ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M6 3v14M2.5 13.5 6 17l3.5-3.5" />
-      </svg>
-    </ActionChip>
+    <Pair
+      label={label}
+      value={secondOn ? 'second' : 'first'}
+      onChange={(v) => {
+        if ((v === 'second') !== secondOn) onFlip()
+      }}
+      options={[
+        { value: 'first', label: first },
+        { value: 'second', label: second },
+      ]}
+    />
   )
 }

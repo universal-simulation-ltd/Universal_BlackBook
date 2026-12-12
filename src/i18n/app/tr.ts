@@ -559,7 +559,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'map.place': "Yer",
   'pref.form': "Kişi formu",
   'pref.other': "Diğer ayarlar",
-  'pref.form_note': "Birini eklerken hemen görünecek alanları aç. Diğerleri Daha fazla altında kalır. İçinde bir şey olan alan her zaman görünür.",
+  'pref.form_note': "Birini eklerken hemen görünecek alanları işaretle. Diğerleri Daha fazla altında kalır. İçinde bir şey olan alan her zaman görünür.",
   'pref.opens_on': "Açılış görünümü",
   'form.notes_full': "Notlar, tam ekran",
   'el.name_placeholder': "Kitap kulübü",

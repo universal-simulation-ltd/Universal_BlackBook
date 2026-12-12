@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSettingsStore } from '../stores/settingsStore'
 import { askForLocation } from './currentLocation'
 import { askForMotion } from '../lib/shake'
-import { switchCls } from './ui'
+import { Switch } from '@unisim/sdk'
 import { useT } from '../i18n'
 import { phoneScreens } from '../native/shell'
 
@@ -32,12 +32,10 @@ export function AppSwitchesPreference() {
     {/* Asks for the device's position the moment it is ticked (and only
         then); a refusal unticks it again and says why. */}
     <label className="flex items-start gap-3 py-1.5 text-sm text-slate-200">
-      <input
-        type="checkbox"
-        className={`${switchCls} order-last mt-0.5`}
+      <Switch
+        className="order-last mt-0.5"
         checked={fillLocation}
-        onChange={(e) => {
-          const on = e.target.checked
+        onChange={(on) => {
           setLocationRefused(false)
           set({ fillLocation: on })
           if (on)
@@ -59,12 +57,7 @@ export function AppSwitchesPreference() {
         reminders inside the app, where nothing is on a lock screen. */}
     {phoneScreens() && (
       <label className="flex items-start gap-3 py-1.5 text-sm text-slate-200">
-        <input
-          type="checkbox"
-          className={`${switchCls} order-last mt-0.5`}
-          checked={notifyDetails}
-          onChange={(e) => set({ notifyDetails: e.target.checked })}
-        />
+        <Switch className="order-last mt-0.5" checked={notifyDetails} onChange={(on) => set({ notifyDetails: on })} />
         <span className="flex-1">
           {t('pref.notify_details')}
           <span className="mt-0.5 block text-xs text-slate-400">{t('pref.notify_details_note')}</span>
@@ -75,12 +68,10 @@ export function AppSwitchesPreference() {
         asks for motion here, inside the tap that turns it on. */}
     {phoneScreens() && todos && (
       <label className="flex items-start gap-3 py-1.5 text-sm text-slate-200">
-        <input
-          type="checkbox"
-          className={`${switchCls} order-last mt-0.5`}
-          checked={shakeClear}
-          onChange={(e) => {
-            const on = e.target.checked
+        <Switch
+        className="order-last mt-0.5"
+        checked={shakeClear}
+        onChange={(on) => {
             setMotionRefused(false)
             set({ shakeClear: on })
             if (on)

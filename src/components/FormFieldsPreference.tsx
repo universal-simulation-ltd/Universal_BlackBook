@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { fieldLabel, FORM_FIELDS } from '../lib/formFields'
 import { useSettingsStore } from '../stores/settingsStore'
-import { switchCls } from './ui'
+import { Tick } from '@unisim/sdk'
 import { useT } from '../i18n'
 
 /**
@@ -9,6 +9,9 @@ import { useT } from '../i18n'
  * straight away, and which wait under "More" (owner's request, 2026-09-29).
  * The contact form's "Customise fields" button opens Tune this app scrolled
  * to here.
+ *
+ * A pick list, so each field is the suite's Tick (BRANDING.md → Switches and
+ * ticks, 2026-12-12), not a switch.
  *
  * ⚠️ Every box starts UNticked, like every switch in this app: unticked is
  * the plain form — Name and Notes, and the rest under More. So a box is worded
@@ -37,15 +40,10 @@ export function FormFieldsPreference() {
         {t('pref.form')}
       </p>
       <p className="mb-2 mt-0.5 text-xs text-slate-400">{t('pref.form_note')}</p>
-      <div>
+      <div className="grid grid-cols-2 gap-x-4">
         {FORM_FIELDS.filter((f) => f !== 'lists' || emailLists).map((f) => (
-          <label key={f} className="flex min-h-[40px] items-center justify-between gap-3 py-1 text-sm text-slate-200">
-            <input
-              type="checkbox"
-              className={`${switchCls} order-last`}
-              checked={shown.includes(f)}
-              onChange={(e) => toggle(f, e.target.checked)}
-            />
+          <label key={f} className="flex items-center gap-3 py-1 text-sm text-slate-200">
+            <Tick checked={shown.includes(f)} onChange={(on) => toggle(f, on)} />
             {fieldLabel(f)}
           </label>
         ))}

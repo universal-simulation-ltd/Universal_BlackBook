@@ -623,26 +623,26 @@ export function TodoView() {
           </ActionChip>
         ) : o === 'date' ? (
           <DirectionSwitch
-            top="1"
-            bottom="9"
-            up={!dateOldest}
-            label={`${dateOldest ? t('notes.oldest_first') : t('notes.newest_first')}. ${dateOldest ? t('notes.to_newest') : t('notes.to_oldest')}`}
+            first={t('notes.new_short')}
+            second={t('notes.old_short')}
+            secondOn={dateOldest}
+            label={t('todo.order_by')}
             onFlip={flipDate}
           />
         ) : o === 'deadline' ? (
           <DirectionSwitch
-            top="1"
-            bottom="9"
-            up={deadlineLatest}
-            label={`${deadlineLatest ? t('todo.latest_first') : t('todo.soonest_first')}. ${deadlineLatest ? t('todo.to_soonest') : t('todo.to_latest')}`}
+            first="1–9"
+            second="9–1"
+            secondOn={deadlineLatest}
+            label={t('todo.order_by')}
             onFlip={flipDeadline}
           />
         ) : o === 'name' && (
           <DirectionSwitch
-            top="A"
-            bottom="Z"
-            up={nameDesc}
-            label={`${nameDesc ? t('todo.order_za') : t('todo.order_az')}. ${nameDesc ? t('todo.order_to_az') : t('todo.order_to_za')}`}
+            first="A–Z"
+            second="Z–A"
+            secondOn={nameDesc}
+            label={t('todo.order_by')}
             onFlip={flipName}
           />
         )

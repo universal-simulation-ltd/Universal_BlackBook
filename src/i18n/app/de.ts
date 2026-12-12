@@ -559,7 +559,7 @@ export const appDe: Partial<Record<AppKey, string>> = {
   'map.place': "Ort",
   'pref.form': "Personenformular",
   'pref.other': "Weitere Einstellungen",
-  'pref.form_note': "Schalte die Felder ein, die gleich angezeigt werden sollen, wenn du jemanden hinzufügst. Die übrigen bleiben unter Mehr. Ein Feld mit Inhalt wird immer angezeigt.",
+  'pref.form_note': "Hake die Felder an, die gleich angezeigt werden sollen, wenn du jemanden hinzufügst. Die übrigen bleiben unter Mehr. Ein Feld mit Inhalt wird immer angezeigt.",
   'pref.opens_on': "Öffnet mit",
   'form.notes_full': "Notizen, Vollbild",
   'el.name_placeholder': "Buchclub",

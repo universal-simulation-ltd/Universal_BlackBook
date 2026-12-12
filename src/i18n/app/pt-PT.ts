@@ -559,7 +559,7 @@ export const appPtPT: Partial<Record<AppKey, string>> = {
   'map.place': "Local",
   'pref.form': "Formulário de pessoa",
   'pref.other': "Outras definições",
-  'pref.form_note': "Ative os campos a mostrar logo quando adiciona alguém. Os restantes ficam em Mais. Um campo preenchido aparece sempre.",
+  'pref.form_note': "Marque os campos a mostrar logo quando adiciona alguém. Os restantes ficam em Mais. Um campo preenchido aparece sempre.",
   'pref.opens_on': "Abre em",
   'form.notes_full': "Notas, ecrã inteiro",
   'el.name_placeholder': "Clube de leitura",

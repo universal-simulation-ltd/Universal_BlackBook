@@ -559,7 +559,7 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'map.place': "Lieu",
   'pref.form': "Formulaire de personne",
   'pref.other': "Autres réglages",
-  'pref.form_note': "Activez les champs à afficher tout de suite quand vous ajoutez quelqu’un. Les autres restent sous Plus. Un champ rempli s’affiche toujours.",
+  'pref.form_note': "Cochez les champs à afficher tout de suite quand vous ajoutez quelqu’un. Les autres restent sous Plus. Un champ rempli s’affiche toujours.",
   'pref.opens_on': "S’ouvre sur",
   'form.notes_full': "Notes, plein écran",
   'el.name_placeholder': "Club de lecture",

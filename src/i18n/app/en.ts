@@ -612,7 +612,7 @@ export const appEn = {
   // ── Tune this app rows ────────────────────────────────────────────────────
   'pref.form': "Person form",
   'pref.other': "Other settings",
-  'pref.form_note': "Turn on the fields to show straight away when you add someone. The rest stay under More. A field with something in it always shows.",
+  'pref.form_note': "Tick the fields to show straight away when you add someone. The rest stay under More. A field with something in it always shows.",
   'pref.opens_on': "Opens on",
 
   // ── Notes full screen ─────────────────────────────────────────────────────

@@ -559,7 +559,7 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'map.place': "Luogo",
   'pref.form': "Modulo della persona",
   'pref.other': "Altre impostazioni",
-  'pref.form_note': "Attiva i campi da mostrare subito quando aggiungi qualcuno. Gli altri restano sotto Altro. Un campo con qualcosa dentro si vede sempre.",
+  'pref.form_note': "Spunta i campi da mostrare subito quando aggiungi qualcuno. Gli altri restano sotto Altro. Un campo con qualcosa dentro si vede sempre.",
   'pref.opens_on': "Si apre su",
   'form.notes_full': "Note, a schermo intero",
   'el.name_placeholder': "Club del libro",
