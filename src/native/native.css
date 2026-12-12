@@ -689,3 +689,15 @@ html.bb-phone body {
     animation: none;
   }
 }
+
+/* Tune's editors on their own pages (TuneScreen ▸ TuneSubPage): the first
+   section loses the divider it has under Tune's switches, and its heading,
+   which the page title already says (Opens on keeps its own on Tab order). */
+.bb-tunepage > fieldset:first-child {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 0;
+}
+.bb-tunepage > fieldset:first-child > p[aria-hidden] {
+  display: none;
+}

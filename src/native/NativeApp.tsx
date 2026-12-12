@@ -56,7 +56,7 @@ import { useNativeNav } from './nav'
 import { SignInContent } from './SignInScreen'
 import { BookTitle } from './Account'
 import { PhoneLinkified } from './PhoneLinks'
-import { TuneContent } from './TuneScreen'
+import { TuneContent, TuneSubPage } from './TuneScreen'
 import { DueReminders, useAllReminders } from '../components/Reminders'
 import { UndoBar, useUndo } from '../components/SwipeActions'
 import { NoteLayers } from '../components/NoteView'
@@ -103,6 +103,7 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
   const contactsOn = useSettingsStore((s) => s.contacts)
   const placesOn = useSettingsStore((s) => s.places)
   const tuning = useSettingsStore((s) => s.tune !== null)
+  const tuneFocus = useSettingsStore((s) => s.tune?.focus ?? null)
   const closeTune = useSettingsStore((s) => s.closeTune)
   const reopenParked = useBookStore((s) => s.reopenParked)
   const nav = useNativeNav()
@@ -344,6 +345,18 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
         {tuning && (
           // "Customise fields" from the contact form: Tune this app over it,
           // and back to the form (with the new fields) on the way out.
+          tuneFocus ? (
+            // Straight onto the editor asked for: the form's fields, or the
+            // matrix's names from the To-do tab.
+            <TuneSubPage
+              which={tuneFocus === 'fields' ? 'form' : 'matrix'}
+              backLabel={tuneFocus === 'fields' ? t('back_to_form') : t('tab_todos')}
+              onBack={() => {
+                closeTune()
+                if (tuneFocus === 'fields') reopenParked()
+              }}
+            />
+          ) : (
           <Page
             title={t('tab_tune_title')}
             backLabel={t('back_to_form')}
@@ -354,6 +367,7 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
           >
             <TuneContent />
           </Page>
+          )
         )}
         {nav.about && (
           <Page title={t('about_title')} backLabel={t('tab_tune')} onBack={() => nav.setAbout(false)}>

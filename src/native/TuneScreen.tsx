@@ -6,7 +6,7 @@
 // online copy) heads it — native/Account.tsx. It replaces the website's ⚙ menu, Actions
 // menu and SDK dialog, none of which the phone app has.
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   LANGUAGE_LABELS,
   SUPPORTED_LANGUAGES,
@@ -15,7 +15,12 @@ import {
   useResetAppDefaults,
   type ThemePref,
 } from '@unisim/sdk'
-import { PREFERENCE_ROWS } from '../appParts'
+import { OpensOnPreference, TodoLayoutPreference } from '../appParts'
+import { AppSwitchesPreference } from '../components/AppSwitchesPreference'
+import { FormFieldsPreference } from '../components/FormFieldsPreference'
+import { MatrixNamesPreference } from '../components/MatrixNamesPreference'
+import { TabOrderPreference } from '../components/TabOrderPreference'
+import { Page } from './layers'
 import { useLockStore } from '../stores/lockStore'
 import { usePanelStore, type Panel } from '../stores/panelStore'
 import { useSettingsStore } from '../stores/settingsStore'
@@ -36,6 +41,9 @@ export function TuneContent() {
   const locked = useLockStore((s) => s.record !== null)
   const resetSettings = useSettingsStore((s) => s.reset)
   const reset = useResetAppDefaults(resetSettings, useThemeStore)
+  const todos = useSettingsStore((s) => s.todos)
+  /** Which of the editors' pages is open over Tune, if any. */
+  const [sub, setSub] = useState<TuneSub | null>(null)
 
   const row = (panel: Panel, label: Key, opts: { value?: string; danger?: boolean } = {}) => (
     <LinkRow label={t(label)} value={opts.value} danger={opts.danger} onClick={() => openPanel(panel)} />
@@ -54,9 +62,19 @@ export function TuneContent() {
       </Group>
 
       <Group title={t('tune_this_app')}>
-        {/* The app's own switches, the same rows the website's Tune this app
-            shows. Every one starts unticked. */}
-        <div className="bb-cardpad space-y-1">{PREFERENCE_ROWS}</div>
+        {/* ⚠️ ONE RULE for what sits here and what gets a page (James,
+            2026-12-12: "it's strange that some settings are not on pages and
+            some are"): a setting you change with one tap (a switch, the
+            colour scheme, the language) is right here; anything that is a
+            list or a set of boxes (tab order, the matrix's names, the person
+            form) is a row that opens its own page, like Tags and Import
+            below. The switches start unticked. */}
+        <div className="bb-cardpad space-y-1">
+          <AppSwitchesPreference />
+        </div>
+        <LinkRow label={t('pref.tab_order')} onClick={() => setSub('tabs')} />
+        {todos && <LinkRow label={t('pref.matrix_names')} onClick={() => setSub('matrix')} />}
+        <LinkRow label={t('pref.form')} onClick={() => setSub('form')} />
       </Group>
 
       <Group title={t('tune_your_book')}>
@@ -91,7 +109,38 @@ export function TuneContent() {
       <p className="px-6 text-center text-[13px] text-slate-500">{t('tune_reset_note')}</p>
 
       <Credit />
+      {sub && <TuneSubPage which={sub} backLabel={t('tab_tune')} onBack={() => setSub(null)} />}
     </>
+  )
+}
+
+export type TuneSub = 'tabs' | 'matrix' | 'form'
+
+/**
+ * One of Tune's editors as its own page: Tab order (with Opens on, and the
+ * To-do layout on a tablet), Matrix names, or the person form's fields. Also
+ * opened straight from the contact form's "Customise fields" and the
+ * matrix's rename button (NativeApp), so those land on the editor itself.
+ */
+export function TuneSubPage({ which, backLabel, onBack }: { which: TuneSub; backLabel: string; onBack: () => void }) {
+  const t = useT()
+  const title = which === 'tabs' ? t('pref.tab_order') : which === 'matrix' ? t('pref.matrix_names') : t('pref.form')
+  return (
+    <Page title={title} backLabel={backLabel} onBack={onBack}>
+      <section className="bb-group">
+        <div className="bb-card bb-cardpad bb-tunepage">
+          {which === 'tabs' && (
+            <>
+              <TabOrderPreference />
+              <OpensOnPreference />
+              <TodoLayoutPreference />
+            </>
+          )}
+          {which === 'matrix' && <MatrixNamesPreference />}
+          {which === 'form' && <FormFieldsPreference />}
+        </div>
+      </section>
+    </Page>
   )
 }
 

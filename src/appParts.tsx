@@ -230,7 +230,7 @@ export function availableTabs(emailLists: boolean, todos: boolean, notes = false
  * anybody who cannot double-tap. Only while there is more than one tab to open
  * on — with Email lists and To-do both off there is only Contacts.
  */
-function OpensOnPreference() {
+export function OpensOnPreference() {
   const emailLists = useSettingsStore((s) => s.emailLists)
   const todos = useSettingsStore((s) => s.todos)
   const notes = useSettingsStore((s) => s.notes)
@@ -278,7 +278,7 @@ function OpensOnPreference() {
  * is on, and in the phone app only on a tablet (a phone has no layouts).
  * Choosing List, the app's own default, forgets the stored one.
  */
-function TodoLayoutPreference() {
+export function TodoLayoutPreference() {
   const todos = useSettingsStore((s) => s.todos)
   const tablet = useMediaQuery(TABLET_QUERY)
   const t = useT()
