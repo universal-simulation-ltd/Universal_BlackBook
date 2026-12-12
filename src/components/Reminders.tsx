@@ -21,7 +21,7 @@ import { useT, type Key } from '../i18n'
 import { DateField } from './DateField'
 import { Modal } from './Modal'
 import { usePhoneKit } from '../native/kit'
-import { btnGhost, btnPrimary, btnSubtle, inputCls, label } from './ui'
+import { btnGhost, btnPrimary, btnSubtle, label, fieldInput, fieldWrap } from './ui'
 
 const REPEAT_KEY: Record<Repeat, Key> = { once: 'rem.once', monthly: 'rem.monthly', yearly: 'rem.yearly' }
 
@@ -53,14 +53,16 @@ export function ReminderEditor({ onSave, onClose, initial }: { onSave: (r: Remin
           <label htmlFor={`${ids}-label`} className={label}>
             {t('rem.label')}
           </label>
-          <input
-            id={`${ids}-label`}
-            className={inputCls}
-            value={text}
-            maxLength={REMINDER_LIMITS.label}
-            placeholder={t('rem.label_placeholder')}
-            onChange={(e) => setText(e.target.value)}
-          />
+          <span className={fieldWrap}>
+            <input
+              id={`${ids}-label`}
+              className={fieldInput}
+              value={text}
+              maxLength={REMINDER_LIMITS.label}
+              placeholder={t('rem.label_placeholder')}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </span>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="min-w-0">
@@ -73,14 +75,16 @@ export function ReminderEditor({ onSave, onClose, initial }: { onSave: (r: Remin
             <label htmlFor={`${ids}-time`} className={label}>
               {t('rem.time')}
             </label>
-            <input
-              id={`${ids}-time`}
-              type="time"
-              required
-              className={inputCls}
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-            />
+            <span className={fieldWrap}>
+              <input
+                id={`${ids}-time`}
+                type="time"
+                required
+                className={fieldInput}
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+              />
+            </span>
           </div>
         </div>
         <fieldset>

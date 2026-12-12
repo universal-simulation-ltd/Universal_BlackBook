@@ -16,7 +16,7 @@ import { LocationFields } from './LocationFields'
 import { newLocation, useCurrentLocation } from './currentLocation'
 import { Modal } from './Modal'
 import { ExpandGlyph, NotesFullscreen } from './NotesFullscreen'
-import { btnDanger, btnGhost, btnPrimary, btnSubtle, CheckIcon, inputCls, BtnKey, label, PinGlyph, textareaCls } from './ui'
+import { btnDanger, btnGhost, btnPrimary, btnSubtle, CheckIcon, BtnKey, label, PinGlyph, textareaCls, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { saveKeyLabel } from '../lib/saveKey'
 
@@ -218,22 +218,24 @@ export function ContactForm({ id }: { id: string }) {
             <label className={lab} htmlFor="cf-email">
               {fieldLabel('email')}
             </label>
-            <input
-              id="cf-email"
-              className={inputCls}
-              // `type="email"` would let the browser block submission on anything
-              // without an @ — including a perfectly good internal address, and
-              // including the empty string on some older engines. The field is
-              // optional and the app never sends mail, so the keyboard hint is
-              // worth having and the validation is not.
-              type="text"
-              inputMode="email"
-              value={draft.email}
-              onChange={(e) => patch({ email: e.target.value })}
-              placeholder="sam@example.com"
-              autoComplete="off"
-              spellCheck={false}
-            />
+            <span className={fieldWrap}>
+              <input
+                id="cf-email"
+                className={fieldInput}
+                // `type="email"` would let the browser block submission on anything
+                // without an @ — including a perfectly good internal address, and
+                // including the empty string on some older engines. The field is
+                // optional and the app never sends mail, so the keyboard hint is
+                // worth having and the validation is not.
+                type="text"
+                inputMode="email"
+                value={draft.email}
+                onChange={(e) => patch({ email: e.target.value })}
+                placeholder="sam@example.com"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </span>
           </div>
         )
       case 'company':
@@ -242,14 +244,16 @@ export function ContactForm({ id }: { id: string }) {
             <label className={lab} htmlFor="cf-company">
               {fieldLabel('company')}
             </label>
-            <input
-              id="cf-company"
-              className={inputCls}
-              value={draft.company ?? ''}
-              onChange={(e) => patch({ company: e.target.value })}
-              placeholder="Acme Ltd"
-              autoComplete="off"
-            />
+            <span className={fieldWrap}>
+              <input
+                id="cf-company"
+                className={fieldInput}
+                value={draft.company ?? ''}
+                onChange={(e) => patch({ company: e.target.value })}
+                placeholder="Acme Ltd"
+                autoComplete="off"
+              />
+            </span>
           </div>
         )
       case 'phone':
@@ -258,22 +262,24 @@ export function ContactForm({ id }: { id: string }) {
             <label className={lab} htmlFor="cf-phone">
               {fieldLabel('phone')}
             </label>
-            <input
-              id="cf-phone"
-              className={inputCls}
-              // `type="tel"` for the keypad, and it carries no validation of its
-              // own in any engine — which is what this field wants. An address
-              // book holds extensions, "ask for Dave", and numbers in formats no
-              // pattern of ours would predict, and the value is never dialled by
-              // this app.
-              type="tel"
-              inputMode="tel"
-              value={draft.phone}
-              onChange={(e) => patch({ phone: e.target.value })}
-              placeholder="+44 7700 900123"
-              autoComplete="off"
-              spellCheck={false}
-            />
+            <span className={fieldWrap}>
+              <input
+                id="cf-phone"
+                className={fieldInput}
+                // `type="tel"` for the keypad, and it carries no validation of its
+                // own in any engine — which is what this field wants. An address
+                // book holds extensions, "ask for Dave", and numbers in formats no
+                // pattern of ours would predict, and the value is never dialled by
+                // this app.
+                type="tel"
+                inputMode="tel"
+                value={draft.phone}
+                onChange={(e) => patch({ phone: e.target.value })}
+                placeholder="+44 7700 900123"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </span>
           </div>
         )
       case 'address':
@@ -430,15 +436,17 @@ export function ContactForm({ id }: { id: string }) {
           <label className={label} htmlFor="cf-name">
             {t('form.name')}
           </label>
-          <input
-            id="cf-name"
-            className={inputCls}
-            value={draft.name}
-            onChange={(e) => patch({ name: e.target.value })}
-            placeholder="Sam Okonkwo"
-            autoFocus={autoFocusOK() && !onPage}
-            autoComplete="off"
-          />
+          <span className={fieldWrap}>
+            <input
+              id="cf-name"
+              className={fieldInput}
+              value={draft.name}
+              onChange={(e) => patch({ name: e.target.value })}
+              placeholder="Sam Okonkwo"
+              autoFocus={autoFocusOK() && !onPage}
+              autoComplete="off"
+            />
+          </span>
         </div>
 
         {pinnedAbove.map((k) => renderExtra(k))}

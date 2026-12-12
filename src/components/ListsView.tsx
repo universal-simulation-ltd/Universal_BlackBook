@@ -15,7 +15,7 @@ import { useBookStore } from '../stores/bookStore'
 import { ContactRow, ListExport } from './ContactList'
 import { ListChip } from './ListChip'
 import { TagChip } from './TagChip'
-import { btnDanger, emptyBox, orbitCard, btnGhost, btnPrimary, btnSubtle, inputCls, BtnKey, PlusIcon, tabHeading } from './ui'
+import { btnDanger, emptyBox, orbitCard, btnGhost, btnPrimary, btnSubtle, BtnKey, PlusIcon, tabHeading, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { useT } from '../i18n'
@@ -262,17 +262,19 @@ function ListPage({ list, onBack }: { list: Tag; onBack: () => void }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 flex-1">
           {renaming ? (
-            <input
-              className={`${inputCls} max-w-sm`}
-              value={list.name}
-              aria-label={t('lists.name')}
-              autoFocus={autoFocusOK()}
-              onChange={(e) => void renameTag(list.id, e.target.value)}
-              onBlur={() => setRenaming(false)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === 'Escape') setRenaming(false)
-              }}
-            />
+            <span className={`${fieldWrap} max-w-sm`}>
+              <input
+                className={fieldInput}
+                value={list.name}
+                aria-label={t('lists.name')}
+                autoFocus={autoFocusOK()}
+                onChange={(e) => void renameTag(list.id, e.target.value)}
+                onBlur={() => setRenaming(false)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === 'Escape') setRenaming(false)
+                }}
+              />
+            </span>
           ) : (
             <h1 className="truncate text-xl font-semibold text-slate-100 sm:text-2xl">{list.name}</h1>
           )}

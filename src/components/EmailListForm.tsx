@@ -8,7 +8,7 @@ import { NotesFullscreen } from './NotesFullscreen'
 import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { ListChip } from './ListChip'
 import { TagPicker } from './TagPicker'
-import { btnGhost, btnPrimary, inputCls, label } from './ui'
+import { btnGhost, btnPrimary, inputCls, label, fieldInput, fieldWrap } from './ui'
 import { useT } from '../i18n'
 import { fieldLabel } from '../lib/formFields'
 
@@ -129,20 +129,22 @@ export function EmailListForm({
         <label className={label} htmlFor="el-name">
           {t('lists.name')}
         </label>
-        <input
-          id="el-name"
-          className={inputCls}
-          value={listName}
-          onChange={(e) => setListName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter') return
-            e.preventDefault()
-            grid.current?.querySelector('input')?.focus()
-          }}
-          placeholder={t('el.name_placeholder')}
-          autoFocus={!initialName && autoFocusOK()}
-          autoComplete="off"
-        />
+        <span className={fieldWrap}>
+          <input
+            id="el-name"
+            className={fieldInput}
+            value={listName}
+            onChange={(e) => setListName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return
+              e.preventDefault()
+              grid.current?.querySelector('input')?.focus()
+            }}
+            placeholder={t('el.name_placeholder')}
+            autoFocus={!initialName && autoFocusOK()}
+            autoComplete="off"
+          />
+        </span>
         {lists.length > 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span className="text-xs text-slate-500">{t('el.or_add_to')}</span>
@@ -167,30 +169,34 @@ export function EmailListForm({
         <span aria-hidden />
         {rows.map((r, i) => (
           <div key={r.key} className="contents">
-            <input
-              className={inputCls}
-              value={r.name}
-              onChange={(e) => update(r.key, { name: e.target.value })}
-              onKeyDown={onKeyDown}
-              placeholder={i === 0 ? 'Sam Okonkwo' : ''}
-              aria-label={t('el.name_row', { row: i + 1 })}
-              autoComplete="off"
-            />
-            <input
-              className={inputCls}
-              // Text with an email keyboard, not `type="email"` — see the note
-              // on the Email field in ContactForm.
-              type="text"
-              inputMode="email"
-              value={r.email}
-              onChange={(e) => update(r.key, { email: e.target.value })}
-              onKeyDown={onKeyDown}
-              placeholder={i === 0 ? 'sam@example.com' : ''}
-              aria-label={t('el.email_row', { row: i + 1 })}
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-            />
+            <span className={fieldWrap}>
+              <input
+                className={fieldInput}
+                value={r.name}
+                onChange={(e) => update(r.key, { name: e.target.value })}
+                onKeyDown={onKeyDown}
+                placeholder={i === 0 ? 'Sam Okonkwo' : ''}
+                aria-label={t('el.name_row', { row: i + 1 })}
+                autoComplete="off"
+              />
+            </span>
+            <span className={fieldWrap}>
+              <input
+                className={fieldInput}
+                // Text with an email keyboard, not `type="email"` — see the note
+                // on the Email field in ContactForm.
+                type="text"
+                inputMode="email"
+                value={r.email}
+                onChange={(e) => update(r.key, { email: e.target.value })}
+                onKeyDown={onKeyDown}
+                placeholder={i === 0 ? 'sam@example.com' : ''}
+                aria-label={t('el.email_row', { row: i + 1 })}
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+              />
+            </span>
             <div className="relative">
               <button
                 type="button"
@@ -230,16 +236,18 @@ export function EmailListForm({
               )}
             </div>
             {r.withCompany && (
-              <input
-                data-company={r.key}
-                className={`${inputCls} col-span-2`}
-                value={r.company}
-                onChange={(e) => update(r.key, { company: e.target.value })}
-                onKeyDown={onKeyDown}
-                placeholder={fieldLabel('company')}
-                aria-label={t('el.company_row', { row: i + 1 })}
-                autoComplete="off"
-              />
+              <span className={`${fieldWrap} col-span-2`}>
+                <input
+                  data-company={r.key}
+                  className={fieldInput}
+                  value={r.company}
+                  onChange={(e) => update(r.key, { company: e.target.value })}
+                  onKeyDown={onKeyDown}
+                  placeholder={fieldLabel('company')}
+                  aria-label={t('el.company_row', { row: i + 1 })}
+                  autoComplete="off"
+                />
+              </span>
             )}
             {r.withCompany && <span aria-hidden />}
             {r.contactId && (

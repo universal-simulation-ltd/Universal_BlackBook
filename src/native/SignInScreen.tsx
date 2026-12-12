@@ -27,7 +27,7 @@ import {
   type OAuthProvider,
   type SignInCodeFlow,
 } from '@unisim/sdk'
-import { btnPrimary, inputCls, label } from '../components/ui'
+import { btnPrimary, label, fieldInput, fieldWrap } from '../components/ui'
 import { useEffectiveTheme } from '../stores/themeStore'
 import { useT } from '../i18n'
 
@@ -137,28 +137,32 @@ export function SignInContent({ onDone }: { onDone: () => void }) {
         <form onSubmit={(e) => void (method === 'code' ? send(e) : withPassword(e))} className="space-y-3">
           <label className="block">
             <span className={label}>{t('signin_email')}</span>
-            <input
-              className={`${inputCls} min-h-[44px]`}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              autoCapitalize="off"
-              spellCheck={false}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-            />
+            <span className={`${fieldWrap} min-h-[44px]`}>
+              <input
+                className={fieldInput}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="off"
+                spellCheck={false}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+              />
+            </span>
           </label>
           {method === 'password' && (
             <label className="block">
               <span className={label}>{t('signin_password')}</span>
-              <input
-                className={`${inputCls} min-h-[44px]`}
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <span className={`${fieldWrap} min-h-[44px]`}>
+                <input
+                  className={fieldInput}
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </span>
             </label>
           )}
           <button
@@ -192,14 +196,16 @@ export function SignInContent({ onDone }: { onDone: () => void }) {
           <p className="text-[15px] text-slate-300">{t('signin_code_sent', { email: email.trim() })}</p>
           <label className="block">
             <span className={label}>{t('signin_code')}</span>
-            <input
-              ref={codeRef}
-              className={`${inputCls} min-h-[44px] tracking-[0.3em]`}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\s/g, ''))}
-            />
+            <span className={`${fieldWrap} min-h-[44px]`}>
+              <input
+                ref={codeRef}
+                className={`${fieldInput} tracking-[0.3em]`}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\s/g, ''))}
+              />
+            </span>
           </label>
           <button type="submit" className={`${btnPrimary} w-full min-h-[44px]`} disabled={busy || code.trim().length < 6}>
             {busy ? t('signin_checking') : t('signin_sign_in')}

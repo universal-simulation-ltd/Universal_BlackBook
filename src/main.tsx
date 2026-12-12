@@ -3,7 +3,7 @@ import '@unisim/sdk/practice-boot'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
-import { UniversalProvider, installBoxStyles, installButtonStyles, installTabStyles } from '@unisim/sdk'
+import { UniversalProvider, installBoxStyles, installButtonStyles, installFieldStyles, installTabStyles } from '@unisim/sdk'
 import App from './App'
 import './index.css'
 import { installThemeColour } from '@unisim/sdk'
@@ -57,6 +57,7 @@ const universalConfig = {
 // The suite's key buttons and tray tabs, as class strings (components/ui.tsx,
 // App.tsx's tab bar). The website wears them; the phone app keeps its own.
 installButtonStyles()
+installFieldStyles()
 installTabStyles()
 // The suite's box marks (BRANDING.md → Boxes), also as class strings
 // (components/ui.tsx: orbitRow, orbitCard, emptyBox; the Key boxes in place).

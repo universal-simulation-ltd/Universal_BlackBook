@@ -17,7 +17,7 @@ import { TagCombo } from './TagCombo'
 import { MapChip } from './MapChip'
 import { useT } from '../i18n'
 import { buttonClass } from '@unisim/sdk'
-import { btnSubtle, inputCls, label, onWeb } from './ui'
+import { btnSubtle, label, onWeb, fieldInput, fieldWrap } from './ui'
 
 // The orders offered as buttons. `birthday` is not among them on purpose — it
 // is the switch above, for the reason in this file's doc comment — but its
@@ -253,29 +253,31 @@ export function FilterBar({
     <div ref={rootRef} className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <div className="relative min-w-0 flex-1">
-          <input
-            // `h-11` so the field and the ⚙️ beside it are the same 44px tap
-            // target — `inputCls`'s own `py-2` leaves it 6px shorter, which is
-            // visible as a step in a two-control row and is under the iOS
-            // minimum on the control people use most.
-            ref={input}
-            className={`${inputCls} h-11 pl-9 ${onClose ? 'pr-10 [&::-webkit-search-cancel-button]:hidden' : ''}`}
-            type="search"
-            value={query.text}
-            onChange={(e) => setQuery({ text: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && onClose && !open) onClose()
-              // Return adds what was typed as a new contact, its note ready to
-              // type into (James, 2026-10-30), as the Add "…" row does.
-              if (e.key === 'Enter' && !e.nativeEvent.isComposing && query.text.trim()) {
-                e.preventDefault()
-                addContactFromSearch(query.text)
-              }
-            }}
-            placeholder={t('search.placeholder')}
-            aria-label={t('search.label')}
-            enterKeyHint={query.text.trim() ? 'done' : 'search'}
-          />
+          <span className={`${fieldWrap} h-11 pl-10`}>
+            <input
+              // `h-11` so the field and the ⚙️ beside it are the same 44px tap
+              // target — `inputCls`'s own `py-2` leaves it 6px shorter, which is
+              // visible as a step in a two-control row and is under the iOS
+              // minimum on the control people use most.
+              ref={input}
+              className={`${fieldInput} ${onClose ? 'pr-10 [&::-webkit-search-cancel-button]:hidden' : ''}`}
+              type="search"
+              value={query.text}
+              onChange={(e) => setQuery({ text: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && onClose && !open) onClose()
+                // Return adds what was typed as a new contact, its note ready to
+                // type into (James, 2026-10-30), as the Add "…" row does.
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing && query.text.trim()) {
+                  e.preventDefault()
+                  addContactFromSearch(query.text)
+                }
+              }}
+              placeholder={t('search.placeholder')}
+              aria-label={t('search.label')}
+              enterKeyHint={query.text.trim() ? 'done' : 'search'}
+            />
+          </span>
           {onClose && (
             <button
               type="button"

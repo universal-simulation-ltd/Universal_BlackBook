@@ -23,7 +23,7 @@ import { useSettingsStore } from '../stores/settingsStore'
 import type { Contact } from '../lib/types'
 import { newLocation } from './currentLocation'
 import { useT } from '../i18n'
-import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, inputCls, label, PlusIcon, tabHeading, textareaCls } from './ui'
+import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, label, PlusIcon, tabHeading, textareaCls, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { saveKeyLabel } from '../lib/saveKey'
@@ -418,15 +418,17 @@ function PlaceForm({ id }: { id: string }) {
           <label htmlFor={nameId} className={label}>
             {t('form.name')}
           </label>
-          <input
-            id={nameId}
-            className={inputCls}
-            value={draft.name}
-            onChange={(e) => patch({ name: e.target.value })}
-            placeholder={t('place.placeholder')}
-            autoFocus={!existing && autoFocusOK()}
-            required
-          />
+          <span className={fieldWrap}>
+            <input
+              id={nameId}
+              className={fieldInput}
+              value={draft.name}
+              onChange={(e) => patch({ name: e.target.value })}
+              placeholder={t('place.placeholder')}
+              autoFocus={!existing && autoFocusOK()}
+              required
+            />
+          </span>
         </div>
         <fieldset>
           <legend className={label}>{t('place.address')}</legend>
@@ -443,25 +445,29 @@ function PlaceForm({ id }: { id: string }) {
           <label htmlFor={phoneId} className={label}>
             {t('place.phone')}
           </label>
-          <input id={phoneId} type="tel" autoComplete="off" className={inputCls} value={draft.phone} onChange={(e) => patch({ phone: e.target.value })} />
+          <span className={fieldWrap}>
+            <input id={phoneId} type="tel" autoComplete="off" className={fieldInput} value={draft.phone} onChange={(e) => patch({ phone: e.target.value })} />
+          </span>
         </div>
         <div>
           <label htmlFor={webId} className={label}>
             {t('place.website')}
           </label>
-          <input
-            id={webId}
-            // Not type="url": the browser would refuse "example.com" without
-            // its https://, which websiteUrl adds itself.
-            type="text"
-            inputMode="url"
-            autoCapitalize="none"
-            autoComplete="off"
-            placeholder="example.com"
-            className={inputCls}
-            value={draft.website}
-            onChange={(e) => patch({ website: e.target.value })}
-          />
+          <span className={fieldWrap}>
+            <input
+              id={webId}
+              // Not type="url": the browser would refuse "example.com" without
+              // its https://, which websiteUrl adds itself.
+              type="text"
+              inputMode="url"
+              autoCapitalize="none"
+              autoComplete="off"
+              placeholder="example.com"
+              className={fieldInput}
+              value={draft.website}
+              onChange={(e) => patch({ website: e.target.value })}
+            />
+          </span>
         </div>
         <div>
           <label htmlFor={detailsId} className={label}>

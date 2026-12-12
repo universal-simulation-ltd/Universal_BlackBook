@@ -8,7 +8,7 @@ import { Modal } from './Modal'
 import { actionSwipe, deleteSwipe, removeSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
 import { usePhoneKit } from '../native/kit'
 import type { Note } from '../lib/notes'
-import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, inputCls, BtnKey, label, PlusIcon } from './ui'
+import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, label, PlusIcon, fieldInput, fieldWrap } from './ui'
 
 const FIELD_TYPE_KEY: Record<FieldType, Key> = {
   text: 'tpl.type_text',
@@ -196,7 +196,9 @@ export function TemplateForm({
           <label htmlFor={`${ids}-name`} className={label}>
             {t('tpl.name')}
           </label>
-          <input id={`${ids}-name`} className={inputCls} value={name} maxLength={TEMPLATE_LIMITS.name} placeholder={t('tpl.name_placeholder')} onChange={(e) => setName(e.target.value)} />
+          <span className={fieldWrap}>
+            <input id={`${ids}-name`} className={fieldInput} value={name} maxLength={TEMPLATE_LIMITS.name} placeholder={t('tpl.name_placeholder')} onChange={(e) => setName(e.target.value)} />
+          </span>
         </div>
         <fieldset>
           <legend className={label}>{t('tpl.fields')}</legend>
@@ -214,14 +216,16 @@ export function TemplateForm({
               >
               <div className="rounded-xl border border-slate-800 bg-slate-900 p-3">
                 <div className="flex items-center gap-2">
-                  <input
-                    className={`${inputCls} min-w-0 flex-1`}
-                    value={f.label}
-                    maxLength={TEMPLATE_LIMITS.label}
-                    aria-label={t('tpl.field_label', { n: i + 1 })}
-                    placeholder={t('tpl.field_placeholder')}
-                    onChange={(e) => set(i, { label: e.target.value })}
-                  />
+                  <span className={`${fieldWrap} flex-1`}>
+                    <input
+                      className={`${fieldInput} min-w-0`}
+                      value={f.label}
+                      maxLength={TEMPLATE_LIMITS.label}
+                      aria-label={t('tpl.field_label', { n: i + 1 })}
+                      placeholder={t('tpl.field_placeholder')}
+                      onChange={(e) => set(i, { label: e.target.value })}
+                    />
+                  </span>
                   <button type="button" className={`${btnSubtle} px-2`} aria-label={t('tpl.move_up', { name: f.label || String(i + 1) })} disabled={i === 0} onClick={() => move(i, -1)}>
                     <Arrow up />
                   </button>

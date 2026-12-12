@@ -9,7 +9,7 @@ import { useSettingsStore } from '../stores/settingsStore'
 import { useTodoStore } from '../stores/todoStore'
 import { usePlaceStore } from '../stores/placeStore'
 import { useNoteStore } from '../stores/noteStore'
-import { btnDanger, btnGhost, btnPrimary, inputCls, label } from './ui'
+import { btnDanger, btnGhost, btnPrimary, label, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK } from '../native/kit'
 import { useT, type Translator } from '../i18n'
 
@@ -228,28 +228,32 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
               <label className={label} htmlFor="backup-password">{t('bk.password')}</label>
-              <input
-                id="backup-password"
-                type="password"
-                autoComplete="new-password"
-                className={inputCls}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <span className={fieldWrap}>
+                <input
+                  id="backup-password"
+                  type="password"
+                  autoComplete="new-password"
+                  className={fieldInput}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </span>
             </div>
             <div>
               <label className={label} htmlFor="backup-password-repeat">{t('bk.repeat')}</label>
-              <input
-                id="backup-password-repeat"
-                type="password"
-                autoComplete="new-password"
-                className={inputCls}
-                value={repeat}
-                onChange={(e) => setRepeat(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') void save()
-                }}
-              />
+              <span className={fieldWrap}>
+                <input
+                  id="backup-password-repeat"
+                  type="password"
+                  autoComplete="new-password"
+                  className={fieldInput}
+                  value={repeat}
+                  onChange={(e) => setRepeat(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void save()
+                  }}
+                />
+              </span>
             </div>
             {mismatch && <p className="text-xs text-rose-300 sm:col-span-2">{t('bk.mismatch')}</p>}
           </div>
@@ -296,15 +300,17 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
             <label className={label} htmlFor="backup-open-password">
               {t('bk.has_password')}
             </label>
-            <input
-              id="backup-open-password"
-              type="password"
-              autoComplete="current-password"
-              className={inputCls}
-              value={filePassword}
-              autoFocus={autoFocusOK()}
-              onChange={(e) => setFilePassword(e.target.value)}
-            />
+            <span className={fieldWrap}>
+              <input
+                id="backup-open-password"
+                type="password"
+                autoComplete="current-password"
+                className={fieldInput}
+                value={filePassword}
+                autoFocus={autoFocusOK()}
+                onChange={(e) => setFilePassword(e.target.value)}
+              />
+            </span>
             <div className="flex flex-wrap gap-2">
               <button type="submit" className={btnPrimary} disabled={busy || !filePassword}>
                 {busy ? t('bk.opening') : t('bk.open')}

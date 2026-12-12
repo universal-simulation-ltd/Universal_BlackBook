@@ -7,7 +7,7 @@ import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { useNativeNav } from '../native/nav'
 import { useBookStore } from '../stores/bookStore'
 import { useT, type Translator } from '../i18n'
-import { btnDanger, btnGhost, btnPrimary, inputBase, label } from './ui'
+import { btnDanger, btnGhost, btnPrimary, label, fieldInput, fieldWrap } from './ui'
 
 /**
  * The keypad the app opens on when a PIN is set.
@@ -197,16 +197,18 @@ function Forgotten() {
           <label className={`${label} mt-4`} htmlFor="lock-reset-confirm">
             {t('lock.type_word', { word: RESET_WORD })}
           </label>
-          <input
-            id="lock-reset-confirm"
-            className={`${inputBase} w-full`}
-            value={typed}
-            disabled={busy}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            onChange={(e) => setTyped(e.target.value.toLocaleUpperCase(t.locale))}
-          />
+          <span className={fieldWrap}>
+            <input
+              id="lock-reset-confirm"
+              className={fieldInput}
+              value={typed}
+              disabled={busy}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              onChange={(e) => setTyped(e.target.value.toLocaleUpperCase(t.locale))}
+            />
+          </span>
 
           <div className="mt-4 flex justify-end gap-2">
             <button
@@ -448,21 +450,23 @@ function PinInput({
       <label className={label} htmlFor={id}>
         {name}
       </label>
-      <input
-        id={id}
-        className={`${inputBase} w-full text-center text-lg tracking-[0.6em] tabular-nums`}
-        type="password"
-        inputMode="numeric"
-        autoComplete="off"
-        // Sets iOS's keyboard to digits and stops Safari suggesting a strong
-        // password over the field.
-        pattern="[0-9]*"
-        maxLength={PIN_LENGTH}
-        value={value}
-        disabled={disabled}
-        autoFocus={autoFocus}
-        onChange={(e) => onChange(onlyDigits(e.target.value))}
-      />
+      <span className={fieldWrap}>
+        <input
+          id={id}
+          className={`${fieldInput} text-center text-lg tracking-[0.6em] tabular-nums`}
+          type="password"
+          inputMode="numeric"
+          autoComplete="off"
+          // Sets iOS's keyboard to digits and stops Safari suggesting a strong
+          // password over the field.
+          pattern="[0-9]*"
+          maxLength={PIN_LENGTH}
+          value={value}
+          disabled={disabled}
+          autoFocus={autoFocus}
+          onChange={(e) => onChange(onlyDigits(e.target.value))}
+        />
+      </span>
     </div>
   )
 }

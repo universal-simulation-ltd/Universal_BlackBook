@@ -20,7 +20,7 @@ import { askForNotifications } from '../native/notify'
 import { phoneScreens } from '../native/shell'
 import { ListChip } from './ListChip'
 import { TagChip } from './TagChip'
-import { btnGhost, btnPrimary, inputCls, label } from './ui'
+import { btnGhost, btnPrimary, label, fieldInput, fieldWrap } from './ui'
 import { fieldLabel } from '../lib/formFields'
 import { useT } from '../i18n'
 import { isSaveKey } from '../lib/saveKey'
@@ -181,19 +181,21 @@ export function ContactView({ id }: { id: string }) {
           <label htmlFor={`${titleId}-name`} className={label}>
             {t('form.name')}
           </label>
-          <input
-            id={`${titleId}-name`}
-            className={`${inputCls} text-lg font-semibold`}
-            value={contact.name}
-            placeholder={t('view.name_placeholder')}
-            autoComplete="off"
-            autoFocus={autoFocusOK() && !typeNote}
-            onChange={(e) => void patchContact(contact.id, { name: e.target.value })}
-            onBlur={(e) => {
-              const v = e.target.value.trim()
-              if (v !== e.target.value) void patchContact(contact.id, { name: v })
-            }}
-          />
+          <span className={fieldWrap}>
+            <input
+              id={`${titleId}-name`}
+              className={`${fieldInput} text-lg font-semibold`}
+              value={contact.name}
+              placeholder={t('view.name_placeholder')}
+              autoComplete="off"
+              autoFocus={autoFocusOK() && !typeNote}
+              onChange={(e) => void patchContact(contact.id, { name: e.target.value })}
+              onBlur={(e) => {
+                const v = e.target.value.trim()
+                if (v !== e.target.value) void patchContact(contact.id, { name: v })
+              }}
+            />
+          </span>
         </div>
       )}
       {/* The quick actions (the phone app has them in the page's footer). */}

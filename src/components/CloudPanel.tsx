@@ -7,7 +7,7 @@ import { useBookStore } from '../stores/bookStore'
 import { offlineMessage, useSyncStore } from '../stores/syncStore'
 import { Modal } from './Modal'
 import { ClashBlock } from './ClashBlock'
-import { btnDanger, btnGhost, btnPrimary, btnSubtle, checkboxCls, inputCls, label } from './ui'
+import { btnDanger, btnGhost, btnPrimary, btnSubtle, checkboxCls, label, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { currentT, useT } from '../i18n'
 
@@ -117,28 +117,32 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
                 <label className={label} htmlFor="cp-pass">
                   {t('cp.passphrase')}
                 </label>
-                <input
-                  id="cp-pass"
-                  className={inputCls}
-                  type="password"
-                  autoComplete="new-password"
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value)}
-                  placeholder={t('cp.at_least', { count: MIN_PASSPHRASE })}
-                />
+                <span className={fieldWrap}>
+                  <input
+                    id="cp-pass"
+                    className={fieldInput}
+                    type="password"
+                    autoComplete="new-password"
+                    value={passphrase}
+                    onChange={(e) => setPassphrase(e.target.value)}
+                    placeholder={t('cp.at_least', { count: MIN_PASSPHRASE })}
+                  />
+                </span>
               </div>
               <div>
                 <label className={label} htmlFor="cp-confirm">
                   {t('cp.again')}
                 </label>
-                <input
-                  id="cp-confirm"
-                  className={inputCls}
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                />
+                <span className={fieldWrap}>
+                  <input
+                    id="cp-confirm"
+                    className={fieldInput}
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                  />
+                </span>
               </div>
               <label className="flex items-start gap-2 text-sm text-slate-300">
                 <input
@@ -203,15 +207,17 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
                 <label className={label} htmlFor="cp-unlock">
                   {t('cp.passphrase')}
                 </label>
-                <input
-                  id="cp-unlock"
-                  className={inputCls}
-                  type="password"
-                  autoComplete="current-password"
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value)}
-                  autoFocus={autoFocusOK()}
-                />
+                <span className={fieldWrap}>
+                  <input
+                    id="cp-unlock"
+                    className={fieldInput}
+                    type="password"
+                    autoComplete="current-password"
+                    value={passphrase}
+                    onChange={(e) => setPassphrase(e.target.value)}
+                    autoFocus={autoFocusOK()}
+                  />
+                </span>
               </div>
               <label className="flex items-center gap-2 text-sm text-slate-300">
                 <input
@@ -412,15 +418,17 @@ function PassphraseForm({
           <label className={label} htmlFor="cp-current">
             {t('cp.current')}
           </label>
-          <input
-            id="cp-current"
-            className={inputCls}
-            type="password"
-            autoComplete="current-password"
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-            autoFocus={autoFocusOK()}
-          />
+          <span className={fieldWrap}>
+            <input
+              id="cp-current"
+              className={fieldInput}
+              type="password"
+              autoComplete="current-password"
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+              autoFocus={autoFocusOK()}
+            />
+          </span>
         </div>
       )}
       {asksNew && (
@@ -429,29 +437,33 @@ function PassphraseForm({
             <label className={label} htmlFor="cp-new">
               {mode === 'add' ? t('cp.passphrase') : t('cp.new')}
             </label>
-            <input
-              id="cp-new"
-              className={inputCls}
-              type="password"
-              autoComplete="new-password"
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
-              placeholder={t('cp.at_least', { count: MIN_PASSPHRASE })}
-              autoFocus={mode === 'add' && autoFocusOK()}
-            />
+            <span className={fieldWrap}>
+              <input
+                id="cp-new"
+                className={fieldInput}
+                type="password"
+                autoComplete="new-password"
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+                placeholder={t('cp.at_least', { count: MIN_PASSPHRASE })}
+                autoFocus={mode === 'add' && autoFocusOK()}
+              />
+            </span>
           </div>
           <div>
             <label className={label} htmlFor="cp-new-confirm">
               {mode === 'add' ? t('cp.again') : t('cp.new_again')}
             </label>
-            <input
-              id="cp-new-confirm"
-              className={inputCls}
-              type="password"
-              autoComplete="new-password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-            />
+            <span className={fieldWrap}>
+              <input
+                id="cp-new-confirm"
+                className={fieldInput}
+                type="password"
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+              />
+            </span>
           </div>
         </>
       )}

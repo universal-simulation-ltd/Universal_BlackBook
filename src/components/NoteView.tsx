@@ -38,7 +38,7 @@ import { shareText } from '../lib/share'
 import { useSettingsStore } from '../stores/settingsStore'
 import { NoteLinkedPlaces, NotePlacePicker } from './PlaceLinks'
 import { isSaveKey, saveKeyLabel } from '../lib/saveKey'
-import { btnDanger, btnGhost, btnPrimary, btnSubtle, inputCls, label, textareaCls } from './ui'
+import { btnDanger, btnGhost, btnPrimary, btnSubtle, label, textareaCls, fieldInput, fieldWrap } from './ui'
 import { LabelChip } from './SuiteChips'
 
 /**
@@ -159,15 +159,17 @@ function FieldInput({ field, value, onChange }: { field: TemplateField; value: s
       <label htmlFor={id} className={label}>
         {field.label}
       </label>
-      <input
-        id={id}
-        className={inputCls}
-        type={type}
-        inputMode={field.type === 'number' ? 'decimal' : field.type === 'link' ? 'url' : undefined}
-        autoCapitalize={field.type === 'link' ? 'off' : undefined}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      <span className={fieldWrap}>
+        <input
+          id={id}
+          className={fieldInput}
+          type={type}
+          inputMode={field.type === 'number' ? 'decimal' : field.type === 'link' ? 'url' : undefined}
+          autoCapitalize={field.type === 'link' ? 'off' : undefined}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </span>
     </div>
   )
 }
@@ -629,33 +631,35 @@ function WebTitleBox({
     [],
   )
   return (
-    <input
-      id={id}
-      className={`${inputCls} min-w-0 flex-1 py-1.5 text-base font-semibold`}
-      value={draft}
-      aria-label={label}
-      placeholder={placeholder}
-      autoFocus
-      autoComplete="off"
-      enterKeyHint="next"
-      onChange={(e) => {
-        setDraft(e.target.value)
-        latest.current = e.target.value
-        clearTimeout(timer.current)
-        timer.current = setTimeout(() => save.current(latest.current.trim()), 400)
-      }}
-      onBlur={() => onDone(false)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          onDone(true)
-        } else if (e.key === 'Escape') {
-          // Escape closes the page: saved now, before it goes.
+    <span className={`${fieldWrap} flex-1 min-h-9`}>
+      <input
+        id={id}
+        className={`${fieldInput} min-w-0 text-base font-semibold`}
+        value={draft}
+        aria-label={label}
+        placeholder={placeholder}
+        autoFocus
+        autoComplete="off"
+        enterKeyHint="next"
+        onChange={(e) => {
+          setDraft(e.target.value)
+          latest.current = e.target.value
           clearTimeout(timer.current)
-          save.current(latest.current.trim())
-        }
-      }}
-    />
+          timer.current = setTimeout(() => save.current(latest.current.trim()), 400)
+        }}
+        onBlur={() => onDone(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            onDone(true)
+          } else if (e.key === 'Escape') {
+            // Escape closes the page: saved now, before it goes.
+            clearTimeout(timer.current)
+            save.current(latest.current.trim())
+          }
+        }}
+      />
+    </span>
   )
 }
 
@@ -726,15 +730,17 @@ function ContactPicker({ note, onClose }: { note: Note; onClose: () => void }) {
   }
   return (
     <Modal title={t('nlink.contact')} onClose={onClose} backLabel={note.title || t('c.untitled')}>
-      <input
-        className={`${inputCls} mb-3`}
-        type="search"
-        value={q}
-        aria-label={t('nlink.search')}
-        placeholder={t('nlink.search')}
-        onChange={(e) => setQ(e.target.value)}
-        autoFocus={autoFocusOK()}
-      />
+      <span className={`${fieldWrap} mb-3`}>
+        <input
+          className={fieldInput}
+          type="search"
+          value={q}
+          aria-label={t('nlink.search')}
+          placeholder={t('nlink.search')}
+          onChange={(e) => setQ(e.target.value)}
+          autoFocus={autoFocusOK()}
+        />
+      </span>
       {shown.length === 0 ? (
         <p className="py-6 text-center text-sm text-slate-400">{t('nlink.none')}</p>
       ) : (
@@ -908,14 +914,16 @@ function NoteForm({ id }: { id: string }) {
           <label htmlFor={titleId} className={label}>
             {t('notes.title')}
           </label>
-          <input
-            id={titleId}
-            className={inputCls}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={t('notes.title_placeholder')}
-            autoFocus={autoFocusOK() && !existing && !focusDetails}
-          />
+          <span className={fieldWrap}>
+            <input
+              id={titleId}
+              className={fieldInput}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={t('notes.title_placeholder')}
+              autoFocus={autoFocusOK() && !existing && !focusDetails}
+            />
+          </span>
         </div>
         {template && template.fields.length > 0 && (
           <fieldset className="space-y-4 rounded-xl border border-slate-800 p-3">

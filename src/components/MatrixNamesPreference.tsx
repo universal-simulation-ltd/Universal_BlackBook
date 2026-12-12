@@ -4,7 +4,7 @@ import { MATRIX_NAME_MAX, type MatrixNameKey } from '../lib/matrixNames'
 import { QUADRANT_LOOK } from '../lib/quadrantLook'
 import { QUADRANTS } from '../lib/todos'
 import { useSettingsStore } from '../stores/settingsStore'
-import { inputCls } from './ui'
+import { fieldInput, fieldWrap } from './ui'
 
 /**
  * Tune this app ▸ Matrix names (James, 2026-12-10: "Allow the user to rename
@@ -38,16 +38,18 @@ export function MatrixNamesPreference() {
           {emoji}
         </span>
       )}
-      <input
-        type="text"
-        className={inputCls}
-        value={names[k] ?? ''}
-        placeholder={usual}
-        aria-label={usual}
-        maxLength={MATRIX_NAME_MAX}
-        autoComplete="off"
-        onChange={(e) => change(k, e.target.value)}
-      />
+      <span className={fieldWrap}>
+        <input
+          type="text"
+          className={fieldInput}
+          value={names[k] ?? ''}
+          placeholder={usual}
+          aria-label={usual}
+          maxLength={MATRIX_NAME_MAX}
+          autoComplete="off"
+          onChange={(e) => change(k, e.target.value)}
+        />
+      </span>
     </label>
   )
 

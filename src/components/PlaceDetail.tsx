@@ -24,7 +24,7 @@ import { Modal } from './Modal'
 import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { PlaceLinks } from './PlaceLinks'
 import { TagChip } from './TagChip'
-import { btnGhost, btnPrimary, btnSubtle, inputCls, label, textareaCls } from './ui'
+import { btnGhost, btnPrimary, btnSubtle, label, textareaCls, fieldInput, fieldWrap } from './ui'
 import { LocationFields } from './LocationFields'
 import { currentTown, newLocation } from './currentLocation'
 
@@ -102,19 +102,21 @@ export function PlaceDetail({ id }: { id: string }) {
           <label htmlFor={nameId} className={label}>
             {t('form.name')}
           </label>
-          <input
-            id={nameId}
-            className={`${inputCls} text-lg font-semibold`}
-            value={place.name}
-            placeholder={t('place.name_where')}
-            autoComplete="off"
-            autoFocus={autoFocusOK()}
-            onChange={(e) => void patch(place.id, { name: e.target.value })}
-            onBlur={(e) => {
-              const v = e.target.value.trim()
-              if (v !== e.target.value) void patch(place.id, { name: v })
-            }}
-          />
+          <span className={fieldWrap}>
+            <input
+              id={nameId}
+              className={`${fieldInput} text-lg font-semibold`}
+              value={place.name}
+              placeholder={t('place.name_where')}
+              autoComplete="off"
+              autoFocus={autoFocusOK()}
+              onChange={(e) => void patch(place.id, { name: e.target.value })}
+              onBlur={(e) => {
+                const v = e.target.value.trim()
+                if (v !== e.target.value) void patch(place.id, { name: v })
+              }}
+            />
+          </span>
         </div>
       )}
 

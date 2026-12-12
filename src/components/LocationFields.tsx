@@ -15,7 +15,7 @@ import { searchPlaces, streetAt, type FoundPlace } from "../lib/placeSearch";
 import { useT, type Key } from "../i18n";
 import { preciseHere } from "./currentLocation";
 import { ActionChip } from "./SuiteChips";
-import { inputCls, label, textareaCls } from "./ui";
+import { label, textareaCls, fieldInput, fieldWrap } from "./ui";
 
 const WORD: Record<ReturnType<typeof divisionWord>, Key> = {
   county: "loc.county",
@@ -110,13 +110,15 @@ export function LocationFields({
           <label htmlFor={`${ids}-p`} className={label}>
             {t("loc.place")}
           </label>
-          <input
-            id={`${ids}-p`}
-            className={inputCls}
-            value={value.place ?? ""}
-            placeholder={t("place.name_placeholder")}
-            onChange={(e) => set({ place: e.target.value })}
-          />
+          <span className={fieldWrap}>
+            <input
+              id={`${ids}-p`}
+              className={fieldInput}
+              value={value.place ?? ""}
+              placeholder={t("place.name_placeholder")}
+              onChange={(e) => set({ place: e.target.value })}
+            />
+          </span>
         </div>
       )}
       <div>
@@ -296,29 +298,31 @@ function PlaceFinder({
           <circle cx="11" cy="11" r="7" />
           <path d="M20 20l-3.5-3.5" />
         </svg>
-        <input
-          id={`${id}-q`}
-          type="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          className={`${inputCls} pl-9`}
-          value={q}
-          placeholder={t("loc.search_placeholder")}
-          aria-controls={`${id}-found`}
-          onChange={(e) => {
-            const text = e.target.value;
-            setQ(text);
-            clearTimeout(timer.current);
-            timer.current = setTimeout(() => search(text), SEARCH_PAUSE);
-          }}
-          onKeyDown={(e) => {
-            // Inside a form: Return searches, it does not save.
-            if (e.key === "Enter") {
-              e.preventDefault();
-              search(q);
-            }
-          }}
-        />
+        <span className={`${fieldWrap} pl-10`}>
+          <input
+            id={`${id}-q`}
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            className={fieldInput}
+            value={q}
+            placeholder={t("loc.search_placeholder")}
+            aria-controls={`${id}-found`}
+            onChange={(e) => {
+              const text = e.target.value;
+              setQ(text);
+              clearTimeout(timer.current);
+              timer.current = setTimeout(() => search(text), SEARCH_PAUSE);
+            }}
+            onKeyDown={(e) => {
+              // Inside a form: Return searches, it does not save.
+              if (e.key === "Enter") {
+                e.preventDefault();
+                search(q);
+              }
+            }}
+          />
+        </span>
       </div>
       {found.length > 0 && (
         <ul
@@ -404,37 +408,39 @@ function SuggestInput({
       <label htmlFor={id} className={label}>
         {name}
       </label>
-      <input
-        id={id}
-        className={inputCls}
-        value={value}
-        role="combobox"
-        aria-expanded={shown.length > 0}
-        aria-controls={`${id}-list`}
-        aria-autocomplete="list"
-        aria-activedescendant={active >= 0 ? `${id}-o${active}` : undefined}
-        autoComplete="off"
-        onChange={(e) => {
-          onChange(e.target.value);
-          setOpen(true);
-          setActive(-1);
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        onKeyDown={(e) => {
-          if (!shown.length) return;
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            setActive((a) => Math.min(shown.length - 1, a + 1));
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setActive((a) => Math.max(0, a - 1));
-          } else if (e.key === "Enter" && active >= 0) {
-            e.preventDefault();
-            pick(shown[active]);
-          } else if (e.key === "Escape") setOpen(false);
-        }}
-      />
+      <span className={fieldWrap}>
+        <input
+          id={id}
+          className={fieldInput}
+          value={value}
+          role="combobox"
+          aria-expanded={shown.length > 0}
+          aria-controls={`${id}-list`}
+          aria-autocomplete="list"
+          aria-activedescendant={active >= 0 ? `${id}-o${active}` : undefined}
+          autoComplete="off"
+          onChange={(e) => {
+            onChange(e.target.value);
+            setOpen(true);
+            setActive(-1);
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onKeyDown={(e) => {
+            if (!shown.length) return;
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setActive((a) => Math.min(shown.length - 1, a + 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setActive((a) => Math.max(0, a - 1));
+            } else if (e.key === "Enter" && active >= 0) {
+              e.preventDefault();
+              pick(shown[active]);
+            } else if (e.key === "Escape") setOpen(false);
+          }}
+        />
+      </span>
       {shown.length > 0 && (
         <ul
           id={`${id}-list`}

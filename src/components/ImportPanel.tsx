@@ -17,7 +17,7 @@ import { Choices } from './Choices'
 import { ImportExport } from './ImportExport'
 import { Modal } from './Modal'
 import { removeSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
-import { btnGhost, btnPrimary, btnSubtle, inputCls, label } from './ui'
+import { btnGhost, btnPrimary, btnSubtle, label, fieldInput, fieldWrap } from './ui'
 
 /**
  * Import (James, 2026-10-26: "Remove the import button from notes and include
@@ -173,16 +173,18 @@ export function ImportPanel({ onClose }: { onClose: () => void }) {
                   </label>
                   {k === 'custom' && mode === 'custom' && (
                     <>
-                      <input
-                        className={inputCls}
-                        value={customTag}
-                        onChange={(e) => setCustomTag(e.target.value)}
-                        placeholder={t('pim.tag_placeholder')}
-                        aria-label={t('pim.tag_custom')}
-                        list="pim-tags"
-                        maxLength={100}
-                        autoFocus
-                      />
+                      <span className={fieldWrap}>
+                        <input
+                          className={fieldInput}
+                          value={customTag}
+                          onChange={(e) => setCustomTag(e.target.value)}
+                          placeholder={t('pim.tag_placeholder')}
+                          aria-label={t('pim.tag_custom')}
+                          list="pim-tags"
+                          maxLength={100}
+                          autoFocus
+                        />
+                      </span>
                       <datalist id="pim-tags">
                         {tags.filter((x) => !isList(x)).map((x) => (
                           <option key={x.id} value={x.name} />

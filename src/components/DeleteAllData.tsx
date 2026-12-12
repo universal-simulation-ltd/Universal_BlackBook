@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLockStore } from '../stores/lockStore'
 import { Modal } from './Modal'
-import { btnDanger, btnGhost, inputBase, label } from './ui'
+import { btnDanger, btnGhost, label, fieldInput, fieldWrap } from './ui'
 import { useT } from '../i18n'
 
 /**
@@ -82,19 +82,21 @@ export function DeleteAllData({ onClose }: { onClose: () => void }) {
       <label className={`${label} mt-4`} htmlFor="delete-all-confirm">
         {t('wipe.type_word', { word: WORD })}
       </label>
-      <input
-        id="delete-all-confirm"
-        className={`${inputBase} w-full`}
-        value={typed}
-        disabled={busy}
-        autoComplete="off"
-        autoCapitalize="characters"
-        spellCheck={false}
-        onChange={(e) => setTyped(e.target.value.toLocaleUpperCase(t.locale))}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') void confirm()
-        }}
-      />
+      <span className={fieldWrap}>
+        <input
+          id="delete-all-confirm"
+          className={fieldInput}
+          value={typed}
+          disabled={busy}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          onChange={(e) => setTyped(e.target.value.toLocaleUpperCase(t.locale))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void confirm()
+          }}
+        />
+      </span>
 
       <div className="mt-4 flex justify-end gap-2">
         <button type="button" className={btnGhost} disabled={busy} onClick={onClose}>

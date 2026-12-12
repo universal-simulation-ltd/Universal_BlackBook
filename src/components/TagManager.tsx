@@ -11,7 +11,7 @@ import { actionSwipe, deleteSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, us
 import { usePhoneKit } from '../native/kit'
 import type { TagUndo } from '../stores/bookStore'
 import { useT, type Key } from '../i18n'
-import { btnGhost, btnPrimary, btnSubtle, checkboxCls, inputCls } from './ui'
+import { btnGhost, btnPrimary, btnSubtle, checkboxCls, fieldInput, fieldWrap } from './ui'
 
 /**
  * Create, rename, recolour and delete tags.
@@ -73,18 +73,20 @@ export function TagManager({ onClose }: { onClose: () => void }) {
     <Modal title={t('field.tags')} onClose={onClose} wide>
       <div className="space-y-4">
         <div className="flex gap-2">
-          <input
-            className={inputCls}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={t('tm.new_placeholder')}
-            aria-label={t('tm.new_label')}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter') return
-              e.preventDefault()
-              void addTag(draft).then(() => setDraft(''))
-            }}
-          />
+          <span className={fieldWrap}>
+            <input
+              className={fieldInput}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={t('tm.new_placeholder')}
+              aria-label={t('tm.new_label')}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return
+                e.preventDefault()
+                void addTag(draft).then(() => setDraft(''))
+              }}
+            />
+          </span>
           <button
             type="button"
             className={btnPrimary}
@@ -117,13 +119,15 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                   <div className="bg-slate-900 py-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <TagMark colour={swatch(c.colour).dot} pattern={c.pattern} className="h-4 w-4 shrink-0" />
-                    <input
-                      id={`tm-name-${c.id}`}
-                      className={`${inputCls} flex-1`}
-                      value={c.name}
-                      aria-label={t('tm.rename', { name: c.name })}
-                      onChange={(e) => void renameTag(c.id, e.target.value)}
-                    />
+                    <span className={`${fieldWrap} flex-1`}>
+                      <input
+                        id={`tm-name-${c.id}`}
+                        className={fieldInput}
+                        value={c.name}
+                        aria-label={t('tm.rename', { name: c.name })}
+                        onChange={(e) => void renameTag(c.id, e.target.value)}
+                      />
+                    </span>
                     <span className="shrink-0 text-xs text-slate-500 tabular-nums">
                       {t.plural('c.contacts', count)}
                     </span>

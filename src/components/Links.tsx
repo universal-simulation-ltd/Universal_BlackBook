@@ -5,7 +5,7 @@ import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { Modal } from './Modal'
 import { removeSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
-import { btnPrimary, inputCls, label } from './ui'
+import { btnPrimary, label, fieldInput, fieldWrap } from './ui'
 
 /**
  * Links between places, people and notes (2026-11-19, James: "both ways, like
@@ -49,15 +49,17 @@ export function LinkPicker({
   }, [items, q, linked, t.locale])
   return (
     <Modal title={title} onClose={onClose} backLabel={backLabel}>
-      <input
-        className={`${inputCls} mb-3`}
-        type="search"
-        value={q}
-        aria-label={searchLabel}
-        placeholder={searchLabel}
-        onChange={(e) => setQ(e.target.value)}
-        autoFocus={autoFocusOK()}
-      />
+      <span className={`${fieldWrap} mb-3`}>
+        <input
+          className={fieldInput}
+          type="search"
+          value={q}
+          aria-label={searchLabel}
+          placeholder={searchLabel}
+          onChange={(e) => setQ(e.target.value)}
+          autoFocus={autoFocusOK()}
+        />
+      </span>
       {shown.length === 0 ? (
         <p className="py-6 text-center text-sm text-slate-400">{emptyText}</p>
       ) : (

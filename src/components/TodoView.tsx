@@ -40,7 +40,7 @@ import { AddTyped, ListSearch } from './ListSearch'
 import { Elsewhere } from './Elsewhere'
 import { useT } from '../i18n'
 import { DateField } from './DateField'
-import { btnDanger, checkboxCls, emptyBox, orbitRow, btnGhost, btnPrimary, btnSubtle, inputCls, BtnKey, label, PlusIcon, tabHeading, textareaCls } from './ui'
+import { btnDanger, checkboxCls, emptyBox, orbitRow, btnGhost, btnPrimary, btnSubtle, inputCls, BtnKey, label, PlusIcon, tabHeading, textareaCls, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { saveKeyLabel } from '../lib/saveKey'
@@ -2163,36 +2163,38 @@ function GroupEditor({ items, onChange }: { items: TodoItem[]; onChange: (items:
           return (
             <li key={item.id} className="flex items-center gap-2.5 pl-1">
               <Tick on={item.doneAt !== undefined} />
-              <input
-                className={inputCls}
-                value={item.title}
-                placeholder={blank ? t('todo.group_add') : undefined}
-                aria-label={blank ? t('todo.group_add') : t('todo.group_item_name')}
-                enterKeyHint="next"
-                onChange={(e) => {
-                  const title = e.target.value
-                  if (!blank) return onChange(items.map((x) => (x.id === item.id ? { ...x, title } : x)))
-                  if (!title.trim()) return
-                  onChange([...items, { id: nextId, title }])
-                  setNextId(newId())
-                }}
-                onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing) return
-                  if (e.key === 'Enter') {
-                    // The next box, never the form's Save. It is already
-                    // there, so at once: what is typed next goes in it.
-                    e.preventDefault()
-                    inputAt(i + 1)?.focus()
-                  } else if (e.key === 'Backspace' && !blank && item.title === '') {
-                    e.preventDefault()
-                    drop(item.id)
-                    focusAt(Math.max(0, i - 1))
-                  }
-                }}
-                onBlur={() => {
-                  if (!blank && !item.title.trim()) drop(item.id)
-                }}
-              />
+              <span className={fieldWrap}>
+                <input
+                  className={fieldInput}
+                  value={item.title}
+                  placeholder={blank ? t('todo.group_add') : undefined}
+                  aria-label={blank ? t('todo.group_add') : t('todo.group_item_name')}
+                  enterKeyHint="next"
+                  onChange={(e) => {
+                    const title = e.target.value
+                    if (!blank) return onChange(items.map((x) => (x.id === item.id ? { ...x, title } : x)))
+                    if (!title.trim()) return
+                    onChange([...items, { id: nextId, title }])
+                    setNextId(newId())
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing) return
+                    if (e.key === 'Enter') {
+                      // The next box, never the form's Save. It is already
+                      // there, so at once: what is typed next goes in it.
+                      e.preventDefault()
+                      inputAt(i + 1)?.focus()
+                    } else if (e.key === 'Backspace' && !blank && item.title === '') {
+                      e.preventDefault()
+                      drop(item.id)
+                      focusAt(Math.max(0, i - 1))
+                    }
+                  }}
+                  onBlur={() => {
+                    if (!blank && !item.title.trim()) drop(item.id)
+                  }}
+                />
+              </span>
               {blank ? (
                 <span className="h-10 w-10 shrink-0" aria-hidden />
               ) : (
@@ -2736,15 +2738,17 @@ function TodoForm({ id }: { id: string }) {
           <label htmlFor={titleId} className={label}>
             {t('form.name')}
           </label>
-          <input
-            id={titleId}
-            className={inputCls}
-            value={draft.title}
-            onChange={(e) => patch({ title: e.target.value })}
-            placeholder={t('todo.placeholder')}
-            autoFocus={autoFocusOK()}
-            required
-          />
+          <span className={fieldWrap}>
+            <input
+              id={titleId}
+              className={fieldInput}
+              value={draft.title}
+              onChange={(e) => patch({ title: e.target.value })}
+              placeholder={t('todo.placeholder')}
+              autoFocus={autoFocusOK()}
+              required
+            />
+          </span>
         </div>
         <div>
           <label htmlFor={detailsId} className={label}>

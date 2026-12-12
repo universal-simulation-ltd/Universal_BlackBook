@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { fold } from '../lib/filter'
-import { inputCls } from './ui'
+import { fieldInput, fieldWrap } from './ui'
 import { noteRecentTag, quickTags, readRecentTags } from '../lib/recentTags'
 
 /**
@@ -159,29 +159,31 @@ export function TagCombo<T extends ComboOption>({
       ) : (
         <>
           <div className="flex gap-2">
-            <input
-              ref={input}
-              className={inputCls}
-              value={draft}
-              onChange={(e) => {
-                setDraft(e.target.value)
-                setActive(0)
-                arrowed.current = false
-              }}
-              onKeyDown={onKey}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              placeholder={placeholder}
-              aria-label={placeholder}
-              role="combobox"
-              aria-expanded={items > 0}
-              aria-controls={listId}
-              aria-autocomplete="list"
-              aria-activedescendant={items > 0 && lit(current) ? optionId(current) : undefined}
-              autoComplete="off"
-              autoCapitalize="sentences"
-              enterKeyHint="done"
-            />
+            <span className={fieldWrap}>
+              <input
+                ref={input}
+                className={fieldInput}
+                value={draft}
+                onChange={(e) => {
+                  setDraft(e.target.value)
+                  setActive(0)
+                  arrowed.current = false
+                }}
+                onKeyDown={onKey}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                placeholder={placeholder}
+                aria-label={placeholder}
+                role="combobox"
+                aria-expanded={items > 0}
+                aria-controls={listId}
+                aria-autocomplete="list"
+                aria-activedescendant={items > 0 && lit(current) ? optionId(current) : undefined}
+                autoComplete="off"
+                autoCapitalize="sentences"
+                enterKeyHint="done"
+              />
+            </span>
             {rest.length > 0 && !open && (
               <button
                 type="button"

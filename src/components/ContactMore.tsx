@@ -4,7 +4,7 @@ import { useBookStore } from '../stores/bookStore'
 import { usePhoneKit } from '../native/kit'
 import { useT } from '../i18n'
 import { Modal } from './Modal'
-import { btnDanger, btnGhost, btnPrimary, inputCls, label } from './ui'
+import { btnDanger, btnGhost, btnPrimary, label, fieldInput, fieldWrap } from './ui'
 
 /**
  * "⋯" on a contact's view (James, 2026-10-25: "replace the email action at the
@@ -180,16 +180,18 @@ export function AddField({
       <label htmlFor={id} className={label}>
         {name}
       </label>
-      <input
-        id={id}
-        className={inputCls}
-        type={type}
-        inputMode={type}
-        autoComplete={type === 'email' ? 'email' : 'tel'}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        autoFocus
-      />
+      <span className={fieldWrap}>
+        <input
+          id={id}
+          className={fieldInput}
+          type={type}
+          inputMode={type}
+          autoComplete={type === 'email' ? 'email' : 'tel'}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          autoFocus
+        />
+      </span>
       <div className="mt-4 flex justify-end gap-2">
         <button type="button" className={btnGhost} onClick={onCancel}>
           {t('c.cancel')}

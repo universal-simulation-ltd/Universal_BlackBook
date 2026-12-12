@@ -427,3 +427,42 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
   --u-chip-accent: var(--color-orange-500);
   --u-chip-accent-dark: var(--color-orange-500);
 }
+
+/* The suite's slanted text field (SDK 0.290.0, BRANDING.md → Text fields) in
+   BlackBook's paper: the remapped slate scale follows the theme, so light and
+   dark share the same variables. */
+.u-field {
+  --u-field-bg: var(--color-slate-950);
+  --u-field-bg-dark: var(--color-slate-950);
+  --u-field-line: var(--color-slate-700);
+  --u-field-line-dark: var(--color-slate-700);
+  --u-field-accent: var(--color-orange-500);
+  --u-field-accent-dark: var(--color-orange-500);
+}
+
+/* The phone's buttons: the suite's slanted .u-btn with the phone's colours
+   (ui.tsx btnPrimary / btnGhost / btnDanger / btnSubtle). The rank tokens are
+   the button's own (buttonStyles.ts); hover tokens default to resting ones. */
+.u-btn.bb-btn--primary {
+  --_bg: var(--color-orange-500); --_bd: var(--color-orange-500); --_fg: var(--color-slate-950);
+  --_bg-h: var(--color-orange-400); --_bd-h: var(--color-orange-400); --_fg-h: var(--color-slate-950);
+}
+.u-btn.bb-btn--ghost {
+  --_bg: transparent; --_bd: var(--color-slate-700); --_fg: var(--color-slate-200);
+  --_bg-h: var(--color-slate-800); --_bd-h: var(--color-slate-600); --_fg-h: var(--color-slate-200);
+  font-weight: 500;
+}
+.u-btn.bb-btn--danger {
+  --_bg: transparent; --_bd: var(--color-rose-900); --_fg: var(--color-rose-300);
+  --_bg-h: var(--color-rose-950); --_bd-h: var(--color-rose-900); --_fg-h: var(--color-rose-300);
+  font-weight: 500;
+}
+.u-btn.bb-btn--subtle {
+  --_bg: transparent; --_bd: transparent; --_fg: var(--color-slate-400);
+  --_bg-h: var(--color-slate-800); --_bd-h: transparent; --_fg-h: var(--color-slate-200);
+  min-height: 28px; font-size: 12px; font-weight: 500;
+}
+.u-btn.bb-btn--primary:focus-visible::before, .u-btn.bb-btn--ghost:focus-visible::before,
+.u-btn.bb-btn--danger:focus-visible::before, .u-btn.bb-btn--subtle:focus-visible::before {
+  box-shadow: 0 0 0 2px var(--color-slate-950), 0 0 0 4px var(--color-orange-400);
+}

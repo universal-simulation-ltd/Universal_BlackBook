@@ -23,26 +23,28 @@ export const tabHeading = 'text-xl font-semibold text-slate-100 sm:text-2xl'
 
 // The website's buttons are the suite's key buttons (SDK 0.216, BRANDING.md →
 // Buttons, 2026-11-04; main.tsx installs their CSS). The phone app keeps its own
-// paper-and-ribbon buttons (store-listings §7: its own look), and these
+// paper-and-ribbon colours (store-listings §7: its own look) but, since SDK
+// 0.290.0, the suite's slanted shape: `u-btn` draws the slant and index.css's
+// `.bb-btn--*` set the phone's colours on it, and these
 // components serve both, so each string is decided once, for the screens this
 // run shows (native/shell.ts). Primary is once per view; a <BtnKey> holds the icon.
 const PHONE = phoneScreens()
 
 export const btnPrimary = PHONE
-  ? 'rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-orange-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-40'
+  ? 'u-btn bb-btn--primary'
   : buttonClass('primary')
 
 export const btnGhost = PHONE
-  ? 'rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 hover:border-slate-600 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:cursor-not-allowed disabled:opacity-40'
+  ? 'u-btn bb-btn--ghost'
   : buttonClass()
 
 export const btnDanger = PHONE
-  ? 'rounded-lg border border-rose-900 px-4 py-2 text-sm font-medium text-rose-300 hover:bg-rose-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400'
+  ? 'u-btn bb-btn--danger'
   : buttonClass('danger')
 
 /** Small row actions (Edit, Forget, Clear). The quiet rank on the website. */
 export const btnSubtle = PHONE
-  ? 'rounded-md px-2 py-1 text-xs font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'
+  ? 'u-btn u-btn--sm bb-btn--subtle'
   : buttonClass('quiet', 'sm')
 
 /** A hand-rolled button's classes: the suite's on the website, its own on the phone. */
@@ -101,6 +103,18 @@ export const inputBase =
   'min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500'
 
 export const inputCls = `w-full ${inputBase}`
+
+/**
+ * A single-line field in the suite's slanted box (SDK `Field`, 0.290.0,
+ * BRANDING.md → Text fields; main.tsx installs its CSS). The wrapper is a
+ * <span className={fieldWrap}> around the <input className={fieldInput}>:
+ * an input can't draw a slanted box itself. Layout classes (w-20, flex-1,
+ * mb-3) go on the wrapper, text classes (text-lg, text-center) on the input,
+ * and never a border, fill or padding on the input. Textareas don't lean and
+ * keep textareaCls.
+ */
+export const fieldWrap = 'u-field'
+export const fieldInput = 'min-w-0 text-sm text-slate-100 placeholder:text-slate-500'
 
 export const selectCls =
   'min-w-0 max-w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-sm text-slate-100 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500'

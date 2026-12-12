@@ -8,7 +8,7 @@ import {
   useMediaQuery,
   useSearchRequests,
 } from '@unisim/sdk'
-import { inputCls } from './ui'
+import { fieldInput, fieldWrap } from './ui'
 import { useT } from '../i18n'
 import { useSearchReset } from '../stores/searchStore'
 
@@ -87,16 +87,18 @@ function SearchBox({
   }
   return (
     <form className="relative" role="search" onSubmit={submit}>
-      <input
-        ref={input}
-        type="search"
-        enterKeyHint={onEnter ? 'done' : 'search'}
-        className={`${inputCls} pl-9`}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={label}
-        aria-label={label}
-      />
+      <span className={`${fieldWrap} pl-10`}>
+        <input
+          ref={input}
+          type="search"
+          enterKeyHint={onEnter ? 'done' : 'search'}
+          className={fieldInput}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={label}
+          aria-label={label}
+        />
+      </span>
       <svg
         viewBox="0 0 20 20"
         className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"

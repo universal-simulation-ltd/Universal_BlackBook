@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { buildBirthday, daysInMonth, monthOptions, parseBirthday } from '../lib/birthday'
 import { useT } from '../i18n'
 import { Dropdown } from './Dropdown'
-import { btnSubtle, inputBase } from './ui'
+import { btnSubtle, fieldInput, fieldWrap } from './ui'
 
 /**
  * Day / Month / Year — three controls on ONE line, not an `<input type="date">`.
@@ -104,26 +104,28 @@ export function BirthdayField({
         {/* `inputBase`, not `inputCls` — see the warning in ui.tsx. `inputCls`
             carries `w-full`, which beats `w-20` on CSS source order and would
             put this box on a line of its own. */}
-        <input
-          className={`${inputBase} w-20 shrink-0 text-center`}
-          type="text"
-          inputMode="numeric"
-          maxLength={4}
-          placeholder={t('bday.year')}
-          aria-label={t('bday.year_label')}
-          value={yearText}
-          onChange={(e) => {
-            const digits = e.target.value.replace(/\D/g, '').slice(0, 4)
-            // Only a complete four-digit year counts as one. Anything shorter
-            // is somebody mid-keystroke, and reading "19" as a year would store
-            // the year 19 between the 1 and the 9.
-            const y = digits.length === 4 ? Number(digits) : null
-            const clamped = clampDay(day, month, y)
-            setYearText(digits)
-            setDay(clamped)
-            emit(clamped, month, y)
-          }}
-        />
+        <span className={`${fieldWrap} w-20 shrink-0`}>
+          <input
+            className={`${fieldInput} text-center`}
+            type="text"
+            inputMode="numeric"
+            maxLength={4}
+            placeholder={t('bday.year')}
+            aria-label={t('bday.year_label')}
+            value={yearText}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, '').slice(0, 4)
+              // Only a complete four-digit year counts as one. Anything shorter
+              // is somebody mid-keystroke, and reading "19" as a year would store
+              // the year 19 between the 1 and the 9.
+              const y = digits.length === 4 ? Number(digits) : null
+              const clamped = clampDay(day, month, y)
+              setYearText(digits)
+              setDay(clamped)
+              emit(clamped, month, y)
+            }}
+          />
+        </span>
 
         {(day || month || yearText) && (
           <button
