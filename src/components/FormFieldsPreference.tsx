@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { fieldLabel, FORM_FIELDS } from '../lib/formFields'
 import { useSettingsStore } from '../stores/settingsStore'
-import { checkboxCls } from './ui'
+import { switchCls } from './ui'
 import { useT } from '../i18n'
 
 /**
@@ -37,12 +37,12 @@ export function FormFieldsPreference() {
         {t('pref.form')}
       </p>
       <p className="mb-2 mt-0.5 text-xs text-slate-400">{t('pref.form_note')}</p>
-      <div className="grid grid-cols-2 gap-x-4">
+      <div>
         {FORM_FIELDS.filter((f) => f !== 'lists' || emailLists).map((f) => (
-          <label key={f} className="flex items-center gap-3 py-1 text-sm text-slate-200">
+          <label key={f} className="flex min-h-[40px] items-center justify-between gap-3 py-1 text-sm text-slate-200">
             <input
               type="checkbox"
-              className={checkboxCls}
+              className={`${switchCls} order-last`}
               checked={shown.includes(f)}
               onChange={(e) => toggle(f, e.target.checked)}
             />

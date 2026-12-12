@@ -68,13 +68,13 @@ export function TuneContent() {
             colour scheme, the language) is right here; anything that is a
             list or a set of boxes (tab order, the matrix's names, the person
             form) is a row that opens its own page, like Tags and Import
-            below. The switches start unticked. */}
-        <div className="bb-cardpad space-y-1">
-          <AppSwitchesPreference />
-        </div>
+            below. The app's own on/off switches, each with a long
+            explanation, are filed on "Other settings" (James, 2026-12-12:
+            "file the three settings away somewhere"). */}
         <LinkRow label={t('pref.tab_order')} onClick={() => setSub('tabs')} />
         {todos && <LinkRow label={t('pref.matrix_names')} onClick={() => setSub('matrix')} />}
         <LinkRow label={t('pref.form')} onClick={() => setSub('form')} />
+        <LinkRow label={t('pref.other')} onClick={() => setSub('other')} />
       </Group>
 
       <Group title={t('tune_your_book')}>
@@ -114,17 +114,19 @@ export function TuneContent() {
   )
 }
 
-export type TuneSub = 'tabs' | 'matrix' | 'form'
+export type TuneSub = 'tabs' | 'matrix' | 'form' | 'other'
 
 /**
  * One of Tune's editors as its own page: Tab order (with Opens on, and the
- * To-do layout on a tablet), Matrix names, or the person form's fields. Also
+ * To-do layout on a tablet), Matrix names, the person form's fields, or the
+ * app's on/off switches (Other settings). Also
  * opened straight from the contact form's "Customise fields" and the
  * matrix's rename button (NativeApp), so those land on the editor itself.
  */
 export function TuneSubPage({ which, backLabel, onBack }: { which: TuneSub; backLabel: string; onBack: () => void }) {
   const t = useT()
-  const title = which === 'tabs' ? t('pref.tab_order') : which === 'matrix' ? t('pref.matrix_names') : t('pref.form')
+  const title =
+    which === 'tabs' ? t('pref.tab_order') : which === 'matrix' ? t('pref.matrix_names') : which === 'form' ? t('pref.form') : t('pref.other')
   return (
     <Page title={title} backLabel={backLabel} onBack={onBack}>
       <section className="bb-group">
@@ -138,6 +140,7 @@ export function TuneSubPage({ which, backLabel, onBack }: { which: TuneSub; back
           )}
           {which === 'matrix' && <MatrixNamesPreference />}
           {which === 'form' && <FormFieldsPreference />}
+          {which === 'other' && <AppSwitchesPreference />}
         </div>
       </section>
     </Page>

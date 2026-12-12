@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSettingsStore } from '../stores/settingsStore'
 import { askForLocation } from './currentLocation'
 import { askForMotion } from '../lib/shake'
-import { checkboxCls } from './ui'
+import { switchCls } from './ui'
 import { useT } from '../i18n'
 import { phoneScreens } from '../native/shell'
 
@@ -10,7 +10,8 @@ import { phoneScreens } from '../native/shell'
  * BlackBook's own switches in Tune this app (the website's dialog and the
  * phone's Tune screen draw the same rows, appParts → PREFERENCE_ROWS). Which
  * tabs show is not here: the eye on each row of Tab order shows and hides
- * them (TabOrderPreference, James, 2026-11-20). Every box starts unticked.
+ * them (TabOrderPreference, James, 2026-11-20). Every switch starts off, and
+ * sits on the right of its words, as the phones' own settings do.
  *
  * ⚠️ The website's dialog is themed from the bar's `theme` ("dark" here) with
  * inline styles, but these rows are our markup, so they carry their own dark
@@ -30,10 +31,10 @@ export function AppSwitchesPreference() {
     <>
     {/* Asks for the device's position the moment it is ticked (and only
         then); a refusal unticks it again and says why. */}
-    <label className="flex items-start gap-3 py-1 text-sm text-slate-200">
+    <label className="flex items-start gap-3 py-1.5 text-sm text-slate-200">
       <input
         type="checkbox"
-        className={`${checkboxCls} mt-0.5`}
+        className={`${switchCls} order-last mt-0.5`}
         checked={fillLocation}
         onChange={(e) => {
           const on = e.target.checked
@@ -48,7 +49,7 @@ export function AppSwitchesPreference() {
             })
         }}
       />
-      <span>
+      <span className="flex-1">
         {t('pref.fill_location')}
         <span className="mt-0.5 block text-xs text-slate-400">{t('pref.fill_location_note')}</span>
         {locationRefused && <span className="mt-0.5 block text-xs text-rose-300">{t('pref.fill_location_refused')}</span>}
@@ -57,14 +58,14 @@ export function AppSwitchesPreference() {
     {/* Phone notifications are the phone app's: the website shows due
         reminders inside the app, where nothing is on a lock screen. */}
     {phoneScreens() && (
-      <label className="flex items-start gap-3 py-1 text-sm text-slate-200">
+      <label className="flex items-start gap-3 py-1.5 text-sm text-slate-200">
         <input
           type="checkbox"
-          className={`${checkboxCls} mt-0.5`}
+          className={`${switchCls} order-last mt-0.5`}
           checked={notifyDetails}
           onChange={(e) => set({ notifyDetails: e.target.checked })}
         />
-        <span>
+        <span className="flex-1">
           {t('pref.notify_details')}
           <span className="mt-0.5 block text-xs text-slate-400">{t('pref.notify_details_note')}</span>
         </span>
@@ -73,10 +74,10 @@ export function AppSwitchesPreference() {
     {/* A phone's alone: shake on the To-do tab to clear the done ones. iOS
         asks for motion here, inside the tap that turns it on. */}
     {phoneScreens() && todos && (
-      <label className="flex items-start gap-3 py-1 text-sm text-slate-200">
+      <label className="flex items-start gap-3 py-1.5 text-sm text-slate-200">
         <input
           type="checkbox"
-          className={`${checkboxCls} mt-0.5`}
+          className={`${switchCls} order-last mt-0.5`}
           checked={shakeClear}
           onChange={(e) => {
             const on = e.target.checked
@@ -91,7 +92,7 @@ export function AppSwitchesPreference() {
               })
           }}
         />
-        <span>
+        <span className="flex-1">
           {t('pref.shake_clear')}
           <span className="mt-0.5 block text-xs text-slate-400">{t('pref.shake_clear_note')}</span>
           {motionRefused && <span className="mt-0.5 block text-xs text-rose-300">{t('pref.shake_clear_refused')}</span>}

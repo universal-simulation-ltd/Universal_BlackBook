@@ -114,6 +114,15 @@ export const label = 'mb-1.5 block text-xs font-semibold uppercase tracking-wide
 export const checkboxCls =
   'h-4 w-4 shrink-0 rounded border-slate-600 bg-slate-950 accent-orange-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'
 
+/**
+ * A setting that is on or off, drawn as a small switch rather than a tick box
+ * (James, 2026-12-12: "Try tick boxes as small switches"). Still a real
+ * checkbox underneath, so labels, keyboards and screen readers work as before;
+ * `.bb-switch` in index.css draws the track and knob. For settings only: a
+ * tick box that picks things (tags, rows) stays a tick box.
+ */
+export const switchCls = 'bb-switch'
+
 /** A choice of one among several (Tune this app ▸ Opens on): the tick box's round twin. */
 export const radioCls =
   'h-4 w-4 shrink-0 rounded-full border-slate-600 bg-slate-950 accent-orange-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'
