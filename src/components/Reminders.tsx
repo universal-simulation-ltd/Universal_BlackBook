@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- the hook that gathers reminders lives beside the components that draw them */
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Radio } from '@unisim/sdk'
 import { actionSwipe, deleteSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
 import { newId } from '../lib/id'
 import {
@@ -20,7 +21,7 @@ import { useT, type Key } from '../i18n'
 import { DateField } from './DateField'
 import { Modal } from './Modal'
 import { usePhoneKit } from '../native/kit'
-import { btnGhost, btnPrimary, btnSubtle, inputCls, label, radioCls } from './ui'
+import { btnGhost, btnPrimary, btnSubtle, inputCls, label } from './ui'
 
 const REPEAT_KEY: Record<Repeat, Key> = { once: 'rem.once', monthly: 'rem.monthly', yearly: 'rem.yearly' }
 
@@ -87,13 +88,7 @@ export function ReminderEditor({ onSave, onClose, initial }: { onSave: (r: Remin
           <div className="flex flex-col">
             {REPEATS.map((r) => (
               <label key={r} className="flex min-h-[40px] items-center gap-3 text-sm text-slate-200">
-                <input
-                  type="radio"
-                  name={`${ids}-repeat`}
-                  className={radioCls}
-                  checked={repeat === r}
-                  onChange={() => setRepeat(r)}
-                />
+                <Radio name={`${ids}-repeat`} checked={repeat === r} onChange={() => setRepeat(r)} />
                 {t(REPEAT_KEY[r])}
               </label>
             ))}

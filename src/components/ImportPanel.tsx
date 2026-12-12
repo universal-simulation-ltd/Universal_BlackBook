@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Radio } from '@unisim/sdk'
 import { importFiles, type ImportResult } from '../lib/noteImport'
 import { fileTagName, knownNames, planPeopleImport } from '../lib/peopleImport'
 import { importTodoFiles, type TodoImportResult } from '../lib/todoImport'
@@ -16,7 +17,7 @@ import { Choices } from './Choices'
 import { ImportExport } from './ImportExport'
 import { Modal } from './Modal'
 import { removeSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
-import { btnGhost, btnPrimary, btnSubtle, inputCls, label, radioCls } from './ui'
+import { btnGhost, btnPrimary, btnSubtle, inputCls, label } from './ui'
 
 /**
  * Import (James, 2026-10-26: "Remove the import button from notes and include
@@ -167,7 +168,7 @@ export function ImportPanel({ onClose }: { onClose: () => void }) {
               {modes.map(({ k, text }) => (
                 <div key={k}>
                   <label className="flex min-h-[40px] items-center gap-3 text-sm text-slate-200">
-                    <input type="radio" name="pim-tag" className={radioCls} checked={mode === k} onChange={() => setTagMode(k)} />
+                    <Radio name="pim-tag" checked={mode === k} onChange={() => setTagMode(k)} />
                     <span>{k === 'section' ? t(text, { names: sections.map(fileTagName).join(', ') }) : t(text)}</span>
                   </label>
                   {k === 'custom' && mode === 'custom' && (

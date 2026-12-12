@@ -419,11 +419,11 @@ html.dark .bb-tint {
 .bb-ngrip { opacity: 0; transition: opacity 120ms ease; }
 li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1; }
 
-/* The suite's Switch and Tick (@unisim/sdk ≥ 0.288.0, BRANDING.md →
+/* The suite's Switch, Tick and Radio (@unisim/sdk ≥ 0.289.0, BRANDING.md →
    Switches and ticks) in BlackBook's own accent: the red, or the Hub's theme
    colour, both of which arrive as the remapped orange scale (main.tsx). The
    Pair keeps the chips' accent, since it sits among them in the Order by bar. */
-.u-switch, .u-tick {
+.u-switch, .u-tick, .u-radio {
   --u-chip-accent: var(--color-orange-500);
   --u-chip-accent-dark: var(--color-orange-500);
 }

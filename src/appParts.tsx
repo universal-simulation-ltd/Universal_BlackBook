@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- hooks and helpers live beside the components that use them; hot reload of these few files is not worth splitting them */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { useDefaultView, useMediaQuery, type AboutAppConfig } from '@unisim/sdk'
+import { useDefaultView, useMediaQuery, type AboutAppConfig, Radio } from '@unisim/sdk'
 // Generated — `npm run credits` after any dependency change. Never edit it by
 // hand: it is read off the installed tree, so a hand-kept list drifts from the
 // lockfile the first time anyone upgrades anything, and a credits list naming a
@@ -18,7 +18,7 @@ import { useBookStore } from './stores/bookStore'
 import { useLockStore } from './stores/lockStore'
 import { useSettingsStore } from './stores/settingsStore'
 import { useSyncStore } from './stores/syncStore'
-import { btnPrimary, BtnKey, PlusIcon, radioCls } from './components/ui'
+import { btnPrimary, BtnKey, PlusIcon } from './components/ui'
 import { DICTS, en as EN, useT, type Key, type Translator } from './i18n'
 
 // The pieces both layouts share: the website's (App.tsx) and the phone
@@ -257,13 +257,7 @@ export function OpensOnPreference() {
       <div className="grid grid-cols-2 gap-x-4">
         {tabs.map((tab) => (
           <label key={tab} className="flex min-h-[36px] items-center gap-3 py-1 text-sm text-slate-200">
-            <input
-              type="radio"
-              name={name}
-              className={radioCls}
-              checked={current === tab}
-              onChange={() => setDefaultView(tab === 'contacts' ? null : tab)}
-            />
+            <Radio name={name} checked={current === tab} onChange={() => setDefaultView(tab === 'contacts' ? null : tab)} />
             {tabName(t, tab)}
           </label>
         ))}
@@ -295,13 +289,7 @@ export function TodoLayoutPreference() {
       <div className="grid grid-cols-2 gap-x-4">
         {TODO_LAYOUTS.map((v) => (
           <label key={v} className="flex min-h-[36px] items-center gap-3 py-1 text-sm text-slate-200">
-            <input
-              type="radio"
-              name={name}
-              className={radioCls}
-              checked={defaultView === v}
-              onChange={() => setDefaultView(v === TODO_LAYOUT_DEFAULT ? null : v)}
-            />
+            <Radio name={name} checked={defaultView === v} onChange={() => setDefaultView(v === TODO_LAYOUT_DEFAULT ? null : v)} />
             {t(`todo.layout_${v}` as const)}
           </label>
         ))}
