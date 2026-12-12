@@ -87,14 +87,15 @@ function useAtTop(on: boolean) {
  */
 export function DirectionSwitch({ top, bottom, up = false, label, onFlip }: { top: string; bottom: string; up?: boolean; label: string; onFlip: () => void }) {
   return (
-    // The chips' own outline and shape (James, 2026-12-12: "make the secondary
-    // box (A-Z) outline same as the chips"): an SDK action chip, with the two
-    // marks and the arrow packed small inside it.
+    // The chips' own shape, quiet (James, 2026-12-12: "make the secondary box
+    // (A-Z) outline same as the chips … not the light just the border shape"):
+    // the SDK's hairline chip, no lit edge, the marks and arrow packed small.
     <ActionChip
+      className="u-chip--quiet"
       onClick={onFlip}
       aria-label={label}
       title={label}
-      style={{ gap: 2, fontSize: 10, fontWeight: 700, lineHeight: 1, paddingTop: 0, paddingBottom: 0 }}
+      style={{ gap: 2, fontSize: 10, fontWeight: 700, lineHeight: 1, paddingTop: 0, paddingBottom: 0, minHeight: 28 }}
     >
       <span aria-hidden className="flex flex-col items-center gap-px">
         <span>{top}</span>

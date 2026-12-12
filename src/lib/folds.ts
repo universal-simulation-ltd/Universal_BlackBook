@@ -22,16 +22,23 @@ const DEFAULTS_KEY = 'bb.fold.defaults'
 export const DAILY_OPEN_KEY = 'blackbook:todo-daily-open'
 
 /** The kinds of fold a long press can set a default for. */
-export type FoldKind = 'group' | 'tag' | 'daily' | 'snoozed' | 'done' | 'hidden'
+export type FoldKind = 'group' | 'tag' | 'daily' | 'snoozed' | 'done' | 'hidden' | 'deadline'
 
 /** How each kind starts with no default set: only Daily is open. */
-const BUILT_IN: Record<FoldKind, boolean> = { group: false, tag: false, daily: false, snoozed: true, done: true, hidden: true }
+const BUILT_IN: Record<FoldKind, boolean> = { group: false, tag: false, daily: false, snoozed: true, done: true, hidden: true, deadline: true }
 
 /** Tag groups' fold ids start with this (TodoView's TAG_FOLD_PREFIX). */
 export const TAG_FOLD_PREFIX = 'tag-group:'
 
-/** Which kind a group's fold id is: a tag's group, or a to-do group. */
-export const kindOf = (id: string): FoldKind => (id.startsWith(TAG_FOLD_PREFIX) ? 'tag' : 'group')
+/**
+ * Order by ▸ Deadline's fold of the to-dos with no deadline (James, 2026-12-12:
+ * "show only ones with deadline and a collapsible for no deadline"). Starts shut.
+ */
+export const NO_DEADLINE_FOLD = 'deadline-group:none'
+
+/** Which kind a group's fold id is: a tag's group, the no-deadline fold, or a to-do group. */
+export const kindOf = (id: string): FoldKind =>
+  id.startsWith(TAG_FOLD_PREFIX) ? 'tag' : id === NO_DEADLINE_FOLD ? 'deadline' : 'group'
 
 function readSet(key: string): ReadonlySet<string> {
   try {
@@ -82,7 +89,7 @@ function make(folded: ReadonlySet<string>, opened: ReadonlySet<string>, defaults
     folded,
     opened,
     defaults,
-    view: { has: (id) => folded.has(id) || (!opened.has(id) && Boolean(defaults[kindOf(id)])) },
+    view: { has: (id) => folded.has(id) || (!opened.has(id) && (defaults[kindOf(id)] ?? BUILT_IN[kindOf(id)])) },
   }
 }
 

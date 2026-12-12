@@ -13,7 +13,7 @@ import { dropClass, useListDrag } from './useListDrag'
 import { DirectionSwitch, OrderPicker } from './OrderPicker'
 import { useOrder, useStoredFlag } from './useOrder'
 import { newId } from '../lib/id'
-import { DAILY_OPEN_KEY, foldAllAction, foldDefault, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
+import { DAILY_OPEN_KEY, foldAllAction, foldDefault, NO_DEADLINE_FOLD, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
 import { foldAsDefault, LongPressButton } from './longPress'
 import { ColumnList } from './ColumnList'
 import { CameraIcon, PhotoMark, PhotoStrip, useAddPhotos } from './Photos'
@@ -45,7 +45,7 @@ import { autoFocusOK } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { saveKeyLabel } from '../lib/saveKey'
 import { isQuickTodo, TABLET_QUERY, TODO_LAYOUT_DEFAULT, TODO_LAYOUT_VIEW, TODO_LAYOUTS, type TodoLayout } from '../lib/todoLayout'
-import { PickChip } from './SuiteChips'
+import { ActionChip, PickChip } from './SuiteChips'
 import { useMatrixLabels } from './matrixLabels'
 import { QUADRANT_LOOK } from '../lib/quadrantLook'
 
@@ -239,11 +239,28 @@ export function TodoView() {
   // Order by ▸ Name, A to Z or Z to A (James, 2026-12-10: "show a small icon
   // to switch between A-Z and Z-A"); kept on this device.
   const [nameDesc, flipName] = useStoredFlag(TODO_NAME_DESC_KEY)
-  const byName = useMemo(() => {
-    if (orderBy !== 'name') return rest
-    const sorted = [...rest].sort(compareTodoName)
-    return nameDesc ? sorted.reverse() : sorted
-  }, [rest, orderBy, nameDesc])
+  // Order by ▸ Date (when it was added) and ▸ Deadline, each 1 to 9 or 9 to 1
+  // (James, 2026-12-12). Date starts newest first; Deadline soonest first, and
+  // shows only the ones with a deadline, the rest in a "No deadline" fold
+  // (shut to start) under them. Both kept on this device.
+  const [dateOldest, flipDate] = useStoredFlag(TODO_DATE_OLDEST_KEY)
+  const [deadlineLatest, flipDeadline] = useStoredFlag(TODO_DEADLINE_LATEST_KEY)
+  const ordered = useMemo(() => {
+    if (orderBy === 'name') {
+      const sorted = [...rest].sort(compareTodoName)
+      return nameDesc ? sorted.reverse() : sorted
+    }
+    if (orderBy === 'date') {
+      const sorted = [...rest].sort((a, b) => a.createdAt - b.createdAt)
+      return dateOldest ? sorted : sorted.reverse()
+    }
+    if (orderBy === 'deadline') {
+      const sorted = rest.filter((x) => x.due).sort((a, b) => (a.due ?? '').localeCompare(b.due ?? '') || a.createdAt - b.createdAt)
+      return deadlineLatest ? sorted.reverse() : sorted
+    }
+    return rest
+  }, [rest, orderBy, nameDesc, dateOldest, deadlineLatest])
+  const noDeadline = useMemo(() => (orderBy === 'deadline' ? rest.filter((x) => !x.due) : []), [rest, orderBy])
   // By Tag: a fold per tag in the book's own tag order, a to-do under each of
   // its tags, then the untagged ones. Folded groups are kept on this device.
   const tagGroups = useMemo(() => (orderBy === 'tag' ? groupTodosByTag(rest, usedTags) : []), [rest, usedTags, orderBy])
@@ -377,13 +394,14 @@ export function TodoView() {
       ? tagGroups.find((g) => !folds.has(tagFoldId(g)))?.items[0]
       : quads
         ? QUADRANTS.map((q) => quads[q][0]).find(Boolean)
-        : byName[0])
+        : (ordered[0] ?? (folds.has(NO_DEADLINE_FOLD) ? undefined : noDeadline[0])))
   const current = layout === 'detail' ? (open.find((x) => x.id === picked) ?? firstShown ?? open[0]) : undefined
   // The groups on show that have a fold: list and detail's open ones are
   // single lines, their items in the pane.
   // The groups folded away: a fold re-splits the columns (ColumnList).
   const foldable = [
     ...(orderBy === 'tag' ? tagGroups.map(tagFoldId) : []),
+    ...(noDeadline.length ? [NO_DEADLINE_FOLD] : []),
     ...onShow.filter((x) => x.items?.length && !(layout === 'detail' && !x.doneAt && open.includes(x))).map((x) => x.id),
   ]
 
@@ -479,8 +497,10 @@ export function TodoView() {
   const orderedRest = (look: Look, cls: string, stack: boolean) =>
     quads ? (
       matrixBoard(quads, look, cls, stack)
+    ) : orderBy === 'deadline' ? (
+      deadlineBoard(look, cls)
     ) : orderBy !== 'tag' ? (
-      openList(byName, look, cls)
+      openList(ordered, look, cls)
     ) : (
       <div className="space-y-3">
         {tagGroups.map((g) => {
@@ -511,6 +531,32 @@ export function TodoView() {
         })}
       </div>
     )
+  /** Order by ▸ Deadline: the ones with a deadline, then the "No deadline" fold. */
+  const deadlineBoard = (look: Look, cls: string) => {
+    const shut = folds.has(NO_DEADLINE_FOLD)
+    return (
+      <div className="space-y-3">
+        {ordered.length > 0 && openList(ordered, look, cls)}
+        {noDeadline.length > 0 && (
+          <section>
+            <LongPressButton
+              onClick={() => setFolds([NO_DEADLINE_FOLD], !shut)}
+              onLong={() => foldAsDefault(['deadline'], !shut)}
+              aria-expanded={!shut}
+              className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+            >
+              <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 transition-transform ${shut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
+                <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
+              </svg>
+              <span className="font-medium text-slate-400">{t('todo.no_deadline')}</span>
+              <span className="tabular-nums">{noDeadline.length}</span>
+            </LongPressButton>
+            {!shut && <div className="mt-2">{openList(noDeadline, look, cls)}</div>}
+          </section>
+        )}
+      </div>
+    )
+  }
   /**
    * Order by ▸ Matrix (James, 2026-12-09): the open ones in the urgent /
    * important matrix's four boxes, each in your own order. Urgent on the
@@ -554,21 +600,43 @@ export function TodoView() {
       state={orderState}
       options={TODO_ORDERS.map((o) => ({
         id: o,
-        label: o === 'yours' ? t('todo.order_yours') : o === 'tag' ? t('todo.order_tag') : o === 'matrix' ? t('todo.order_matrix') : t('todo.order_name'),
+        label:
+          o === 'yours' ? t('todo.order_yours')
+          : o === 'tag' ? t('todo.order_tag')
+          : o === 'matrix' ? t('todo.order_matrix')
+          : o === 'date' ? t('notes.order_date')
+          : o === 'deadline' ? t('todo.deadline')
+          : t('todo.order_name'),
       }))}
       after={(o) =>
         o === 'matrix' ? (
-          <button
-            type="button"
+          <ActionChip
+            className="u-chip--quiet"
             onClick={() => openTune('matrix')}
             aria-label={t('todo.matrix_rename')}
             title={t('todo.matrix_rename')}
-            className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-slate-700 px-1.5 text-slate-300 hover:border-slate-500 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+            style={{ paddingTop: 0, paddingBottom: 0, minHeight: 28 }}
           >
             <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />
             </svg>
-          </button>
+          </ActionChip>
+        ) : o === 'date' ? (
+          <DirectionSwitch
+            top="1"
+            bottom="9"
+            up={!dateOldest}
+            label={`${dateOldest ? t('notes.oldest_first') : t('notes.newest_first')}. ${dateOldest ? t('notes.to_newest') : t('notes.to_oldest')}`}
+            onFlip={flipDate}
+          />
+        ) : o === 'deadline' ? (
+          <DirectionSwitch
+            top="1"
+            bottom="9"
+            up={deadlineLatest}
+            label={`${deadlineLatest ? t('todo.latest_first') : t('todo.soonest_first')}. ${deadlineLatest ? t('todo.to_soonest') : t('todo.to_latest')}`}
+            onFlip={flipDeadline}
+          />
         ) : o === 'name' && (
           <DirectionSwitch
             top="A"
@@ -1123,7 +1191,9 @@ type Look = 'card' | 'row'
 const TODO_ORDER_KEY = 'blackbook:todo-order'
 const TODO_NAME_DESC_KEY = 'blackbook:todo-name-desc'
 const TODO_GROUPS_SHUT_KEY = 'blackbook:todo-groups-shut'
-const TODO_ORDERS = ['yours', 'tag', 'name', 'matrix'] as const
+const TODO_DATE_OLDEST_KEY = 'blackbook:todo-date-oldest'
+const TODO_DEADLINE_LATEST_KEY = 'blackbook:todo-deadline-latest'
+const TODO_ORDERS = ['yours', 'tag', 'name', 'date', 'deadline', 'matrix'] as const
 type TodoOrder = (typeof TODO_ORDERS)[number]
 const UNTAGGED_GROUP = '~untagged'
 /** A drag's target when it is a matrix box rather than a to-do. */
