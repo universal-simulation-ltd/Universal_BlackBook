@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useRevealOnOpen } from '@unisim/sdk'
 import { isList } from '../lib/lists'
 import { SWATCHES, swatch } from '../lib/palette'
 import { CustomColour } from './CustomColour'
@@ -48,7 +49,15 @@ export function TagManager({ onClose }: { onClose: () => void }) {
     if (snaps.length) undo.deleted(snaps)
   }
   const remove = (id: string) => removeMany([id])
-  const rename = (id: string) => document.getElementById(`tm-name-${id}`)?.focus()
+  // One tag open at a time (James, 2026-12-13: the page was overwhelming with
+  // every tag's colours and shapes showing). A closed row is just the tag's
+  // mark, name and count; tapping it opens its name, colours and shapes.
+  const [open, setOpen] = useState<string | null>(null)
+  const revealRef = useRevealOnOpen<HTMLDivElement>()
+  const rename = (id: string) => {
+    setOpen(id)
+    requestAnimationFrame(() => document.getElementById(`tm-name-${id}`)?.focus())
+  }
 
   // One pass over the contacts rather than a `filter` per tag — with a few
   // hundred contacts and a dozen tags the quadratic version is the difference
@@ -118,9 +127,25 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                     left={actionSwipe('edit', t('tm.rename_short'), t('tm.rename', { name: c.name }), () => rename(c.id))}
                     right={deleteSwipe(c.name, () => void remove(c.id))}
                   >
-                  <div className="bg-slate-900 py-3">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="bg-slate-900 py-1">
+                  <button
+                    type="button"
+                    aria-expanded={open === c.id}
+                    onClick={() => setOpen(open === c.id ? null : c.id)}
+                    className="flex min-h-[48px] w-full items-center gap-3 rounded-lg px-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                  >
                     <TagMark colour={swatch(c.colour).dot} pattern={c.pattern} className="h-4 w-4 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-100">{c.name}</span>
+                    <span className="shrink-0 text-xs text-slate-500 tabular-nums">
+                      {t.plural('c.contacts', count)}
+                    </span>
+                    <svg aria-hidden viewBox="0 0 16 16" className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open === c.id ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.75">
+                      <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                  {open === c.id && (
+                  <div ref={revealRef} className="space-y-3 pb-3 pl-7 pt-1">
+                  <div className="u-join">
                     <span className={`${fieldWrap} flex-1`}>
                       <input
                         id={`tm-name-${c.id}`}
@@ -129,9 +154,6 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                         aria-label={t('tm.rename', { name: c.name })}
                         onChange={(e) => void renameTag(c.id, e.target.value)}
                       />
-                    </span>
-                    <span className="shrink-0 text-xs text-slate-500 tabular-nums">
-                      {t.plural('c.contacts', count)}
                     </span>
                     <button
                       type="button"
@@ -142,22 +164,7 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                       {t('c.delete')}
                     </button>
                   </div>
-                  {/* Tag → list. Only with Email lists on, and it is how a list
-                      made before lists were their own kind (as a plain tag)
-                      becomes one — after which it leaves this panel for the
-                      Lists tab. Membership is untouched. */}
-                  {emailLists && (
-                    <label className="mt-2 flex items-center gap-2 pl-5 text-xs text-slate-400">
-                      <input
-                        type="checkbox"
-                        className={checkboxCls}
-                        checked={false}
-                        onChange={(e) => e.target.checked && void setTagKind(c.id, 'list')}
-                      />
-                      {t('tm.is_list')}
-                    </label>
-                  )}
-                  <div className="mt-2 flex flex-wrap gap-1.5 pl-5">
+                  <div className="flex flex-wrap gap-2">
                     {SWATCHES.map((s) => (
                       <button
                         key={s.key}
@@ -165,7 +172,7 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                         aria-label={t('tm.colour_for', { colour: t(`colour.${s.key}` as Key), name: c.name })}
                         aria-pressed={c.colour === s.key}
                         onClick={() => void recolourTag(c.id, s.key)}
-                        className={`h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+                        className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
                           c.colour === s.key ? 'border-slate-100' : 'border-transparent'
                         }`}
                         style={{ background: s.dot }}
@@ -175,7 +182,7 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                   </div>
                   {/* The pattern, any colour (2026-10-25): two tags of one
                       colour told apart by shape, colour-blind or not. */}
-                  <div role="group" aria-label={t('tm.pattern_for', { name: c.name })} className="mt-2 flex flex-wrap gap-1.5 pl-5">
+                  <div role="group" aria-label={t('tm.pattern_for', { name: c.name })} className="flex flex-wrap gap-2">
                     {([undefined, ...PATTERNS] as const).map((p) => (
                       <button
                         key={p ?? 'plain'}
@@ -184,7 +191,7 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                         title={t(p ? (`pattern.${p}` as Key) : 'pattern.plain')}
                         aria-pressed={(c.pattern ?? undefined) === p}
                         onClick={() => void setTagPattern(c.id, p)}
-                        className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
                           (c.pattern ?? undefined) === p ? 'border-slate-100 bg-slate-800' : 'border-slate-700 hover:border-slate-500'
                         }`}
                       >
@@ -192,6 +199,23 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                       </button>
                     ))}
                   </div>
+                  {/* Tag → list. Only with Email lists on, and it is how a list
+                      made before lists were their own kind (as a plain tag)
+                      becomes one — after which it leaves this panel for the
+                      Lists tab. Membership is untouched. */}
+                  {emailLists && (
+                    <label className="flex min-h-[44px] items-center gap-3 text-xs text-slate-400">
+                      <input
+                        type="checkbox"
+                        className={checkboxCls}
+                        checked={false}
+                        onChange={(e) => e.target.checked && void setTagKind(c.id, 'list')}
+                      />
+                      {t('tm.is_list')}
+                    </label>
+                  )}
+                  </div>
+                  )}
                   </div>
                   </SwipeItem>
                 </li>
