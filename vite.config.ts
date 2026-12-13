@@ -48,6 +48,33 @@ function cspDev(): Plugin {
   }
 }
 
+// Real words in the hosted page for crawlers that don't run JavaScript (AI
+// fetchers, link previews, a search engine's first pass), which otherwise saw
+// an empty <div id="root">. Discoverability review, 2026-12-13.
+//   • The hosted build only: `desktop` (the phone and desktop builds) and dev
+//     never get it, so no store build carries website copy.
+//   • It goes INSIDE #root, so React replaces it on its first render, and the
+//     file's own `@media (scripting: enabled)` rule keeps it off screen for
+//     anybody whose browser runs scripts: nobody sees it flash.
+//   • A browser with scripts off shows it, which is also the honest answer to
+//     "why is this page blank".
+// Edit the words in web-intro.html; keep them true of the app.
+function webIntro(enabled: boolean): Plugin {
+  return {
+    name: 'web-intro',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        if (!enabled) return html
+        const intro = readFileSync(new URL('./web-intro.html', import.meta.url), 'utf8').trim()
+        const out = html.replace('<div id="root"></div>', `<div id="root">\n${intro}\n</div>`)
+        if (out === html) throw new Error('web-intro: <div id="root"></div> not found in index.html')
+        return out
+      },
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   // `desktop` mode is what the Capacitor (iOS) build uses. It needs two things
   // the hosted build must NOT have: a RELATIVE base, because Capacitor serves
@@ -76,6 +103,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       cspDev(),
+      webIntro(mode === 'production'),
       ...(isDesktop ? [] : [VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg', 'unisim-icon.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'],
