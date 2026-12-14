@@ -490,6 +490,35 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
    and make it look thinner (James, 2026-12-14, on iPhone: "Does this border
    look slightly thinner"). */
 .bb-ordergroup > .u-pair > .u-pair__opt:first-child::before { border-left-color: transparent; }
+
+/* Slanted, like the chips (James, 2026-12-14: "implement it for the
+   navigation tabs … the chips like collapse all and the view options"). */
+.bb-chip-tall.u-chip { min-height: 36px; font-size: 13px; }
+.bb-iconchip.u-chip { padding: 5px 15px; justify-content: center; }
+.bb-iconchip.u-chip[aria-pressed="true"] { color: var(--_accent-text); }
+/* The view buttons: one joined strip, as Order by's groups; the lit one on
+   top so its whole outline shows. */
+.bb-chipstrip > .u-chip:not(:first-child) { margin-inline-start: -11.5px; }
+.bb-chipstrip > .u-chip[aria-pressed="true"] { z-index: 2; }
+/* The section tabs (website tray): each a slanted face. The SDK's orbit corner
+   (::before) is drawn as the slanted outline instead, lit on the chosen tab. */
+.bb-slant-tabs > .u-tab { isolation: isolate; background: transparent; box-shadow: none; }
+.bb-slant-tabs > .u-tab::before {
+  opacity: 1;
+  inset: 0 5px;
+  border: 1.5px solid transparent;
+  border-radius: 7px;
+  transform: skewX(-20deg);
+  background: transparent;
+  -webkit-mask: none;
+  mask: none;
+  z-index: -1;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.bb-slant-tabs > .u-tab[aria-selected="true"]::before { border-color: var(--_t-accent); background: var(--_t-seg); }
+@media (hover: hover) {
+  .bb-slant-tabs > .u-tab:not([aria-selected="true"]):hover::before { border-color: color-mix(in srgb, var(--_t-accent) 35%, transparent); background: color-mix(in srgb, var(--_t-seg) 45%, transparent); }
+}
 /* A held chip riding the finger, and the hidden ones shown by the "+N" chip. */
 .bb-chip-lifted { position: relative; z-index: 2; transform: scale(1.08); }
 .bb-chip-hidden { opacity: 0.6; }

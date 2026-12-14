@@ -369,7 +369,7 @@ export default function App() {
             // the two-column case and stack in three rows (2026-11-20). Below
             // 768px the dock lays them out as a flex row instead (they fit at
             // 390px, about 72px each), so these only shape the wider tray.
-            className={`u-tabs u-tabs--dock mb-5 grid w-full ${TRAY_COLS[Math.min(tabs.length, 5)] ?? TRAY_COLS[2]}`}
+            className={`u-tabs u-tabs--dock bb-slant-tabs mb-5 grid w-full ${TRAY_COLS[Math.min(tabs.length, 5)] ?? TRAY_COLS[2]}`}
           >
             {tabs.map((t) => (
               <button

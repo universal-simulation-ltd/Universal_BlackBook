@@ -1419,9 +1419,9 @@ function FoldAllButton({ ids }: { ids: string[] }) {
     <LongPressButton
       onClick={() => setFolds(ids, collapse)}
       onLong={() => foldAsDefault(['group', 'tag'], collapse)}
-      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-800 px-3 text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+      className="u-chip bb-chip-tall"
     >
-      <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg viewBox="0 0 16 16" className="u-chip__icon h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d={collapse ? 'm4.5 2.5 3.5 3.5 3.5-3.5M4.5 13.5 8 10l3.5 3.5' : 'm4.5 6 3.5-3.5L11.5 6M4.5 10 8 13.5 11.5 10'} />
       </svg>
       {t(collapse ? 'todo.fold_all' : 'todo.unfold_all')}
@@ -1432,7 +1432,7 @@ function FoldAllButton({ ids }: { ids: string[] }) {
 function LayoutButtons({ value, dv, onChange }: { value: TodoLayout; dv: UseDefaultView<TodoLayout>; onChange: (v: TodoLayout) => void }) {
   const t = useT()
   return (
-    <div role="group" aria-label={t('todo.layout')} className="hidden items-center rounded-xl border border-slate-800 p-0.5 min-[700px]:inline-flex">
+    <div role="group" aria-label={t('todo.layout')} className="bb-chipstrip hidden items-center min-[700px]:inline-flex">
       {TODO_LAYOUTS.map((v) => {
         const name = layoutName(t, v)
         const on = value === v
@@ -1447,9 +1447,7 @@ function LayoutButtons({ value, dv, onChange }: { value: TodoLayout; dv: UseDefa
               dv.tap(v)
               onChange(v)
             }}
-            className={`relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-              on ? 'bg-orange-500/15 text-orange-300' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-            }`}
+            className="u-chip u-chip--pick bb-chip-tall bb-iconchip"
           >
             <LayoutIcon kind={v} />
             {dv.defaultView === v && <span aria-hidden className="absolute bottom-0.5 h-1 w-1 rounded-full bg-orange-400" />}
