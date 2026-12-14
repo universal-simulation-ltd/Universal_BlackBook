@@ -44,15 +44,27 @@ export function OrderPicker<T extends string>({
       style={hint.style}
     >
       <span className="shrink-0 whitespace-nowrap text-xs text-slate-500">{label}</span>
-      {options.map((o) => (
-        <Fragment key={o.id}>
+      {options.map((o) => {
+        const chip = (
           <PickChip selected={order === o.id} {...dv.buttonProps(o.id, o.label)} onClick={() => pick(o.id)}>
             {o.label}
             {dv.isSet && dv.defaultView === o.id && <span aria-hidden className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-400 align-middle" />}
           </PickChip>
-          {order === o.id && after?.(o.id)}
-        </Fragment>
-      ))}
+        )
+        const extra = order === o.id ? after?.(o.id) : null
+        // The chosen order and its own chips (A–Z | Z–A, New | Old, the
+        // matrix's rename) are one set (James, 2026-12-14: "putting the full
+        // chip group together parent and children"): they touch and share
+        // their slanted sides (index.css ▸ .bb-ordergroup).
+        return extra ? (
+          <span key={o.id} className="bb-ordergroup">
+            {chip}
+            {extra}
+          </span>
+        ) : (
+          <Fragment key={o.id}>{chip}</Fragment>
+        )
+      })}
     </div>
   )
   if (!kit) return row

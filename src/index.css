@@ -468,3 +468,13 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
 .u-btn.bb-btn--danger:focus-visible::before, .u-btn.bb-btn--subtle:focus-visible::before {
   box-shadow: 0 0 0 2px var(--color-slate-950), 0 0 0 4px var(--color-orange-400);
 }
+
+/* Order by: the chosen order and its own chips as one set (OrderPicker,
+   2026-12-14). Each slanted face is inset 5px (--_s) from its box, so the
+   next one is pulled back both insets and one 1.5px border: the slanted sides
+   become one hairline. The pair's answers take the chips' 28px height so the
+   slants line up; the lit ones draw on top. */
+.bb-ordergroup { display: inline-flex; flex-shrink: 0; align-items: center; }
+.bb-ordergroup > :not(:first-child) { margin-inline-start: -11.5px; }
+.bb-ordergroup .u-pair__opt { min-height: 28px; }
+.bb-ordergroup > .u-chip[aria-pressed="true"], .bb-ordergroup > .u-chip[aria-checked="true"] { position: relative; z-index: 1; }
