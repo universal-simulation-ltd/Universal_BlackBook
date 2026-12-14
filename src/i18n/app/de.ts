@@ -407,7 +407,6 @@ export const appDe: Partial<Record<AppKey, string>> = {
   'todo.today': "Heute",
   'todo.prepare_tomorrow': "Für morgen vorbereiten",
   'todo.tomorrow_none': "Für morgen ist noch nichts fällig.",
-  'todo.today_none': "Heute ist nichts fällig.",
   'todo.ongoing_keep': "Laufend halten",
   'todo.ongoing_note': "Bleibt offen, wenn alle Punkte abgehakt sind; hake es selbst ab, um es abzuschließen. Steht unter „Laufend“ über der Liste.",
   'todo.daily_count': "Täglich · {done} von {count} erledigt",

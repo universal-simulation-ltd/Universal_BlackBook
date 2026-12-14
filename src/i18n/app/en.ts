@@ -457,7 +457,6 @@ export const appEn = {
   'todo.today': "Today",
   'todo.prepare_tomorrow': "Prepare for tomorrow",
   'todo.tomorrow_none': "Nothing due tomorrow yet.",
-  'todo.today_none': "Nothing due today.",
   'todo.ongoing_keep': "Keep ongoing",
   'todo.ongoing_note': "Stays open when its items are all ticked; tick it to finish. It sits in Ongoing, above the list.",
   'todo.daily_count': "Daily · {done} of {count} done",

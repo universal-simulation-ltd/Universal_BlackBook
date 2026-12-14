@@ -407,7 +407,6 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'todo.today': "Aujourd’hui",
   'todo.prepare_tomorrow': "Préparer demain",
   'todo.tomorrow_none': "Rien n’est encore prévu pour demain.",
-  'todo.today_none': "Rien n’est dû aujourd’hui.",
   'todo.ongoing_keep': "Garder en cours",
   'todo.ongoing_note': "Reste ouvert quand tous ses éléments sont cochés ; coche-le pour le terminer. Il se trouve dans En cours, au-dessus de la liste.",
   'todo.daily_count': "Quotidien · {done} sur {count} faits",

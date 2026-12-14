@@ -407,7 +407,6 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'todo.today': "Oggi",
   'todo.prepare_tomorrow': "Prepara domani",
   'todo.tomorrow_none': "Ancora niente in scadenza domani.",
-  'todo.today_none': "Niente in scadenza oggi.",
   'todo.ongoing_keep': "Tieni in corso",
   'todo.ongoing_note': "Resta aperto anche con tutti gli elementi spuntati; spuntalo per finirlo. Si trova in In corso, sopra l’elenco.",
   'todo.daily_count': "Giornalieri · {done} di {count} fatti",

@@ -407,7 +407,6 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'todo.today': "Bugün",
   'todo.prepare_tomorrow': "Yarına hazırlan",
   'todo.tomorrow_none': "Yarın için henüz bir şey yok.",
-  'todo.today_none': "Bugün için bir şey yok.",
   'todo.ongoing_keep': "Sürüyor olarak tut",
   'todo.ongoing_note': "Tüm öğeleri işaretlense de açık kalır; bitirmek için kendisini işaretle. Listenin üstündeki Süren bölümünde durur.",
   'todo.daily_count': "Günlük · {count} görevden {done} tanesi bitti",

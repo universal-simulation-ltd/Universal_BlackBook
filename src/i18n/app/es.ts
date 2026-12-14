@@ -407,7 +407,6 @@ export const appEs: Partial<Record<AppKey, string>> = {
   'todo.today': "Hoy",
   'todo.prepare_tomorrow': "Prepara mañana",
   'todo.tomorrow_none': "Aún no vence nada mañana.",
-  'todo.today_none': "Hoy no vence nada.",
   'todo.ongoing_keep': "Mantener en curso",
   'todo.ongoing_note': "Sigue abierta aunque marques todos sus elementos; márcala para terminarla. Está en En curso, encima de la lista.",
   'todo.daily_count': "Diarias · {done} de {count} hechas",

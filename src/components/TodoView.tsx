@@ -530,9 +530,11 @@ export function TodoView() {
             <span aria-hidden>{dayLook.emoji} </span>
             {name}
           </span>
-          <span className="ml-auto text-xs tabular-nums text-slate-500">{dayList.length}</span>
+          {dayList.length > 0 && <span className="ml-auto text-xs tabular-nums text-slate-500">{dayList.length}</span>}
         </h2>
-        {dayList.length > 0 ? openList(dayList, look, cls) : <p className="px-1.5 pb-0.5 text-xs text-slate-500">{t(block.tomorrow ? 'todo.tomorrow_none' : 'todo.today_none')}</p>}
+        {/* An empty Today is just its add line (James, 2026-12-14: "When today's
+            tasks is empty, just show the add task"); an empty tomorrow says so. */}
+        {dayList.length > 0 ? openList(dayList, look, cls) : block.tomorrow && <p className="px-1.5 pb-0.5 text-xs text-slate-500">{t('todo.tomorrow_none')}</p>}
         <QuickAddLine name={name} iconClass={dayLook.text} web={web} onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], due: block.day })} />
       </section>
     )

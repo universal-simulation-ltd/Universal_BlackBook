@@ -407,7 +407,6 @@ export const appPtBR: Partial<Record<AppKey, string>> = {
   'todo.today': "Hoje",
   'todo.prepare_tomorrow': "Prepare-se para amanhã",
   'todo.tomorrow_none': "Nada vence amanhã ainda.",
-  'todo.today_none': "Nada vence hoje.",
   'todo.ongoing_keep': "Manter em andamento",
   'todo.ongoing_note': "Continua aberta mesmo com todos os itens marcados; marque-a para terminar. Fica em Em andamento, acima da lista.",
   'todo.daily_count': "Diárias · {done} de {count} feitas",
