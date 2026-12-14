@@ -485,6 +485,11 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
    the plain hairline (James, 2026-12-14: "colour the text for the selected
    and change the bg but not the border"), so only the parent is outlined lit. */
 .bb-ordergroup .u-pair__opt:has(input:checked)::before { border-color: var(--_t-line); }
+/* The seam with the parent is the parent's line alone: the first answer's own
+   slanted side would otherwise paint over half of the parent's lit outline
+   and make it look thinner (James, 2026-12-14, on iPhone: "Does this border
+   look slightly thinner"). */
+.bb-ordergroup > .u-pair > .u-pair__opt:first-child::before { border-left-color: transparent; }
 /* A held chip riding the finger, and the hidden ones shown by the "+N" chip. */
 .bb-chip-lifted { position: relative; z-index: 2; transform: scale(1.08); }
 .bb-chip-hidden { opacity: 0.6; }
