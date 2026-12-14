@@ -502,6 +502,33 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
 .bb-chipstrip > .u-chip[aria-pressed="true"] { z-index: 2; }
 /* The section tabs (website tray): each a slanted face. The SDK's orbit corner
    (::before) is drawn as the slanted outline instead, lit on the chosen tab. */
+/* The tray slants too (James, 2026-12-14: "make the grey bg behind nav tabs
+   … slanted too"): its ground is a skewed ::before, 9px in at each end
+   (tan 20° × half its 48px), the tabs kept clear of the leaning ends. The
+   floating phone-width dock moves its ring, shadow and blur onto the shape. */
+.bb-slant-tabs { position: relative; isolation: isolate; background: transparent; padding: 4px 12px; }
+.bb-slant-tabs::before {
+  content: "";
+  position: absolute;
+  inset: 0 9px;
+  border-radius: 12px;
+  transform: skewX(-20deg);
+  background: var(--_t-tray);
+  z-index: -1;
+  pointer-events: none;
+}
+@media (max-width: 767.98px) {
+  /* Doubled class: the SDK's dock ground (.u-tabs.u-tabs--dock:not(…)) ties on
+     specificity and is injected later. */
+  .u-tabs.u-tabs--dock.bb-slant-tabs.bb-slant-tabs { overflow: visible; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .bb-slant-tabs::before {
+    background: color-mix(in srgb, var(--_t-tray) 92%, transparent);
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--_t-accent) 45%, transparent), 0 8px 28px rgba(15, 23, 42, 0.20), 0 1px 3px rgba(15, 23, 42, 0.10);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    backdrop-filter: saturate(1.4) blur(10px);
+  }
+  .dark .bb-slant-tabs::before { background: rgba(15, 23, 42, 0.92); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--_t-accent) 42%, transparent), 0 8px 28px rgba(0, 0, 0, 0.55); }
+}
 .bb-slant-tabs > .u-tab { isolation: isolate; background: transparent; box-shadow: none; }
 .bb-slant-tabs > .u-tab::before {
   opacity: 1;
