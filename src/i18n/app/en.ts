@@ -1020,6 +1020,7 @@ export const appEn = {
   'search.elsewhere': "Everywhere else",
   'search.more_one': "and {count} more",
   'search.more_other': "and {count} more",
+  'todo.shake_none': "Nothing ticked off to clear",
   'pref.shake_clear': "Shake to clear done to-dos",
   'pref.shake_clear_note': "On the To-do tab, a good shake of the phone clears everything ticked off. Undo brings it back.",
   'pref.shake_clear_refused': "Motion is not allowed for BlackBook, so this stays off. You can allow it in the device's settings.",

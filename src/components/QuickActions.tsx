@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { placeBinNearBar } from '@unisim/sdk'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { hiddenActions, moveSlot, type Slots } from '../lib/quickActions'
 import { useT } from '../i18n'
@@ -71,6 +72,12 @@ export function QuickActions<K extends string>({
   orderRef.current = order
   const changeRef = useRef(onChange)
   changeRef.current = onChange
+
+  // The bin sits beside this row, not mid-screen (owner rule 2026-12-14).
+  const binUp = heldIsButton && Boolean(kit)
+  useLayoutEffect(() => {
+    if (binUp) placeBinNearBar(binRef.current, rowRef.current)
+  }, [binUp])
 
   const startHold = (at: number) => (e: React.TouchEvent) => {
     if (!kit || e.touches.length !== 1) return

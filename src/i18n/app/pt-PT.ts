@@ -957,6 +957,7 @@ export const appPtPT: Partial<Record<AppKey, string>> = {
   'search.elsewhere': "Em todo o lado",
   'search.more_one': "e mais {count}",
   'search.more_other': "e mais {count}",
+  'todo.shake_none': "Nada feito para limpar",
   'pref.shake_clear': "Agitar para limpar tarefas feitas",
   'pref.shake_clear_note': "No separador Tarefas, uma boa sacudidela no telemóvel limpa tudo o que está assinalado. Anular repõe.",
   'pref.shake_clear_refused': "O movimento não está autorizado para o BlackBook, por isso isto fica desligado. Pode autorizá-lo nas definições do dispositivo.",

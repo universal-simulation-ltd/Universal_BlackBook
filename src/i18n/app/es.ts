@@ -957,6 +957,7 @@ export const appEs: Partial<Record<AppKey, string>> = {
   'search.elsewhere': "En todas partes",
   'search.more_one': "y {count} más",
   'search.more_other': "y {count} más",
+  'todo.shake_none': "No hay nada hecho que borrar",
   'pref.shake_clear': "Agitar para borrar las tareas hechas",
   'pref.shake_clear_note': "En la pestaña Tareas, agitar bien el teléfono borra todo lo marcado como hecho. Deshacer lo recupera.",
   'pref.shake_clear_refused': "BlackBook no tiene permiso para el movimiento, así que esto sigue desactivado. Puedes permitirlo en los ajustes del dispositivo.",

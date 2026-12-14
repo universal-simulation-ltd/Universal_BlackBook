@@ -335,8 +335,9 @@ export function TodoView() {
     if (!shakeClear || !kit) return
     return listenForShake(() => {
       const gone = useTodoStore.getState().todos.filter((x) => x.doneAt && !x.daily)
-      if (!gone.length) return
       navigator.vibrate?.(30)
+      // Felt, so say so: a shake with nothing to clear used to do nothing at all.
+      if (!gone.length) return useNativeNav.getState().say(t('todo.shake_none'))
       removeManyRef.current(gone)
     })
   }, [shakeClear, kit])

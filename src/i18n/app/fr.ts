@@ -956,6 +956,7 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'search.elsewhere': "Partout ailleurs",
   'search.more_one': "et {count} de plus",
   'search.more_other': "et {count} de plus",
+  'todo.shake_none': "Rien de fait à effacer",
   'pref.shake_clear': "Secouer pour effacer les tâches faites",
   'pref.shake_clear_note': "Dans l’onglet Tâches, secouer franchement le téléphone efface tout ce qui est coché. Annuler les ramène.",
   'pref.shake_clear_refused': "Le mouvement n’est pas autorisé pour BlackBook, cette option reste donc désactivée. Vous pouvez l’autoriser dans les réglages de l’appareil.",

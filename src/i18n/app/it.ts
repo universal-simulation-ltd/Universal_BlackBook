@@ -957,6 +957,7 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'search.elsewhere': "Ovunque",
   'search.more_one': "e altri {count}",
   'search.more_other': "e altri {count}",
+  'todo.shake_none': "Niente di fatto da cancellare",
   'pref.shake_clear': "Scuoti per cancellare le cose fatte",
   'pref.shake_clear_note': "Nella scheda Cose da fare, una bella scossa al telefono cancella tutto ciò che è spuntato. Annulla lo riporta.",
   'pref.shake_clear_refused': "Il movimento non è consentito per BlackBook, quindi resta disattivato. Puoi consentirlo nelle impostazioni del dispositivo.",

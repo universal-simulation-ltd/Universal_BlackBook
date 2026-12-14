@@ -957,6 +957,7 @@ export const appDe: Partial<Record<AppKey, string>> = {
   'search.elsewhere': "Überall sonst",
   'search.more_one': "und {count} weiterer",
   'search.more_other': "und {count} weitere",
+  'todo.shake_none': "Nichts Erledigtes zum Entfernen",
   'pref.shake_clear': "Schütteln, um erledigte Aufgaben zu entfernen",
   'pref.shake_clear_note': "Auf dem Tab Aufgaben entfernt kräftiges Schütteln des Telefons alles Abgehakte. Mit Rückgängig kommt es zurück.",
   'pref.shake_clear_refused': "Bewegung ist für BlackBook nicht erlaubt, daher bleibt dies aus. Du kannst es in den Einstellungen des Geräts erlauben.",

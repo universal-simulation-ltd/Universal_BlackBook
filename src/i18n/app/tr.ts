@@ -957,6 +957,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'search.elsewhere': "Diğer her yerde",
   'search.more_one': "ve {count} tane daha",
   'search.more_other': "ve {count} tane daha",
+  'todo.shake_none': "Temizlenecek yapılmış bir şey yok",
   'pref.shake_clear': "Yapılanları temizlemek için salla",
   'pref.shake_clear_note': "Yapılacaklar sekmesinde telefonu iyice sallamak işaretlenen her şeyi temizler. Geri al hepsini geri getirir.",
   'pref.shake_clear_refused': "BlackBook için hareket izni yok, bu yüzden bu kapalı kalıyor. Cihazın ayarlarından izin verebilirsin.",

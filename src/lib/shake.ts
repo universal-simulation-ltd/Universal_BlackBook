@@ -23,34 +23,46 @@ export async function askForMotion(): Promise<boolean> {
   }
 }
 
-/** A good hard shake: three jolts within a second. */
-const JOLT = 22 // m/s², change between readings
+/**
+ * A good shake: three jolts within 1.2 s. A jolt is the phone moving with
+ * more than ~1.3 g of its own (gravity taken out), at least 90 ms after the
+ * last one. (Until 2026-12-14 it compared each reading with the one 16 ms
+ * before; those barely differ, so even a hard shake seldom counted.)
+ */
+const JOLT = 13 // m/s², the phone's own acceleration
+const GAP = 90 // ms between jolts
 const JOLTS = 3
-const WINDOW = 1000
+const WINDOW = 1200
 const REST = 1500
+const G = 9.81
+
+/** The phone's own acceleration, gravity left out where the browser can. */
+function own(e: DeviceMotionEvent): number | null {
+  const a = e.acceleration
+  if (a && a.x != null && a.y != null && a.z != null) return Math.hypot(a.x, a.y, a.z)
+  const g = e.accelerationIncludingGravity
+  if (g && g.x != null && g.y != null && g.z != null) return Math.abs(Math.hypot(g.x, g.y, g.z) - G)
+  return null
+}
 
 /** Call `onShake` on each shake until the returned function is called. */
 export function listenForShake(onShake: () => void): () => void {
   if (!motion()) return () => {}
-  let last: { x: number; y: number; z: number } | null = null
   let jolts: number[] = []
   let quietUntil = 0
   const onMotion = (e: DeviceMotionEvent) => {
-    const a = e.accelerationIncludingGravity
-    if (!a || a.x == null || a.y == null || a.z == null) return
+    const m = own(e)
+    if (m == null) return
     const now = performance.now()
-    if (last && now >= quietUntil) {
-      const d = Math.abs(a.x - last.x) + Math.abs(a.y - last.y) + Math.abs(a.z - last.z)
-      if (d > JOLT) {
-        jolts = [...jolts.filter((t) => now - t < WINDOW), now]
-        if (jolts.length >= JOLTS) {
-          jolts = []
-          quietUntil = now + REST
-          onShake()
-        }
-      }
+    if (now < quietUntil || m < JOLT) return
+    const lastJolt = jolts[jolts.length - 1]
+    if (lastJolt !== undefined && now - lastJolt < GAP) return
+    jolts = [...jolts.filter((t) => now - t < WINDOW), now]
+    if (jolts.length >= JOLTS) {
+      jolts = []
+      quietUntil = now + REST
+      onShake()
     }
-    last = { x: a.x, y: a.y, z: a.z }
   }
   // Listening costs nothing until motion is allowed: no events come.
   window.addEventListener('devicemotion', onMotion)
