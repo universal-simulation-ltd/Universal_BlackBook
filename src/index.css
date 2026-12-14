@@ -86,6 +86,13 @@ html:not(.dark) {
   --color-indigo-300: oklch(45.7% 0.24 277.023);
 }
 
+/* Dark chips get a face, the page's own near-black (James, 2026-12-14: "should
+   the chips e.g. order by have a darker bg on dark mode?"). The SDK leaves a
+   dark chip see-through, so on a raised bar or card it showed that surface's
+   grey; this sets them a step darker, as light mode's white faces sit a step
+   off the cream. Read only by the chips' dark tokens. */
+html.dark { --u-chip-fill-dark: var(--color-slate-950); }
+
 /* The phone app, Light: cream paper, white slips, ink, and the ribbon. */
 html.bb-phone:not(.dark) {
   --color-slate-950: #faf7f1;
