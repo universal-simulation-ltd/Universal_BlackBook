@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Pair, useScrollHint, useTabReorder } from '@unisim/sdk'
+import { Pair, revealInRowSoon, useScrollHint, useTabReorder } from '@unisim/sdk'
 import { usePhoneKit } from '../native/kit'
 import type { useOrder } from './useOrder'
 import { ActionChip, PickChip } from './SuiteChips'
@@ -83,9 +83,17 @@ export function OrderPicker<T extends string>({
     if (!hidden.length) setPeek(false)
   }, [hidden.length])
 
+  // A chip picked near the row's end opens its own chips past the edge: slide
+  // the row so the whole set shows (James, 2026-12-14: "scroll that bar so you
+  // can see the siblings, same as we do for vertical collapsibles").
+  const rowEl = useRef<HTMLDivElement | null>(null)
+  const revealChosen = () =>
+    revealInRowSoon(() => rowEl.current?.querySelector('.bb-ordergroup') ?? rowEl.current?.querySelector('.u-chip[aria-pressed="true"], .u-chip[aria-checked="true"]'))
+
   const row = (
     <div
       ref={(el) => {
+        rowEl.current = el
         hint.ref(el)
         ;(reorder.barRef as { current: HTMLElement | null }).current = el
       }}
@@ -105,7 +113,10 @@ export function OrderPicker<T extends string>({
             {...dv.buttonProps(o.id, o.label)}
             {...reorder.tabProps(o.id)}
             className={reorder.dragging === o.id ? 'bb-chip-lifted' : undefined}
-            onClick={() => pick(o.id)}
+            onClick={() => {
+              pick(o.id)
+              revealChosen()
+            }}
           >
             {o.label}
             {dv.isSet && dv.defaultView === o.id && <span aria-hidden className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-400 align-middle" />}
@@ -131,7 +142,10 @@ export function OrderPicker<T extends string>({
       })}
       {hidden.length > 0 && (
         <>
-          <ActionChip className="u-chip--quiet" aria-expanded={peek} aria-label={t('order.hidden')} title={t('order.hidden')} onClick={() => setPeek((v) => !v)}>
+          <ActionChip className="u-chip--quiet" aria-expanded={peek} aria-label={t('order.hidden')} title={t('order.hidden')} onClick={() => {
+              if (!peek) revealInRowSoon(() => [...(rowEl.current?.querySelectorAll('.bb-chip-hidden') ?? [])].pop())
+              setPeek((v) => !v)
+            }}>
             {peek ? '\u2212' : `+${hidden.length}`}
           </ActionChip>
           {peek &&

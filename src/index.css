@@ -526,6 +526,10 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
 /* Slanted, like the chips (James, 2026-12-14: "implement it for the
    navigation tabs … the chips like collapse all and the view options"). */
 .bb-chip-tall.u-chip { min-height: 36px; font-size: 13px; }
+/* A secondary chip (Collapse all): the quiet hairline at the same height,
+   softer words and a grey icon, so it stands back from the lit choices. */
+.bb-chip-tall.u-chip.u-chip--quiet { min-height: 36px; padding: 5px 18px 5px 16px; color: var(--_soft); font-weight: 500; }
+.bb-chip-tall.u-chip--quiet .u-chip__icon { color: var(--_soft); }
 .bb-iconchip.u-chip { padding: 5px 15px; justify-content: center; }
 .bb-iconchip.u-chip[aria-pressed="true"] { color: var(--_accent-text); }
 /* Filters, beside the 44px search field: the chip at that height (--_s is

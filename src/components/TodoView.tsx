@@ -1412,19 +1412,27 @@ function itemClass(layout: Shown, look: Look): string {
  */
 function FoldAllButton({ ids }: { ids: string[] }) {
   const t = useT()
+  const kit = usePhoneKit()
   const action = foldAllAction(ids, useFolds())
   if (!action) return null
   const collapse = action === 'collapse'
+  const name = t(collapse ? 'todo.fold_all' : 'todo.unfold_all')
   return (
     <LongPressButton
       onClick={() => setFolds(ids, collapse)}
       onLong={() => foldAsDefault(['group', 'tag'], collapse)}
-      className="u-chip bb-chip-tall"
+      // Secondary, so the quiet chip: slanted, a plain hairline, no orange
+      // corner (James, 2026-12-14: "a more subdued style"). In the phone app
+      // the arrows alone (James, 2026-12-14: "does it even need the words on
+      // the mobile apps"); the name stays for VoiceOver and as the tooltip.
+      className={`u-chip u-chip--quiet bb-chip-tall${kit ? ' bb-iconchip' : ''}`}
+      aria-label={kit ? name : undefined}
+      title={kit ? name : undefined}
     >
       <svg viewBox="0 0 16 16" className="u-chip__icon h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d={collapse ? 'm4.5 2.5 3.5 3.5 3.5-3.5M4.5 13.5 8 10l3.5 3.5' : 'm4.5 6 3.5-3.5L11.5 6M4.5 10 8 13.5 11.5 10'} />
       </svg>
-      {t(collapse ? 'todo.fold_all' : 'todo.unfold_all')}
+      {!kit && name}
     </LongPressButton>
   )
 }
