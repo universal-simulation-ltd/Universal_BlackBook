@@ -540,6 +540,33 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
    top so its whole outline shows. */
 .bb-chipstrip > .u-chip:not(:first-child) { margin-inline-start: -11.5px; }
 .bb-chipstrip > .u-chip[aria-pressed="true"] { z-index: 2; }
+/* …drawn as one set, as Order by's groups (James, 2026-12-14: "this is sort
+   of like a parent/sibling, try the new style"): the orange runs round the
+   outside of the whole strip, the seams between the views are the grey
+   hairline with square corners, and the chosen view is lit all round on top.
+   The ring is a plain border here, not the chip's conic sweep, so each side
+   can take its own colour. */
+.bb-chipstrip > .u-chip::before {
+  background: none;
+  -webkit-mask: none;
+  mask: none;
+  padding: 0;
+  border: 1.5px solid var(--_ring);
+  border-top-color: var(--_accent);
+  border-bottom-color: var(--_accent);
+}
+.bb-chipstrip > .u-chip:first-child::before { border-left-color: var(--_accent); }
+.bb-chipstrip > .u-chip:last-child::before { border-right-color: var(--_accent); }
+.bb-chipstrip > .u-chip:not(:first-child)::before, .bb-chipstrip > .u-chip:not(:first-child)::after { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.bb-chipstrip > .u-chip:not(:last-child)::before, .bb-chipstrip > .u-chip:not(:last-child)::after { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.bb-chipstrip > .u-chip[aria-pressed="true"]::before { border-color: var(--_accent); border-radius: 6px; }
+.bb-chipstrip > .u-chip[aria-pressed="true"]::after { border-radius: 6px; }
+/* The views either side of the chosen one run on under it, so the strip's
+   top and bottom meet its rounded outline with no notch (as Order by). */
+.bb-chipstrip > .u-chip:has(+ .u-chip[aria-pressed="true"])::before,
+.bb-chipstrip > .u-chip:has(+ .u-chip[aria-pressed="true"])::after { right: -16px; }
+.bb-chipstrip > .u-chip[aria-pressed="true"] + .u-chip::before,
+.bb-chipstrip > .u-chip[aria-pressed="true"] + .u-chip::after { left: -16px; }
 /* The section tabs (website tray): each a slanted face. The SDK's orbit corner
    (::before) is drawn as the slanted outline instead, lit on the chosen tab. */
 /* The tray slants too (James, 2026-12-14: "make the grey bg behind nav tabs
