@@ -45,3 +45,13 @@ export function arrangeChips<T extends string>(ids: readonly T[], saved: ChipLay
   const hidden = all.filter((x) => gone.has(x))
   return shown.length ? { shown, hidden } : { shown: all.slice(0, 1), hidden: all.slice(1) }
 }
+
+/**
+ * The default order's chip first, the rest as arranged (James, 2026-12-14:
+ * "show the default one first"). A default that is hidden, or not on show,
+ * leaves the row as it is.
+ */
+export function defaultFirst<T extends string>(shown: readonly T[], def: T | undefined): T[] {
+  if (def === undefined || !shown.includes(def)) return [...shown]
+  return [def, ...shown.filter((x) => x !== def)]
+}

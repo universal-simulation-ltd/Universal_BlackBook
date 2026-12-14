@@ -137,6 +137,8 @@ export function TodoView() {
   const remove = useTodoStore((s) => s.remove)
   const restore = useTodoStore((s) => s.restore)
   const [openRow, setOpenRow] = useState<{ id: string; side: Side } | null>(null)
+  // The phone's block (Today, a matrix box) whose add line a swipe opened.
+  const [addingIn, setAddingIn] = useState<string | null>(null)
   // The to-do whose first item's box the swipe's Add opened.
   const [firstFor, setFirstFor] = useState<string | null>(null)
   // Delete, with Undo for a few seconds (James, 2026-10-25): the swipe and
@@ -563,11 +565,41 @@ export function TodoView() {
       <PinGlyph filled={pinned} />
     </button>
   )
+  /**
+   * A block's title line. On the phone its add line is put away while the
+   * block has to-dos (James, 2026-12-14: "swipe left to reveal add item on
+   * the block e.g. today tasks to make the UI cleaner"): swiping the title
+   * left shows Add item, which opens the line with the keyboard up. Only the
+   * title swipes, so the to-dos keep their own swipes. An empty block still
+   * shows its line (James, 2026-12-14: an empty Today is just its add line).
+   */
+  const blockHead = (id: string, name: string, box: string, head: ReactNode) =>
+    web ? (
+      head
+    ) : (
+      <div className="bb-blockhead" style={{ '--bb-front': opaqueTint(box) } as CSSProperties}>
+        <SwipeRow
+          className="rounded-xl"
+          open={openRow?.id === id ? openRow.side : null}
+          onOpenChange={(side) => setOpenRow(side ? { id, side } : null)}
+          right={quietSwipe('add', t('todo.swipe_add'), `${t('todo.q_add')}: ${name}`, () => {
+            setOpenRow(null)
+            // Inside the tap, so iOS raises the keyboard.
+            flushSync(() => setAddingIn(id))
+          })}
+        >
+          {head}
+        </SwipeRow>
+      </div>
+    )
+  const addShown = (id: string, empty: boolean) => web || empty || addingIn === id
+  const addLeft = (id: string) => () => setAddingIn((a) => (a === id ? null : a))
   const dayBlockBox = (look: Look, cls: string) => {
     const dayLook = block.tomorrow ? TOMORROW_LOOK : TODAY_LOOK
     const name = block.tomorrow ? t('todo.prepare_tomorrow') : t('todo.today')
     return (
       <section aria-label={name} className={`mb-3 rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${dayLook.box}`}>
+        {blockHead('block:day', name, dayLook.box,
         <h2 className="flex flex-wrap items-baseline gap-x-2 px-1.5 pb-1.5">
           <span className={`text-sm font-semibold ${dayLook.text}`}>
             <span aria-hidden>{dayLook.emoji} </span>
@@ -577,11 +609,20 @@ export function TodoView() {
             {dayList.length > 0 && <span className="text-xs tabular-nums text-slate-500">{dayList.length}</span>}
             {blockPin(todayPinned, dayLook.text, () => setSetting({ todayPinned: !todayPinned }))}
           </span>
-        </h2>
+        </h2>)}
         {/* An empty Today is just its add line (James, 2026-12-14: "When today's
             tasks is empty, just show the add task"); an empty tomorrow says so. */}
         {dayList.length > 0 ? openList(dayList, look, cls) : block.tomorrow && <p className="px-1.5 pb-0.5 text-xs text-slate-500">{t('todo.tomorrow_none')}</p>}
-        <QuickAddLine name={name} iconClass={dayLook.text} web={web} onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], due: block.day })} />
+        {addShown('block:day', dayList.length === 0) && (
+          <QuickAddLine
+            name={name}
+            iconClass={dayLook.text}
+            web={web}
+            focus={addingIn === 'block:day'}
+            onLeave={addLeft('block:day')}
+            onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], due: block.day })}
+          />
+        )}
       </section>
     )
   }
@@ -669,6 +710,7 @@ export function TodoView() {
               aria-label={`${mx.box(q)}, ${mx.note(q)}`}
               className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${QUADRANT_LOOK[q].box} ${over ? 'ring-2 ring-orange-400' : ''}`}
             >
+              {blockHead(`block:${q}`, mx.box(q), QUADRANT_LOOK[q].box,
               <h2 className="flex flex-wrap items-baseline gap-x-2 px-1.5 pb-1.5">
                 <span className={`text-sm font-semibold ${QUADRANT_LOOK[q].text}`}>
                   <span aria-hidden>{QUADRANT_LOOK[q].emoji} </span>
@@ -676,9 +718,17 @@ export function TodoView() {
                 </span>
                 <span className="text-xs text-slate-500">{mx.note(q)}</span>
                 <span className="ml-auto text-xs tabular-nums text-slate-500">{items.length}</span>
-              </h2>
+              </h2>)}
               {items.length > 0 && openList(items, two ? 'row' : look, two ? `${listClass('list')} ${ticks}` : cls)}
-              <QuadrantAdd quadrant={q} web={web} onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], ...quadrantMarks(q) })} />
+              {addShown(`block:${q}`, items.length === 0) && (
+                <QuadrantAdd
+                  quadrant={q}
+                  web={web}
+                  focus={addingIn === `block:${q}`}
+                  onLeave={addLeft(`block:${q}`)}
+                  onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], ...quadrantMarks(q) })}
+                />
+              )}
             </section>
           )
         })}
@@ -1310,16 +1360,32 @@ const QUADRANT_DROP = 'quadrant:'
  * item in that list"). Return adds it there, marked for that box, and the box
  * stays in the field for the next one.
  */
-function QuadrantAdd({ quadrant, web, onAdd }: { quadrant: Quadrant; web: boolean; onAdd: (title: string) => void }) {
+function QuadrantAdd({ quadrant, web, focus, onLeave, onAdd }: { quadrant: Quadrant; web: boolean; focus?: boolean; onLeave?: () => void; onAdd: (title: string) => void }) {
   const mx = useMatrixLabels()
-  return <QuickAddLine name={mx.box(quadrant)} iconClass={QUADRANT_LOOK[quadrant].text} web={web} onAdd={onAdd} />
+  return <QuickAddLine name={mx.box(quadrant)} iconClass={QUADRANT_LOOK[quadrant].text} web={web} focus={focus} onLeave={onLeave} onAdd={onAdd} />
 }
 
 /**
  * A line to type a to-do into: Return adds it and the line stays in the field
  * for the next one. A matrix box's (QuadrantAdd) and the Today block's.
  */
-function QuickAddLine({ name, iconClass, web, onAdd }: { name: string; iconClass: string; web: boolean; onAdd: (title: string) => void }) {
+function QuickAddLine({
+  name,
+  iconClass,
+  web,
+  focus = false,
+  onLeave,
+  onAdd,
+}: {
+  name: string
+  iconClass: string
+  web: boolean
+  /** Opened by a swipe: in the field at once, keyboard up. */
+  focus?: boolean
+  /** Left with nothing typed: the phone puts the line away again. */
+  onLeave?: () => void
+  onAdd: (title: string) => void
+}) {
   const t = useT()
   const [text, setText] = useState('')
   const add = () => {
@@ -1340,6 +1406,10 @@ function QuickAddLine({ name, iconClass, web, onAdd }: { name: string; iconClass
         value={text}
         aria-label={`${t('todo.q_add')}: ${name}`}
         placeholder={t('todo.q_add')}
+        autoFocus={focus}
+        onBlur={() => {
+          if (!text.trim()) onLeave?.()
+        }}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
@@ -1351,6 +1421,16 @@ function QuickAddLine({ name, iconClass, web, onAdd }: { name: string; iconClass
       />
     </div>
   )
+}
+
+/**
+ * A block's tint as a solid colour, for the title's sliding layer: the swipe's
+ * button sits behind it, so it must not show through. `bg-amber-400/5` on the
+ * page ground becomes that mix.
+ */
+function opaqueTint(box: string): string {
+  const m = /\bbg-([a-z]+-\d+)\/(\d+)\b/.exec(box)
+  return m ? `color-mix(in srgb, var(--color-${m[1]}) ${m[2]}%, var(--color-slate-950))` : 'var(--color-slate-950)'
 }
 
 /** The Ongoing block above the list: pinned-looking, apart from the four boxes. */

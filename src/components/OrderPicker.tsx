@@ -6,7 +6,7 @@ import { ActionChip, PickChip } from './SuiteChips'
 import { UndoBar, useUndo } from './SwipeActions'
 import { IconBin } from '../native/icons'
 import { useSettingsStore } from '../stores/settingsStore'
-import { arrangeChips, type ChipLayout } from '../lib/orderChips'
+import { arrangeChips, defaultFirst, type ChipLayout } from '../lib/orderChips'
 import { useT } from '../i18n'
 
 /**
@@ -53,7 +53,11 @@ export function OrderPicker<T extends string>({
   const set = useSettingsStore((s) => s.set)
   const saved = all[id]
   const ids = options.map((o) => o.id)
-  const { shown, hidden } = arrangeChips(ids, saved)
+  const arranged = arrangeChips(ids, saved)
+  // The default order leads the row (James, 2026-12-14: "show the default one
+  // first"). The same list goes to the drag, so a hold moves the chip it shows.
+  const shown = defaultFirst(arranged.shown, dv.defaultView)
+  const hidden = arranged.hidden
   const byId = new Map(options.map((o) => [o.id, o]))
   const write = (nextOrder: T[], nextHidden: T[]) =>
     set({ orderChips: { ...useSettingsStore.getState().orderChips, [id]: { order: nextOrder, hidden: nextHidden } } })
@@ -87,10 +91,24 @@ export function OrderPicker<T extends string>({
   // the row so the whole set shows (James, 2026-12-14: "scroll that bar so you
   // can see the siblings, same as we do for vertical collapsibles").
   const rowEl = useRef<HTMLDivElement | null>(null)
+  // A double tap makes another order the default, and it jumps to the front:
+  // slide the row back to its start so it is still in sight.
+  const lastDefault = useRef(dv.defaultView)
+  useEffect(() => {
+    if (lastDefault.current === dv.defaultView) return
+    lastDefault.current = dv.defaultView
+    rowEl.current?.scrollTo({ left: 0, behavior: 'smooth' })
+  }, [dv.defaultView])
   const revealChosen = () =>
     revealInRowSoon(() => rowEl.current?.querySelector('.bb-ordergroup') ?? rowEl.current?.querySelector('.u-chip[aria-pressed="true"], .u-chip[aria-checked="true"]'))
 
+  // "Order by" stays where it is while the chips slide under the swipe
+  // (James, 2026-12-14: "Keep order by where it is when swiping the bar"):
+  // it sits outside the scroller, so the edge fade and the reveal act on the
+  // chips alone.
   const row = (
+    <div className={`${kit ? '' : 'mb-3 '}flex items-center gap-1.5`}>
+    <span className="shrink-0 whitespace-nowrap text-xs text-slate-500">{label}</span>
     <div
       ref={(el) => {
         rowEl.current = el
@@ -100,10 +118,9 @@ export function OrderPicker<T extends string>({
       role="group"
       aria-label={label}
       data-swipe-x="row"
-      className={`${kit ? '' : 'mb-3 '}bb-orderrow -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 ${hint.className}`}
+      className={`bb-orderrow -mr-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-1 py-0.5 ${hint.className}`}
       style={hint.style}
     >
-      <span className="shrink-0 whitespace-nowrap text-xs text-slate-500">{label}</span>
       {reorder.order.map((oid) => {
         const o = byId.get(oid)
         if (!o) return null
@@ -161,6 +178,7 @@ export function OrderPicker<T extends string>({
             ))}
         </>
       )}
+    </div>
     </div>
   )
   const extras = (

@@ -616,3 +616,11 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
 /* A held chip riding the finger, and the hidden ones shown by the "+N" chip. */
 .bb-chip-lifted { position: relative; z-index: 2; transform: scale(1.08); }
 .bb-chip-hidden { opacity: 0.6; }
+
+/* A To-do block's title on the phone swipes left for Add item (TodoView ▸
+   blockHead): its sliding layer takes the block's tint as a solid colour so
+   the button behind it does not show through. */
+.bb-blockhead .unisim-swipe-front { background: var(--bb-front); border-radius: 0.75rem; }
+/* The title line is short, so its button lays the + beside the words. */
+.bb-blockhead .unisim-swipe-action > button { flex-direction: row; gap: 4px; font-size: 12px; }
+.bb-blockhead .unisim-swipe-action > button > svg { width: 14px; height: 14px; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrangeChips, normaliseOrderChips } from './orderChips'
+import { arrangeChips, defaultFirst, normaliseOrderChips } from './orderChips'
 
 const ids = ['yours', 'tag', 'name', 'date'] as const
 
@@ -22,5 +22,16 @@ describe('normaliseOrderChips', () => {
   it('drops what is malformed', () => {
     expect(normaliseOrderChips({ todo: { order: ['a', 3], hidden: 'x' }, bad: 2 })).toEqual({ todo: { order: ['a'], hidden: [] } })
     expect(normaliseOrderChips(null)).toEqual({})
+  })
+})
+
+describe('defaultFirst', () => {
+  it('puts the default chip first and keeps the rest in order', () => {
+    expect(defaultFirst(['yours', 'tag', 'name', 'date'], 'name')).toEqual(['name', 'yours', 'tag', 'date'])
+  })
+  it('leaves the row alone when the default is already first, hidden or unknown', () => {
+    expect(defaultFirst(['yours', 'tag'], 'yours')).toEqual(['yours', 'tag'])
+    expect(defaultFirst(['yours', 'tag'], 'date')).toEqual(['yours', 'tag'])
+    expect(defaultFirst(['yours', 'tag'], undefined)).toEqual(['yours', 'tag'])
   })
 })
