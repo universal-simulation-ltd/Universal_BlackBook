@@ -44,6 +44,10 @@ export interface Tuning {
   todayTasks?: boolean
   /** Prepare for tomorrow (2026-12-14). Absent from an older build: ours stands. */
   prepareTomorrow?: boolean
+  /** The Today block pinned to Your order (2026-12-14). Absent from an older build: ours stands. */
+  todayPinned?: boolean
+  /** The Ongoing block pinned to every order (2026-12-14). Absent from an older build: ours stands. */
+  ongoingPinned?: boolean
   /** Absent from a device that has not seen its look yet: it then says nothing about it. */
   look?: Look
   at: number
@@ -87,6 +91,8 @@ export function parseTuning(raw: unknown): Tuning | null {
     ...(typeof r.matrixNames === 'object' && r.matrixNames !== null ? { matrixNames: normaliseMatrixNames(r.matrixNames) } : {}),
     ...(typeof r.todayTasks === 'boolean' && { todayTasks: r.todayTasks }),
     ...(typeof r.prepareTomorrow === 'boolean' && { prepareTomorrow: r.prepareTomorrow }),
+    ...(typeof r.todayPinned === 'boolean' && { todayPinned: r.todayPinned }),
+    ...(typeof r.ongoingPinned === 'boolean' && { ongoingPinned: r.ongoingPinned }),
     look: parseLook(r.look),
     at: r.at,
   }

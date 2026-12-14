@@ -79,8 +79,8 @@ export interface Todo {
    * look at but can't necessarily action them e.g. an important client and
    * then I add sub-tasks when needed"): it stays open when its items are all
    * ticked, and only a tick on the to-do itself finishes it. Open ones sit in
-   * an Ongoing block above the list in every order (above the matrix's four
-   * boxes too). Absent = an ordinary to-do.
+   * an Ongoing block above the list in Order by ▸ Deadline, and in every order
+   * once its pin is on (2026-12-14). Absent = an ordinary to-do.
    */
   ongoing?: boolean
   /**

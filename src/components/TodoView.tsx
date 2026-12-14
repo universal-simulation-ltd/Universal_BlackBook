@@ -40,7 +40,7 @@ import { AddTyped, ListSearch } from './ListSearch'
 import { Elsewhere } from './Elsewhere'
 import { useT } from '../i18n'
 import { DateField } from './DateField'
-import { btnDanger, checkboxCls, emptyBox, orbitRow, btnGhost, btnPrimary, btnSubtle, inputCls, BtnKey, label, PlusIcon, tabHeading, textareaCls, fieldInput, fieldWrap } from './ui'
+import { PinGlyph, btnDanger, checkboxCls, emptyBox, orbitRow, btnGhost, btnPrimary, btnSubtle, inputCls, BtnKey, label, PlusIcon, tabHeading, textareaCls, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { saveKeyLabel } from '../lib/saveKey'
@@ -225,28 +225,38 @@ export function TodoView() {
   // The matrix's boxes keep your order inside them, and a drag also moves a
   // to-do from one box to another.
   const draggable = reorderable || orderBy === 'matrix'
-  // Ongoing ones (James, 2026-12-10) sit in their own block above the list in
-  // every order, above the matrix's four boxes too; they stay in `open`, so
-  // swipes, the hold's select bar and dragging treat them like any other.
-  const ongoing = useMemo(() => open.filter((x) => x.ongoing), [open])
+  // Ongoing ones (James, 2026-12-10) sit in their own block above the list,
+  // above the matrix's four boxes too; they stay in `open`, so swipes, the
+  // hold's select bar and dragging treat them like any other. The block shows
+  // in Order by ▸ Deadline; its pin shows it at the top of every order (James,
+  // 2026-12-14: "Show it first in deadline, but have the pin which pins it to
+  // the top of every tab"). Not shown, they are back in the list.
+  const ongoingPinned = useSettingsStore((s) => s.ongoingPinned)
+  const ongoingShown = orderBy === 'deadline' || ongoingPinned
+  const ongoing = useMemo(() => (ongoingShown ? open.filter((x) => x.ongoing) : []), [open, ongoingShown])
   // Tune ▸ Show today's tasks (James, 2026-12-14): a Today block just under
   // Ongoing, the open ones due today and a line that adds one due today. With
   // none left, and Tune's own Prepare for tomorrow on, it turns to Prepare for
   // tomorrow, in another colour: tomorrow's deadlines and a line that adds
   // for tomorrow (lib/todos.ts ▸ dayBlock).
   // The rest stay in Order by ▸ Deadline. Like Ongoing they stay in `open`,
-  // and an ongoing one stays in Ongoing.
+  // and an ongoing one stays in Ongoing. Like Ongoing it shows in Order by ▸
+  // Deadline, and pinned in every order (James, 2026-12-14: "pin it to every
+  // filter if it's pinned").
   const todayOn = useSettingsStore((s) => s.todayTasks)
+  const todayPinned = useSettingsStore((s) => s.todayPinned)
+  const setSetting = useSettingsStore((s) => s.set)
+  const dayShown = todayOn && (orderBy === 'deadline' || todayPinned)
   const prepareOn = useSettingsStore((s) => s.prepareTomorrow)
   const block = useMemo(() => dayBlock(todos, today, prepareOn), [todos, today, prepareOn])
-  const dayList = useMemo(() => (todayOn ? open.filter((x) => !x.ongoing && x.due === block.day) : []), [open, todayOn, block.day])
+  const dayList = useMemo(() => (dayShown ? open.filter((x) => !(ongoingShown && x.ongoing) && x.due === block.day) : []), [open, dayShown, ongoingShown, block.day])
   const rest = useMemo(
-    () => (ongoing.length || dayList.length ? open.filter((x) => !x.ongoing && !dayList.includes(x)) : open),
+    () => (ongoing.length || dayList.length ? open.filter((x) => !ongoing.includes(x) && !dayList.includes(x)) : open),
     [open, ongoing, dayList],
   )
   // On, with no search or tag filter, the block and its add line show even
   // with nothing in it, as the matrix's boxes do.
-  const emptyDay = todayOn && !query.trim() && activeFilter.length === 0
+  const emptyDay = dayShown && !query.trim() && activeFilter.length === 0
   const quads = useMemo(() => (orderBy === 'matrix' ? groupByQuadrant(rest) : null), [rest, orderBy])
   // Matrix order shows its four boxes (and their quick add) even with nothing
   // open, unless a search or a tag filter is what emptied them.
@@ -512,13 +522,29 @@ export function TodoView() {
               <span aria-hidden>{ONGOING_LOOK.emoji} </span>
               {t('todo.ongoing')}
             </span>
-            <span className="ml-auto text-xs tabular-nums text-slate-500">{ongoing.length}</span>
+            <span className="ml-auto flex items-center gap-1">
+              <span className="text-xs tabular-nums text-slate-500">{ongoing.length}</span>
+              {blockPin(ongoingPinned, ONGOING_LOOK.text, () => setSetting({ ongoingPinned: !ongoingPinned }))}
+            </span>
           </h2>
           {openList(ongoing, look, cls)}
         </section>
       )}
-      {todayOn && (dayList.length > 0 || emptyDay) && dayBlockBox(look, cls)}
+      {dayShown && (dayList.length > 0 || emptyDay) && dayBlockBox(look, cls)}
     </>
+  )
+  /** A block's pin: pinned, it shows at the top of every order, not only Deadline. */
+  const blockPin = (pinned: boolean, lit: string, onToggle: () => void) => (
+    <button
+      type="button"
+      aria-pressed={pinned}
+      aria-label={t(pinned ? 'todo.block_unpin' : 'todo.block_pin')}
+      title={t(pinned ? 'todo.block_unpin' : 'todo.block_pin')}
+      onClick={onToggle}
+      className={`-my-1 flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-slate-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${pinned ? lit : 'text-slate-500 hover:text-slate-300'}`}
+    >
+      <PinGlyph filled={pinned} />
+    </button>
   )
   const dayBlockBox = (look: Look, cls: string) => {
     const dayLook = block.tomorrow ? TOMORROW_LOOK : TODAY_LOOK
@@ -530,7 +556,10 @@ export function TodoView() {
             <span aria-hidden>{dayLook.emoji} </span>
             {name}
           </span>
-          {dayList.length > 0 && <span className="ml-auto text-xs tabular-nums text-slate-500">{dayList.length}</span>}
+          <span className="ml-auto flex items-center gap-1">
+            {dayList.length > 0 && <span className="text-xs tabular-nums text-slate-500">{dayList.length}</span>}
+            {blockPin(todayPinned, dayLook.text, () => setSetting({ todayPinned: !todayPinned }))}
+          </span>
         </h2>
         {/* An empty Today is just its add line (James, 2026-12-14: "When today's
             tasks is empty, just show the add task"); an empty tomorrow says so. */}
