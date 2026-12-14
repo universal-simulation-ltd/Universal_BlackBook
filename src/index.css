@@ -515,6 +515,13 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
 .bb-ordergroup > .u-pair > .u-pair__opt:not(:last-child)::before { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .bb-ordergroup > .u-pair > .u-pair__opt:not(:first-child)::before { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .bb-ordergroup > .u-chip:not(:first-child) { --_ring: var(--_arc); }
+/* The first child's shape runs on under the parent (James, 2026-12-14:
+   "extend the left side of the sibling so it fully goes behind the parent"):
+   its lit top and bottom then meet the parent's outline with no notch where
+   the parent's corner rounds off. The parent's face is opaque and on top. */
+.bb-ordergroup > .u-pair > .u-pair__opt:first-child::before,
+.bb-ordergroup > .u-chip:nth-child(2)::before,
+.bb-ordergroup > .u-chip:nth-child(2)::after { left: -16px; }
 
 /* Slanted, like the chips (James, 2026-12-14: "implement it for the
    navigation tabs … the chips like collapse all and the view options"). */
