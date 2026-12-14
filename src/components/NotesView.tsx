@@ -213,6 +213,7 @@ export function NotesView() {
 
   const orderPicker = notes.length > 1 && (
     <OrderPicker
+      id="notes"
       label={t('todo.order_by')}
       state={orderState}
       options={[

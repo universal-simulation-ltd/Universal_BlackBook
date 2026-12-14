@@ -1,8 +1,13 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { Pair, useScrollHint } from '@unisim/sdk'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Pair, useScrollHint, useTabReorder } from '@unisim/sdk'
 import { usePhoneKit } from '../native/kit'
 import type { useOrder } from './useOrder'
-import { PickChip } from './SuiteChips'
+import { ActionChip, PickChip } from './SuiteChips'
+import { UndoBar, useUndo } from './SwipeActions'
+import { IconBin } from '../native/icons'
+import { useSettingsStore } from '../stores/settingsStore'
+import { arrangeChips, type ChipLayout } from '../lib/orderChips'
+import { useT } from '../i18n'
 
 /**
  * The "Order by" row (see useOrder): a tap orders the list, a double tap
@@ -17,16 +22,20 @@ import { PickChip } from './SuiteChips'
  * outside the pull-down search drawer there, so nothing traps the fixed bar.
  */
 export function OrderPicker<T extends string>({
+  id,
   label,
   options,
   state,
   after,
 }: {
+  /** Which row this is ('todo', 'notes', 'contacts'): where its chips' order and hidden ones are kept. */
+  id: string
   label: string
   options: { id: T; label: string }[]
   state: ReturnType<typeof useOrder<T>>
   after?: (id: T) => ReactNode
 }) {
+  const t = useT()
   const { order, pick, dv } = state
   const kit = usePhoneKit()
   const atTop = useAtTop(Boolean(kit))
@@ -34,9 +43,52 @@ export function OrderPicker<T extends string>({
   // Notes chips do (James, 2026-12-10: "Order by should be same, one line you
   // can swipe"); the SDK's hint fades the edge with more beyond it.
   const hint = useScrollHint<HTMLDivElement>()
+
+  // Like the tab bar (James, 2026-12-14: "reorder filters and hide them like
+  // the nav, tap and hold to move and a hide space to drag it to"): on the
+  // phone, hold a chip and drag it along the row, or onto the bin that rises
+  // to hide it, with Undo. The SDK's useTabReorder, as the tab bar's. A "+N"
+  // chip at the end opens the hidden ones; a tap on one shows it again.
+  const all = useSettingsStore((s) => s.orderChips)
+  const set = useSettingsStore((s) => s.set)
+  const saved = all[id]
+  const ids = options.map((o) => o.id)
+  const { shown, hidden } = arrangeChips(ids, saved)
+  const byId = new Map(options.map((o) => [o.id, o]))
+  const write = (nextOrder: T[], nextHidden: T[]) =>
+    set({ orderChips: { ...useSettingsStore.getState().orderChips, [id]: { order: nextOrder, hidden: nextHidden } } })
+  const [peek, setPeek] = useState(false)
+  const before = useRef<ChipLayout | undefined>(undefined)
+  const binned = useUndo<T>(async () => {
+    const back = before.current
+    set({ orderChips: { ...useSettingsStore.getState().orderChips, [id]: back ?? { order: [], hidden: [] } } })
+  })
+  const reorder = useTabReorder<T>({
+    tabs: shown,
+    enabled: Boolean(kit),
+    onReorder: (o) => write([...o, ...hidden], hidden),
+    onBin: (x) => {
+      before.current = saved
+      write([...shown.filter((y) => y !== x), ...hidden, x], [...hidden, x])
+      binned.deleted(x)
+    },
+  })
+  // The order on show was hidden: the first one shown takes over.
+  const fallback = shown[0]
+  useEffect(() => {
+    if (hidden.includes(order) && fallback) pick(fallback)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the hidden set changes
+  }, [hidden.join(), fallback])
+  useEffect(() => {
+    if (!hidden.length) setPeek(false)
+  }, [hidden.length])
+
   const row = (
     <div
-      ref={hint.ref}
+      ref={(el) => {
+        hint.ref(el)
+        ;(reorder.barRef as { current: HTMLElement | null }).current = el
+      }}
       role="group"
       aria-label={label}
       data-swipe-x="row"
@@ -44,19 +96,31 @@ export function OrderPicker<T extends string>({
       style={hint.style}
     >
       <span className="shrink-0 whitespace-nowrap text-xs text-slate-500">{label}</span>
-      {options.map((o) => {
+      {reorder.order.map((oid) => {
+        const o = byId.get(oid)
+        if (!o) return null
         const chip = (
-          <PickChip selected={order === o.id} {...dv.buttonProps(o.id, o.label)} onClick={() => pick(o.id)}>
+          <PickChip
+            selected={order === o.id}
+            {...dv.buttonProps(o.id, o.label)}
+            {...reorder.tabProps(o.id)}
+            className={reorder.dragging === o.id ? 'bb-chip-lifted' : undefined}
+            onClick={() => pick(o.id)}
+          >
             {o.label}
             {dv.isSet && dv.defaultView === o.id && <span aria-hidden className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-400 align-middle" />}
           </PickChip>
         )
-        const extra = order === o.id ? after?.(o.id) : null
+        const chosen = order === o.id
+        const extra = chosen && !reorder.dragging ? after?.(o.id) : null
         // The chosen order and its own chips (A–Z | Z–A, New | Old, the
         // matrix's rename) are one set (James, 2026-12-14: "putting the full
         // chip group together parent and children"): they touch and share
         // their slanted sides (index.css ▸ .bb-ordergroup).
-        return extra ? (
+        // The chosen one keeps its wrapper while its children are put away
+        // for a drag: swapping it out would remount the held chip, and a
+        // finger's touches stop reaching a chip that has left the page.
+        return chosen && after ? (
           <span key={o.id} className="bb-ordergroup">
             {chip}
             {extra}
@@ -65,13 +129,45 @@ export function OrderPicker<T extends string>({
           <Fragment key={o.id}>{chip}</Fragment>
         )
       })}
+      {hidden.length > 0 && (
+        <>
+          <ActionChip className="u-chip--quiet" aria-expanded={peek} aria-label={t('order.hidden')} title={t('order.hidden')} onClick={() => setPeek((v) => !v)}>
+            {peek ? '\u2212' : `+${hidden.length}`}
+          </ActionChip>
+          {peek &&
+            hidden.map((x) => (
+              <ActionChip
+                key={x}
+                className="u-chip--quiet bb-chip-hidden"
+                aria-label={t('order.show_again', { name: byId.get(x)?.label ?? x })}
+                onClick={() => write([...shown, ...hidden], hidden.filter((y) => y !== x))}
+              >
+                {byId.get(x)?.label ?? x}
+              </ActionChip>
+            ))}
+        </>
+      )}
     </div>
+  )
+  const extras = (
+    <>
+      {reorder.showBin && (
+        <div ref={reorder.binRef} className={`bb-tabbin${reorder.overBin ? ' hot' : ''}`} aria-hidden>
+          <IconBin />
+          <span>{t(reorder.overBin ? 'tab_bin_drop' : 'tab_bin_hint')}</span>
+        </div>
+      )}
+      {binned.item && <UndoBar title="" text={t('order.binned', { name: byId.get(binned.item)?.label ?? binned.item })} onUndo={() => void binned.undo()} />}
+    </>
   )
   if (!kit) return row
   return (
-    <div className={`bb-orderbar${atTop ? '' : ' gone'}`} aria-hidden={!atTop || undefined}>
-      {row}
-    </div>
+    <>
+      <div className={`bb-orderbar${atTop || reorder.dragging ? '' : ' gone'}`} aria-hidden={!atTop || undefined}>
+        {row}
+      </div>
+      {extras}
+    </>
   )
 }
 

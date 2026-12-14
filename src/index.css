@@ -477,4 +477,14 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
 .bb-ordergroup { display: inline-flex; flex-shrink: 0; align-items: center; }
 .bb-ordergroup > :not(:first-child) { margin-inline-start: -11.5px; }
 .bb-ordergroup .u-pair__opt { min-height: 28px; }
-.bb-ordergroup > .u-chip[aria-pressed="true"], .bb-ordergroup > .u-chip[aria-checked="true"] { position: relative; z-index: 1; }
+/* The parent's lit outline draws over its children's shared edge (James,
+   2026-12-14: "Show the parent over the siblings … should see the outline"):
+   above the chosen answer, which the SDK lifts to 1. */
+.bb-ordergroup > .u-chip[aria-pressed="true"], .bb-ordergroup > .u-chip[aria-checked="true"] { position: relative; z-index: 2; }
+/* The children's chosen answer: its words and fill turn, its outline stays
+   the plain hairline (James, 2026-12-14: "colour the text for the selected
+   and change the bg but not the border"), so only the parent is outlined lit. */
+.bb-ordergroup .u-pair__opt:has(input:checked)::before { border-color: var(--_t-line); }
+/* A held chip riding the finger, and the hidden ones shown by the "+N" chip. */
+.bb-chip-lifted { position: relative; z-index: 2; transform: scale(1.08); }
+.bb-chip-hidden { opacity: 0.6; }

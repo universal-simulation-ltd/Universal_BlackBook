@@ -287,6 +287,7 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
   }, [query.sort, query.hiddenTagIds, showingPins, tags, listIds, visible])
   const orderPicker = contacts.length > 1 && !showingPins && (
     <OrderPicker
+      id="contacts"
       label={t('todo.order_by')}
       state={{ order, pick: pickOrder, dv }}
       options={[

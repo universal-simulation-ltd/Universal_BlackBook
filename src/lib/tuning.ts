@@ -1,3 +1,4 @@
+import { normaliseOrderChips, type OrderChips } from './orderChips'
 // Everything in Tune this app, beyond the tabs, for the online copy (James,
 // 2026-10-30: "My settings should be synced from mobile to web, everything on
 // tune this app"). The tabs went first (lib/tabs.ts `TabLayout`, the vault's
@@ -40,14 +41,14 @@ export interface Tuning {
   placeActions?: Slots<PlaceAction>
   /** The matrix's own names (2026-12-10). Absent from an older build: ours stand. */
   matrixNames?: MatrixNames
-  /** Show today's tasks (2026-12-14). Absent from an older build: ours stands. */
-  todayTasks?: boolean
   /** Prepare for tomorrow (2026-12-14). Absent from an older build: ours stands. */
   prepareTomorrow?: boolean
   /** The Today block pinned to Your order (2026-12-14). Absent from an older build: ours stands. */
   todayPinned?: boolean
   /** The Ongoing block pinned to every order (2026-12-14). Absent from an older build: ours stands. */
   ongoingPinned?: boolean
+  /** The Order by chips' layout (2026-12-14). Absent from an older build: ours stands. */
+  orderChips?: OrderChips
   /** Absent from a device that has not seen its look yet: it then says nothing about it. */
   look?: Look
   at: number
@@ -89,10 +90,10 @@ export function parseTuning(raw: unknown): Tuning | null {
     ...(Array.isArray(r.todoActions) && { todoActions: normaliseTodoActions(r.todoActions) }),
     ...(Array.isArray(r.placeActions) && { placeActions: normalisePlaceActions(r.placeActions) }),
     ...(typeof r.matrixNames === 'object' && r.matrixNames !== null ? { matrixNames: normaliseMatrixNames(r.matrixNames) } : {}),
-    ...(typeof r.todayTasks === 'boolean' && { todayTasks: r.todayTasks }),
     ...(typeof r.prepareTomorrow === 'boolean' && { prepareTomorrow: r.prepareTomorrow }),
     ...(typeof r.todayPinned === 'boolean' && { todayPinned: r.todayPinned }),
     ...(typeof r.ongoingPinned === 'boolean' && { ongoingPinned: r.ongoingPinned }),
+    ...(typeof r.orderChips === 'object' && r.orderChips !== null && { orderChips: normaliseOrderChips(r.orderChips) }),
     look: parseLook(r.look),
     at: r.at,
   }

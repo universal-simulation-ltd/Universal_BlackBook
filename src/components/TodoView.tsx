@@ -234,7 +234,7 @@ export function TodoView() {
   const ongoingPinned = useSettingsStore((s) => s.ongoingPinned)
   const ongoingShown = orderBy === 'deadline' || ongoingPinned
   const ongoing = useMemo(() => (ongoingShown ? open.filter((x) => x.ongoing) : []), [open, ongoingShown])
-  // Tune ▸ Show today's tasks (James, 2026-12-14): a Today block just under
+  // The Today block (James, 2026-12-14), just under
   // Ongoing, the open ones due today and a line that adds one due today. With
   // none left, and Tune's own Prepare for tomorrow on, it turns to Prepare for
   // tomorrow, in another colour: tomorrow's deadlines and a line that adds
@@ -243,10 +243,9 @@ export function TodoView() {
   // and an ongoing one stays in Ongoing. Like Ongoing it shows in Order by ▸
   // Deadline, and pinned in every order (James, 2026-12-14: "pin it to every
   // filter if it's pinned").
-  const todayOn = useSettingsStore((s) => s.todayTasks)
   const todayPinned = useSettingsStore((s) => s.todayPinned)
   const setSetting = useSettingsStore((s) => s.set)
-  const dayShown = todayOn && (orderBy === 'deadline' || todayPinned)
+  const dayShown = orderBy === 'deadline' || todayPinned
   const prepareOn = useSettingsStore((s) => s.prepareTomorrow)
   const block = useMemo(() => dayBlock(todos, today, prepareOn), [todos, today, prepareOn])
   const dayList = useMemo(() => (dayShown ? open.filter((x) => !(ongoingShown && x.ongoing) && x.due === block.day) : []), [open, dayShown, ongoingShown, block.day])
@@ -670,6 +669,7 @@ export function TodoView() {
   }
   const orderPicker = (
     <OrderPicker
+      id="todo"
       label={t('todo.order_by')}
       state={orderState}
       options={TODO_ORDERS.map((o) => ({
