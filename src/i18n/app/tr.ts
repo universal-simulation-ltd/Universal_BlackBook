@@ -422,6 +422,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'todo.title_in_place': "“{title}” adı",
   'todo.group_add': "Öğe ekle",
   'todo.group_first': "“{title}” öğesine öğe ekle",
+  'todo.swipe_add': "Öğe ekle",
   'todo.fold_all': "Tümünü daralt",
   'todo.unfold_all': "Tümünü aç",
   'todo.group_remove': "{title} öğesini kaldır",

@@ -17,6 +17,8 @@ export type { HoldSelect } from '@unisim/sdk'
 /** An action's colours on this app's cards (Tailwind; they win over the SDK's tone). */
 const ORANGE = 'bg-orange-600 text-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-200'
 const ROSE = 'bg-rose-600 text-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-200'
+// A quiet action beside Delete (the to-do's Add item): grey, so it never reads as a second red.
+const SLATE = 'bg-slate-600 text-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-200'
 
 // The swipes every deletable list shares (James, 2026-10-25; BRANDING.md ▸ "A
 // deletable row swipes: delete one way, a second action the other"): swipe
@@ -118,11 +120,21 @@ const ICONS = {
       <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   ),
+  add: (
+    <svg {...g}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  ),
 }
 
 /** A second action (the right swipe) other than Pin: Edit, Unlink, Call… */
 export function actionSwipe(icon: keyof typeof ICONS, text: string, label: string, onAction: () => void): SwipeAction {
   return { text, label, icon: ICONS[icon], tone: 'accent', className: ORANGE, onAction }
+}
+
+/** A quiet action that sits beside Delete (the to-do's Add item, 2026-12-14). */
+export function quietSwipe(icon: keyof typeof ICONS, text: string, label: string, onAction: () => void): SwipeAction {
+  return { text, label, icon: ICONS[icon], tone: 'neutral', className: SLATE, onAction }
 }
 
 /** A deleting action other than Delete itself: Unlink, Remove, Leave out. */

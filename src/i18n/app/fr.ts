@@ -422,6 +422,7 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'todo.title_in_place': "Nom de « {title} »",
   'todo.group_add': "Ajouter un élément",
   'todo.group_first': "Ajouter un élément à « {title} »",
+  'todo.swipe_add': "Ajouter",
   'todo.fold_all': "Tout replier",
   'todo.unfold_all': "Tout ouvrir",
   'todo.group_remove': "Retirer {title}",
