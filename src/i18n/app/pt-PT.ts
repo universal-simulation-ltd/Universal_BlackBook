@@ -613,7 +613,7 @@ export const appPtPT: Partial<Record<AppKey, string>> = {
   'app.tabs': "Pessoas, Envios, tarefas ou notas",
   'app.title': "O seu BlackBook",
   'app.tagline': "As pessoas com quem vale a pena manter contacto — etiquetadas à sua maneira, e sem nunca esquecer um aniversário.",
-  'todo.search': "Pesquisar tarefas",
+  'todo.search': "Pesquisar / acrescentar tarefas",
   'todo.no_match': "Nenhuma tarefa contém isso.",
   'lists.search': "Pesquisar listas",
   'lists.no_match': "Nenhuma lista tem esse nome.",

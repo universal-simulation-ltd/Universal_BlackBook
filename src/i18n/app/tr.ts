@@ -613,7 +613,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'app.tabs': "Kişiler, Toplu e-posta, yapılacaklar ya da notlar",
   'app.title': "BlackBook'un",
   'app.tagline': "Görüşmeye değer insanlar: kendi etiketlerinle düzenli ve hiçbir doğum günü kaçmadan.",
-  'todo.search': "Yapılacaklarda ara",
+  'todo.search': "Yapılacak ara / ekle",
   'todo.no_match': "Bunu içeren bir yapılacak yok.",
   'lists.search': "Listelerde ara",
   'lists.no_match': "Bu adda bir liste yok.",

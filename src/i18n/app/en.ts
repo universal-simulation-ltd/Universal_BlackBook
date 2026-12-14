@@ -676,7 +676,7 @@ export const appEn = {
   'app.tabs': "People, Emailer, to-do or notes",
   'app.title': "Your BlackBook",
   'app.tagline': "The people worth staying in touch with — tagged your way, and never a birthday missed.",
-  'todo.search': "Search to-dos",
+  'todo.search': "Search / add to-dos",
   'todo.no_match': "No to-do has that in it.",
   'lists.search': "Search lists",
   'lists.no_match': "No list is called that.",
