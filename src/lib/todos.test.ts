@@ -345,15 +345,18 @@ describe('the urgent / important matrix (2026-12-09)', () => {
 
 describe('dayBlock', () => {
   it('is today while an open one is due today', () => {
-    expect(dayBlock([todo({ due: '2026-09-27' })], today)).toEqual({ day: '2026-09-27', tomorrow: false })
+    expect(dayBlock([todo({ due: '2026-09-27' })], today, true)).toEqual({ day: '2026-09-27', tomorrow: false })
   })
   it('turns to tomorrow when nothing open is due today', () => {
-    expect(dayBlock([], today)).toEqual({ day: '2026-09-28', tomorrow: true })
-    expect(dayBlock([todo({ due: '2026-09-27', doneAt: 5 })], today).tomorrow).toBe(true)
-    expect(dayBlock([todo({ due: '2026-09-26' })], today).tomorrow).toBe(true)
+    expect(dayBlock([], today, true)).toEqual({ day: '2026-09-28', tomorrow: true })
+    expect(dayBlock([todo({ due: '2026-09-27', doneAt: 5 })], today, true).tomorrow).toBe(true)
+    expect(dayBlock([todo({ due: '2026-09-26' })], today, true).tomorrow).toBe(true)
+  })
+  it('stays on today when Prepare for tomorrow is off', () => {
+    expect(dayBlock([], today, false)).toEqual({ day: '2026-09-27', tomorrow: false })
   })
   it('leaves out daily, ongoing and snoozed ones', () => {
     const due = '2026-09-27'
-    expect(dayBlock([todo({ due, daily: true }), todo({ due, ongoing: true }), todo({ due, snoozedUntil: '2026-10-01' })], today).tomorrow).toBe(true)
+    expect(dayBlock([todo({ due, daily: true }), todo({ due, ongoing: true }), todo({ due, snoozedUntil: '2026-10-01' })], today, true).tomorrow).toBe(true)
   })
 })

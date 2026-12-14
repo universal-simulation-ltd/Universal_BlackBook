@@ -231,12 +231,14 @@ export function TodoView() {
   const ongoing = useMemo(() => open.filter((x) => x.ongoing), [open])
   // Tune ▸ Show today's tasks (James, 2026-12-14): a Today block just under
   // Ongoing, the open ones due today and a line that adds one due today. With
-  // none left it turns to Prepare for tomorrow, in another colour: tomorrow's
-  // deadlines and a line that adds for tomorrow (lib/todos.ts ▸ dayBlock).
+  // none left, and Tune's own Prepare for tomorrow on, it turns to Prepare for
+  // tomorrow, in another colour: tomorrow's deadlines and a line that adds
+  // for tomorrow (lib/todos.ts ▸ dayBlock).
   // The rest stay in Order by ▸ Deadline. Like Ongoing they stay in `open`,
   // and an ongoing one stays in Ongoing.
   const todayOn = useSettingsStore((s) => s.todayTasks)
-  const block = useMemo(() => dayBlock(todos, today), [todos, today])
+  const prepareOn = useSettingsStore((s) => s.prepareTomorrow)
+  const block = useMemo(() => dayBlock(todos, today, prepareOn), [todos, today, prepareOn])
   const dayList = useMemo(() => (todayOn ? open.filter((x) => !x.ongoing && x.due === block.day) : []), [open, todayOn, block.day])
   const rest = useMemo(
     () => (ongoing.length || dayList.length ? open.filter((x) => !x.ongoing && !dayList.includes(x)) : open),
@@ -530,7 +532,7 @@ export function TodoView() {
           </span>
           <span className="ml-auto text-xs tabular-nums text-slate-500">{dayList.length}</span>
         </h2>
-        {dayList.length > 0 ? openList(dayList, look, cls) : <p className="px-1.5 pb-0.5 text-xs text-slate-500">{t('todo.tomorrow_none')}</p>}
+        {dayList.length > 0 ? openList(dayList, look, cls) : <p className="px-1.5 pb-0.5 text-xs text-slate-500">{t(block.tomorrow ? 'todo.tomorrow_none' : 'todo.today_none')}</p>}
         <QuickAddLine name={name} iconClass={dayLook.text} web={web} onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], due: block.day })} />
       </section>
     )

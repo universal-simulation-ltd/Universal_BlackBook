@@ -42,6 +42,8 @@ export interface Tuning {
   matrixNames?: MatrixNames
   /** Show today's tasks (2026-12-14). Absent from an older build: ours stands. */
   todayTasks?: boolean
+  /** Prepare for tomorrow (2026-12-14). Absent from an older build: ours stands. */
+  prepareTomorrow?: boolean
   /** Absent from a device that has not seen its look yet: it then says nothing about it. */
   look?: Look
   at: number
@@ -84,6 +86,7 @@ export function parseTuning(raw: unknown): Tuning | null {
     ...(Array.isArray(r.placeActions) && { placeActions: normalisePlaceActions(r.placeActions) }),
     ...(typeof r.matrixNames === 'object' && r.matrixNames !== null ? { matrixNames: normaliseMatrixNames(r.matrixNames) } : {}),
     ...(typeof r.todayTasks === 'boolean' && { todayTasks: r.todayTasks }),
+    ...(typeof r.prepareTomorrow === 'boolean' && { prepareTomorrow: r.prepareTomorrow }),
     look: parseLook(r.look),
     at: r.at,
   }
