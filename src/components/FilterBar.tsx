@@ -16,7 +16,7 @@ import { TagChip } from './TagChip'
 import { TagCombo } from './TagCombo'
 import { MapChip } from './MapChip'
 import { useT } from '../i18n'
-import { buttonClass } from '@unisim/sdk'
+import { buttonClass, CycleDots } from '@unisim/sdk'
 import { btnSubtle, label, onWeb, fieldInput, fieldWrap } from './ui'
 
 // The orders offered as buttons. `birthday` is not among them on purpose — it
@@ -126,6 +126,9 @@ export function FilterBar({
     return {
       selected: state === 'shown',
       hidden: state === 'hidden',
+      // Off, shown, hidden: a chip that steps through three choices, so it
+      // carries the suite's position dots (BRANDING.md → Chips, 2026-12-14).
+      trailing: <CycleDots at={state === 'off' ? 0 : state === 'shown' ? 1 : 2} of={3} />,
       title:
         state === 'off'
           ? t('filter.tap_show')
