@@ -471,6 +471,7 @@ export const appEn = {
   'todo.group_item_name': "Item",
   'todo.title_in_place': "Name of “{title}”",
   'todo.group_add': "Add an item",
+  'todo.group_first': "Add an item to “{title}”",
   'todo.fold_all': "Collapse all",
   'todo.unfold_all': "Open all",
   'todo.group_remove': "Remove {title}",

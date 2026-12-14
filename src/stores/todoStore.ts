@@ -203,8 +203,9 @@ export const useTodoStore = create<TodoState>((set, get) => {
 
     addItem: async (id, title) => {
       const was = get().todos.find((t) => t.id === id)
-      // Only a group takes items; a blank one is no change, so no write.
-      if (!was?.items) return
+      // A blank one is no change, so no write. An ordinary to-do's first item
+      // makes it a group (James, 2026-12-14: a + where the fold is).
+      if (!was) return
       const now = withItemAdded(was, title, newId())
       if (now !== was) await commit(get().todos.map((t) => (t.id === id ? now : t)))
     },

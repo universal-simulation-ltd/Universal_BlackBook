@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Button, GrowingTextarea, SelectCheckbox, SelectionBar, useDefaultView, useMediaQuery, useSelection, type UseDefaultView } from '@unisim/sdk'
 import { SwipeRow, type SwipeSide as Side } from '@unisim/sdk'
@@ -1620,7 +1620,10 @@ function TodoRow({
   // A group's items have tick boxes of their own, and a button cannot hold
   // them: the card is drawn by the box around both, the items under the button.
   // An empty group is drawn as one too, so its "Add an item" row is there.
-  const grouped = todo.items !== undefined && !brief
+  const [adding, setAdding] = useState(false)
+  const canStart = todo.items === undefined && !brief && !done
+  const shown = adding && canStart
+  const grouped = (todo.items !== undefined || shown) && !brief
   const [stored, setFolded] = useFolded(todo.id)
   // Nothing to fold away: no count, and the add row stays in sight.
   const folded = stored && Boolean(progress?.count)
@@ -1696,7 +1699,11 @@ function TodoRow({
   // A group's fold sits at the end of its name's line, as a button of its own
   // beside the card's (a button cannot hold one); the name's button leaves it
   // the room.
-  const foldRoom = grouped && progress?.count ? (onGripDown ? 'pr-[6.5rem]' : 'pr-[4.5rem]') : onGripDown ? 'pr-9' : row ? 'pr-2' : 'pr-3.5'
+  // An ordinary to-do (no items yet) has a + where a group's fold is (James,
+  // 2026-12-14: "a + symbol where the > symbol on each to-do is when there's
+  // no sub-task"): it opens the first item's box under the card, as an empty
+  // group's add row; leaving it blank puts the card back as it was.
+  const foldRoom = grouped && progress?.count ? (onGripDown ? 'pr-[6.5rem]' : 'pr-[4.5rem]') : canStart && !shown ? (onGripDown ? 'pr-[4.75rem]' : 'pr-11') : onGripDown ? 'pr-9' : row ? 'pr-2' : 'pr-3.5'
 
   return (
     // The tick box is a SIBLING of the card button, never inside it — a button
@@ -1842,7 +1849,21 @@ function TodoRow({
           </svg>
         </LongPressButton>
       )}
-      {grouped && !folded && <GroupItems todo={todo} indent={row} />}
+      {canStart && !shown && (
+        <button
+          type="button"
+          aria-label={t('todo.group_first', { title: todo.title || t('c.untitled') })}
+          title={t('todo.group_add')}
+          onClick={() => flushSync(() => setAdding(true))}
+          onTouchStart={(e) => e.stopPropagation()}
+          className={`absolute ${row ? 'top-0' : 'top-0.5'} ${onGripDown ? 'right-9' : 'right-1.5'} flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-800 hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 [&>svg]:h-4 [&>svg]:w-4`}
+        >
+          <PlusIcon />
+        </button>
+      )}
+      {grouped && !folded && (
+        <GroupItems todo={shown ? { ...todo, items: [] } : todo} indent={row} first={shown ? () => setAdding(false) : undefined} />
+      )}
       {/* The website's drag handle (mouse); a touch screen holds the row instead. */}
       {onGripDown && !done && (
         <span
@@ -1868,7 +1889,7 @@ function TodoRow({
  * A group's items, each with its own tick box, under the group's card
  * (2026-10-30). Ticking the last one ticks the group off.
  */
-function GroupItems({ todo, indent = false }: { todo: Todo; indent?: boolean }) {
+function GroupItems({ todo, indent = false, first }: { todo: Todo; indent?: boolean; first?: () => void }) {
   const putItemBack = useTodoStore((s) => s.putItemBack)
   // An item rubbed out in place goes at once, with Undo for a few seconds,
   // as a swiped-away to-do does.
@@ -1879,7 +1900,7 @@ function GroupItems({ todo, indent = false }: { todo: Todo; indent?: boolean }) 
       {todo.items!.map((item, at) => (
         <ItemRow key={item.id} todo={todo} item={item} compact={indent} onRemoved={() => undo.deleted({ item, at })} />
       ))}
-      <AddItem todo={todo} compact={indent} />
+      <AddItem todo={todo} compact={indent} first={first} />
       {undo.item && <UndoBar title={undo.item.item.title} onUndo={() => void undo.undo()} />}
     </ul>
   )
@@ -2066,15 +2087,27 @@ function ItemRow({ todo, item, compact, onRemoved }: { todo: Todo; item: TodoIte
  * adds what was typed, as the form's box does. Touches stop here, so holding
  * in the box selects text rather than lifting the card or swiping it.
  */
-function AddItem({ todo, compact = false }: { todo: Todo; compact?: boolean }) {
+function AddItem({ todo, compact = false, first }: { todo: Todo; compact?: boolean; first?: () => void }) {
   const t = useT()
   const addItem = useTodoStore((s) => s.addItem)
-  const [open, setOpen] = useState(false)
+  // first: an ordinary to-do's + opened this for its first item. It starts
+  // open and focused (the + is flushed inside the tap, so iOS raises the
+  // keyboard), and closing it with nothing added hands the card back.
+  const [open, setOpen] = useState(Boolean(first))
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement | null>(null)
+  useLayoutEffect(() => {
+    if (first) box.current?.focus()
+    // Once, as it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const add = () => {
     if (text.trim()) void addItem(todo.id, text)
     setText('')
+  }
+  const close = () => {
+    setOpen(false)
+    first?.()
   }
   const start = () => {
     // Mounted and focused inside the tap, so iOS raises the keyboard.
@@ -2102,7 +2135,7 @@ function AddItem({ todo, compact = false }: { todo: Todo; compact?: boolean }) {
                 e.preventDefault()
                 e.stopPropagation()
                 setText('')
-                setOpen(false)
+                close()
                 return
               }
               // Return adds and stays in the box; an item is one line.
@@ -2112,7 +2145,7 @@ function AddItem({ todo, compact = false }: { todo: Todo; compact?: boolean }) {
             }}
             onBlur={() => {
               add()
-              setOpen(false)
+              close()
             }}
           />
         </div>

@@ -421,6 +421,7 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'todo.group_item_name': "Elemento",
   'todo.title_in_place': "Nome di “{title}”",
   'todo.group_add': "Aggiungi un elemento",
+  'todo.group_first': "Aggiungi un elemento a «{title}»",
   'todo.fold_all': "Comprimi tutto",
   'todo.unfold_all': "Apri tutto",
   'todo.group_remove': "Rimuovi {title}",

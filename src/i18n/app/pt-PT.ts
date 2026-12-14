@@ -421,6 +421,7 @@ export const appPtPT: Partial<Record<AppKey, string>> = {
   'todo.group_item_name': "Item",
   'todo.title_in_place': "Nome de “{title}”",
   'todo.group_add': "Adicionar um item",
+  'todo.group_first': "Adicionar um item a “{title}”",
   'todo.fold_all': "Recolher tudo",
   'todo.unfold_all': "Abrir tudo",
   'todo.group_remove': "Remover {title}",

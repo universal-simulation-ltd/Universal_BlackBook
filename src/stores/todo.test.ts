@@ -91,15 +91,23 @@ describe('adding an item from the list (2026-11-22)', () => {
     ])
   })
 
-  it('does nothing for blank text, an ordinary to-do or a missing one', async () => {
+  it('does nothing for blank text or a missing one', async () => {
     const store = await reopen()
     await store.getState().save(draft({ title: 'Group', items: [] }))
     await store.getState().save(draft({ title: 'Plain' }))
     const before = store.getState().todos
     await store.getState().addItem(before[0].id, '   ')
-    await store.getState().addItem(before[1].id, 'Nope')
+    await store.getState().addItem(before[1].id, '   ')
     await store.getState().addItem('gone', 'Nope')
     expect(store.getState().todos).toBe(before)
+  })
+
+  it("makes an ordinary to-do a group with its first item", async () => {
+    const store = await reopen()
+    await store.getState().save(draft({ title: 'Plain' }))
+    const id = store.getState().todos[0].id
+    await store.getState().addItem(id, ' First ')
+    expect(store.getState().todos[0].items?.map((i) => i.title)).toEqual(['First'])
   })
 })
 
