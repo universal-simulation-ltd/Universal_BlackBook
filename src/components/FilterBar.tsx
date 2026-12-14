@@ -253,7 +253,7 @@ export function FilterBar({
     <div ref={rootRef} className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <div className="relative min-w-0 flex-1">
-          <span className={`${fieldWrap} h-11 pl-10`}>
+          <span className={`${fieldWrap} h-11 pl-12`}>
             <input
               // `h-11` so the field and the ⚙️ beside it are the same 44px tap
               // target — `inputCls`'s own `py-2` leaves it 6px shorter, which is
@@ -301,7 +301,7 @@ export function FilterBar({
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+            className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
           >
             <circle cx="9" cy="9" r="6" />
             <path d="m13.5 13.5 3.5 3.5" strokeLinecap="round" />
@@ -315,11 +315,9 @@ export function FilterBar({
           aria-controls={panelId}
           // 44px square: the iOS minimum tap target, and the same height as the
           // search field beside it so the row has one baseline.
-          className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-            open || active > 0
-              ? 'border-orange-500/60 bg-orange-500/15 text-orange-300'
-              : 'border-slate-700 text-slate-300 hover:border-slate-600 hover:bg-slate-800'
-          }`}
+          // A slanted chip like the rest (James, 2026-12-14), lit while open
+          // or while a filter is on.
+          className={`u-chip u-chip--pick bb-chip-filter shrink-0 ${open || active > 0 ? 'u-chip--on' : ''}`}
         >
           <svg viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor" aria-hidden>
             <path d="M10 6.5A3.5 3.5 0 1 0 10 13.5 3.5 3.5 0 0 0 10 6.5Zm0 5.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" />

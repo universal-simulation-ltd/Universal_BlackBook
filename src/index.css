@@ -474,6 +474,10 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
    next one is pulled back both insets and one 1.5px border: the slanted sides
    become one hairline. The pair's answers take the chips' 28px height so the
    slants line up; the lit ones draw on top. */
+/* Order by's chips sit 4px apart along the slant (James, 2026-12-14:
+   "decrease the amount of space between each chip"), as the SDK's .u-chips
+   do: the 6px row gap plus each face's 5px inset at both ends was 16px. */
+.bb-orderrow > :is(.u-chip, .bb-ordergroup) + :is(.u-chip, .bb-ordergroup) { margin-inline-start: calc(4px - 2 * 5px - 6px); }
 .bb-ordergroup { display: inline-flex; flex-shrink: 0; align-items: center; }
 .bb-ordergroup > :not(:first-child) { margin-inline-start: -11.5px; }
 .bb-ordergroup .u-pair__opt { min-height: 28px; }
@@ -490,12 +494,30 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
    and make it look thinner (James, 2026-12-14, on iPhone: "Does this border
    look slightly thinner"). */
 .bb-ordergroup > .u-pair > .u-pair__opt:first-child::before { border-left-color: transparent; }
+/* The lit outline runs round the whole set (James, 2026-12-14: "extending
+   the red border across the set … on the outside of AZ ZA (but not instead
+   between them)"): the answers' tops and bottoms and the last one's far end
+   in the accent; the seam between the answers stays the hairline. A chip
+   child (Matrix's pencil) is lit all round: its near end lies under the
+   parent's lit line anyway. */
+.bb-ordergroup > .u-pair > .u-pair__opt::before,
+.bb-ordergroup > .u-pair > .u-pair__opt:has(input:checked)::before { border-top-color: var(--_t-accent); border-bottom-color: var(--_t-accent); }
+.bb-ordergroup > .u-pair > .u-pair__opt:last-child::before { border-right-color: var(--_t-accent); }
+/* Square inner corners, so the lit top and bottom run straight across the
+   seams instead of curling into them. */
+.bb-ordergroup > .u-pair > .u-pair__opt:not(:last-child)::before { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.bb-ordergroup > .u-pair > .u-pair__opt:not(:first-child)::before { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.bb-ordergroup > .u-chip:not(:first-child) { --_ring: var(--_arc); }
 
 /* Slanted, like the chips (James, 2026-12-14: "implement it for the
    navigation tabs … the chips like collapse all and the view options"). */
 .bb-chip-tall.u-chip { min-height: 36px; font-size: 13px; }
 .bb-iconchip.u-chip { padding: 5px 15px; justify-content: center; }
 .bb-iconchip.u-chip[aria-pressed="true"] { color: var(--_accent-text); }
+/* Filters, beside the 44px search field: the chip at that height (--_s is
+   tan 20° × half of it), lit words while open or filtering. */
+.bb-chip-filter.u-chip { --_s: 8px; min-height: 44px; padding: 5px 22px 5px 20px; font-size: 14px; font-weight: 500; }
+.bb-chip-filter.u-chip--on { color: var(--_accent-text); }
 /* The view buttons: one joined strip, as Order by's groups; the lit one on
    top so its whole outline shows. */
 .bb-chipstrip > .u-chip:not(:first-child) { margin-inline-start: -11.5px; }

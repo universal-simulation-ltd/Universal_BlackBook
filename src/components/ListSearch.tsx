@@ -87,7 +87,7 @@ function SearchBox({
   }
   return (
     <form className="relative" role="search" onSubmit={submit}>
-      <span className={`${fieldWrap} pl-10`}>
+      <span className={`${fieldWrap} pl-12`}>
         <input
           ref={input}
           type="search"
@@ -101,7 +101,7 @@ function SearchBox({
       </span>
       <svg
         viewBox="0 0 20 20"
-        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+        className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"

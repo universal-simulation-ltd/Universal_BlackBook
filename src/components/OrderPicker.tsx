@@ -92,7 +92,7 @@ export function OrderPicker<T extends string>({
       role="group"
       aria-label={label}
       data-swipe-x="row"
-      className={`${kit ? '' : 'mb-3 '}-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 ${hint.className}`}
+      className={`${kit ? '' : 'mb-3 '}bb-orderrow -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 ${hint.className}`}
       style={hint.style}
     >
       <span className="shrink-0 whitespace-nowrap text-xs text-slate-500">{label}</span>
