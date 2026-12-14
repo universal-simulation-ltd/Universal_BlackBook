@@ -265,6 +265,21 @@ export function isSnoozed(todo: Todo, today: Today): boolean {
   return todo.doneAt === undefined && todo.snoozedUntil !== undefined && todo.snoozedUntil > isoDay(today)
 }
 
+/**
+ * Tune this app ▸ Show today's tasks (James, 2026-12-14: "a 'Today' section
+ * similar to ongoing section that is pinned just below it … if any tasks have
+ * today as a deadline, show that too"; then "If active and no today tasks,
+ * change its colour and put 'Prepare for tomorrow' listing any deadlines for
+ * tomorrow"). The day the Today block is about: today while any open to-do
+ * (not daily, ongoing or snoozed) is due today, else tomorrow. Decided on the
+ * whole list, so a search or a tag filter cannot flip it.
+ */
+export function dayBlock(todos: Todo[], today: Today): { day: string; tomorrow: boolean } {
+  const iso = isoDay(today)
+  const any = todos.some((t) => !t.daily && !t.ongoing && t.doneAt === undefined && !isSnoozed(t, today) && t.due === iso)
+  return any ? { day: iso, tomorrow: false } : { day: addDays(today, 1), tomorrow: true }
+}
+
 export type SnoozeChoice = 'tomorrow' | 'next_week' | 'next_month'
 
 /**

@@ -25,6 +25,7 @@ export function AppSwitchesPreference() {
   const fillLocation = useSettingsStore((s) => s.fillLocation)
   const [locationRefused, setLocationRefused] = useState(false)
   const shakeClear = useSettingsStore((s) => s.shakeClear)
+  const todayTasks = useSettingsStore((s) => s.todayTasks)
   const [motionRefused, setMotionRefused] = useState(false)
 
   return (
@@ -61,6 +62,16 @@ export function AppSwitchesPreference() {
         <span className="flex-1">
           {t('pref.notify_details')}
           <span className="mt-0.5 block text-xs text-slate-400">{t('pref.notify_details_note')}</span>
+        </span>
+      </label>
+    )}
+    {/* The To-do tab's Today block (2026-12-14), on the website and the phone. */}
+    {todos && (
+      <label className="flex items-start gap-3 py-1.5 text-sm text-slate-200">
+        <Switch className="order-last mt-0.5" checked={todayTasks} onChange={(on) => set({ todayTasks: on })} />
+        <span className="flex-1">
+          {t('pref.today_tasks')}
+          <span className="mt-0.5 block text-xs text-slate-400">{t('pref.today_tasks_note')}</span>
         </span>
       </label>
     )}

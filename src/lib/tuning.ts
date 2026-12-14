@@ -40,6 +40,8 @@ export interface Tuning {
   placeActions?: Slots<PlaceAction>
   /** The matrix's own names (2026-12-10). Absent from an older build: ours stand. */
   matrixNames?: MatrixNames
+  /** Show today's tasks (2026-12-14). Absent from an older build: ours stands. */
+  todayTasks?: boolean
   /** Absent from a device that has not seen its look yet: it then says nothing about it. */
   look?: Look
   at: number
@@ -81,6 +83,7 @@ export function parseTuning(raw: unknown): Tuning | null {
     ...(Array.isArray(r.todoActions) && { todoActions: normaliseTodoActions(r.todoActions) }),
     ...(Array.isArray(r.placeActions) && { placeActions: normalisePlaceActions(r.placeActions) }),
     ...(typeof r.matrixNames === 'object' && r.matrixNames !== null ? { matrixNames: normaliseMatrixNames(r.matrixNames) } : {}),
+    ...(typeof r.todayTasks === 'boolean' && { todayTasks: r.todayTasks }),
     look: parseLook(r.look),
     at: r.at,
   }

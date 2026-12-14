@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemRenamed, compareTodoName, groupTodosByTag, groupByQuadrant, quadrantMarks, quadrantOf, withQuadrant, type Todo } from './todos'
+import { addDays, dayBlock, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemRenamed, compareTodoName, groupTodosByTag, groupByQuadrant, quadrantMarks, quadrantOf, withQuadrant, type Todo } from './todos'
 import { parseBackup } from './backup'
 
 const today = { year: 2026, month: 9, day: 27 }
@@ -340,5 +340,20 @@ describe('the urgent / important matrix (2026-12-09)', () => {
     expect(toTodo({ id: 'x', title: 'X', important: 'yes' })).not.toHaveProperty('important')
     const data = parseBackup({ contacts: [], todos: [{ id: 't1', title: 'T', urgent: true, important: true, daily: true }] })!
     expect(data.todos[0]).toMatchObject({ urgent: true, important: true, daily: true })
+  })
+})
+
+describe('dayBlock', () => {
+  it('is today while an open one is due today', () => {
+    expect(dayBlock([todo({ due: '2026-09-27' })], today)).toEqual({ day: '2026-09-27', tomorrow: false })
+  })
+  it('turns to tomorrow when nothing open is due today', () => {
+    expect(dayBlock([], today)).toEqual({ day: '2026-09-28', tomorrow: true })
+    expect(dayBlock([todo({ due: '2026-09-27', doneAt: 5 })], today).tomorrow).toBe(true)
+    expect(dayBlock([todo({ due: '2026-09-26' })], today).tomorrow).toBe(true)
+  })
+  it('leaves out daily, ongoing and snoozed ones', () => {
+    const due = '2026-09-27'
+    expect(dayBlock([todo({ due, daily: true }), todo({ due, ongoing: true }), todo({ due, snoozedUntil: '2026-10-01' })], today).tomorrow).toBe(true)
   })
 })

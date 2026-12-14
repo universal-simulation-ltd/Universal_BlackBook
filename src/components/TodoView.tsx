@@ -7,7 +7,7 @@ import { actionSwipe, deleteSwipe, FocusActions, pinSwipe, SelectBar, SwipeGroup
 import { usePhoneKit } from '../native/kit'
 import { todayParts } from '../lib/birthday'
 import { isList } from '../lib/lists'
-import { addDays, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupByQuadrant, groupTodosByTag, quadrantMarks, quadrantOf, QUADRANTS, type Quadrant, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
+import { addDays, dayBlock, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupByQuadrant, groupTodosByTag, quadrantMarks, quadrantOf, QUADRANTS, type Quadrant, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
 import { fold } from '../lib/filter'
 import { dropClass, useListDrag } from './useListDrag'
 import { DirectionSwitch, OrderPicker } from './OrderPicker'
@@ -229,11 +229,27 @@ export function TodoView() {
   // every order, above the matrix's four boxes too; they stay in `open`, so
   // swipes, the hold's select bar and dragging treat them like any other.
   const ongoing = useMemo(() => open.filter((x) => x.ongoing), [open])
-  const rest = useMemo(() => (ongoing.length ? open.filter((x) => !x.ongoing) : open), [open, ongoing])
+  // Tune ▸ Show today's tasks (James, 2026-12-14): a Today block just under
+  // Ongoing, the open ones due today and a line that adds one due today. With
+  // none left it turns to Prepare for tomorrow, in another colour: tomorrow's
+  // deadlines and a line that adds for tomorrow (lib/todos.ts ▸ dayBlock).
+  // The rest stay in Order by ▸ Deadline. Like Ongoing they stay in `open`,
+  // and an ongoing one stays in Ongoing.
+  const todayOn = useSettingsStore((s) => s.todayTasks)
+  const block = useMemo(() => dayBlock(todos, today), [todos, today])
+  const dayList = useMemo(() => (todayOn ? open.filter((x) => !x.ongoing && x.due === block.day) : []), [open, todayOn, block.day])
+  const rest = useMemo(
+    () => (ongoing.length || dayList.length ? open.filter((x) => !x.ongoing && !dayList.includes(x)) : open),
+    [open, ongoing, dayList],
+  )
+  // On, with no search or tag filter, the block and its add line show even
+  // with nothing in it, as the matrix's boxes do.
+  const emptyDay = todayOn && !query.trim() && activeFilter.length === 0
   const quads = useMemo(() => (orderBy === 'matrix' ? groupByQuadrant(rest) : null), [rest, orderBy])
   // Matrix order shows its four boxes (and their quick add) even with nothing
   // open, unless a search or a tag filter is what emptied them.
   const emptyMatrix = quads !== null && !query.trim() && activeFilter.length === 0
+  const keepBoard = emptyMatrix || emptyDay
   // Two by two where there is the room; a phone stacks the four boxes.
   const matrixWide = useMediaQuery(phoneScreens() ? TABLET_QUERY : '(min-width: 768px)')
   // Order by ▸ Name, A to Z or Z to A (James, 2026-12-10: "show a small icon
@@ -390,6 +406,7 @@ export function TodoView() {
   const [picked, setPicked] = useState<string | null>(null)
   const firstShown =
     ongoing[0] ??
+    dayList[0] ??
     (orderBy === 'tag'
       ? tagGroups.find((g) => !folds.has(tagFoldId(g)))?.items[0]
       : quads
@@ -479,6 +496,13 @@ export function TodoView() {
    */
   const orderedList = (look: Look, cls: string, stack = false) => (
     <>
+      {pinnedBlocks(look, cls)}
+      {orderedRest(look, cls, stack)}
+    </>
+  )
+  /** Ongoing, then Today (or Prepare for tomorrow), above the list in every order. */
+  const pinnedBlocks = (look: Look, cls: string) => (
+    <>
       {ongoing.length > 0 && (
         <section aria-label={t('todo.ongoing')} className={`mb-3 rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${ONGOING_LOOK.box}`}>
           <h2 className="flex flex-wrap items-baseline gap-x-2 px-1.5 pb-1.5">
@@ -491,9 +515,26 @@ export function TodoView() {
           {openList(ongoing, look, cls)}
         </section>
       )}
-      {orderedRest(look, cls, stack)}
+      {todayOn && (dayList.length > 0 || emptyDay) && dayBlockBox(look, cls)}
     </>
   )
+  const dayBlockBox = (look: Look, cls: string) => {
+    const dayLook = block.tomorrow ? TOMORROW_LOOK : TODAY_LOOK
+    const name = block.tomorrow ? t('todo.prepare_tomorrow') : t('todo.today')
+    return (
+      <section aria-label={name} className={`mb-3 rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${dayLook.box}`}>
+        <h2 className="flex flex-wrap items-baseline gap-x-2 px-1.5 pb-1.5">
+          <span className={`text-sm font-semibold ${dayLook.text}`}>
+            <span aria-hidden>{dayLook.emoji} </span>
+            {name}
+          </span>
+          <span className="ml-auto text-xs tabular-nums text-slate-500">{dayList.length}</span>
+        </h2>
+        {dayList.length > 0 ? openList(dayList, look, cls) : <p className="px-1.5 pb-0.5 text-xs text-slate-500">{t('todo.tomorrow_none')}</p>}
+        <QuickAddLine name={name} iconClass={dayLook.text} web={web} onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], due: block.day })} />
+      </section>
+    )
+  }
   const orderedRest = (look: Look, cls: string, stack: boolean) =>
     quads ? (
       matrixBoard(quads, look, cls, stack)
@@ -649,8 +690,9 @@ export function TodoView() {
       }
     />
   )
-  const quick = layout === 'lanes' ? open.filter(isQuickTodo) : []
-  const bigger = layout === 'lanes' ? open.filter((x) => !isQuickTodo(x)) : []
+  // The lanes have Ongoing and Today above them, as every other layout does.
+  const quick = layout === 'lanes' ? rest.filter(isQuickTodo) : []
+  const bigger = layout === 'lanes' ? rest.filter((x) => !isQuickTodo(x)) : []
   // The done ones: rows, except where the open ones are cards.
   const doneLook: Look = layout === 'grid' || layout === 'cards' ? 'card' : 'row'
   const doneBase = listClass(layout === 'detail' || layout === 'lanes' ? 'list' : layout)
@@ -883,11 +925,11 @@ export function TodoView() {
           one's quick add is there to type into (2026-12-10). It is drawn in
           the same place as a full one, so adding the first to-do does not
           rebuild the box being typed in (that lost the next one typed). */}
-      {loaded && todos.length === 0 && !emptyMatrix ? (
+      {loaded && todos.length === 0 && !keepBoard ? (
         <div className={`${emptyBox} px-6 py-14 text-center`}>
           <p className="text-sm text-slate-400">{phoneScreens() ? t('todo.none_phone') : t('todo.none')}</p>
         </div>
-      ) : open.length === 0 && !emptyMatrix && daily.length > 0 && !query.trim() && activeFilter.length === 0 ? null : open.length === 0 && !emptyMatrix ? (
+      ) : open.length === 0 && !keepBoard && daily.length > 0 && !query.trim() && activeFilter.length === 0 ? null : open.length === 0 && !keepBoard ? (
         <p className={`${emptyBox} px-6 py-8 text-center text-sm text-slate-400`}>
           {query.trim()
             ? t('todo.no_match')
@@ -913,7 +955,8 @@ export function TodoView() {
         />
         {layout === 'detail' ? (
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-start gap-6">
-            {orderedList('row', `${listClass('list')} ${ticks}`, true)}
+            {/* One grid cell: Ongoing and Today sit over the list, not beside it. */}
+            <div className="min-w-0">{orderedList('row', `${listClass('list')} ${ticks}`, true)}</div>
             {/* Stays in sight while the list scrolls under it. */}
             <aside className="bb-detail sticky top-4" aria-live="polite">
               {current && <TodoDetail key={current.id} todo={current} byId={byId} today={today} onSnooze={() => setSnoozing([current.id])} />}
@@ -921,6 +964,8 @@ export function TodoView() {
           </div>
         ) : layout === 'lanes' && reorderable ? (
           // Only the lanes with something in them; one alone takes the width.
+          <>
+          {pinnedBlocks('row', `${listClass('list')} ${ticks}`)}
           <div className={`grid items-start gap-6 ${ticks} ${quick.length && bigger.length ? 'min-[700px]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]' : ''}`}>
             {quick.length > 0 && (
               <section>
@@ -935,6 +980,7 @@ export function TodoView() {
               </section>
             )}
           </div>
+          </>
         ) : (
           // Ordered by Tag or Name, the lanes are one list: the order is the point.
           orderedList(layout === 'grid' || layout === 'cards' ? 'card' : 'row', `${listClass(layout === 'lanes' ? 'list' : layout)} ${ticks}`)
@@ -1210,8 +1256,16 @@ const QUADRANT_DROP = 'quadrant:'
  * stays in the field for the next one.
  */
 function QuadrantAdd({ quadrant, web, onAdd }: { quadrant: Quadrant; web: boolean; onAdd: (title: string) => void }) {
-  const t = useT()
   const mx = useMatrixLabels()
+  return <QuickAddLine name={mx.box(quadrant)} iconClass={QUADRANT_LOOK[quadrant].text} web={web} onAdd={onAdd} />
+}
+
+/**
+ * A line to type a to-do into: Return adds it and the line stays in the field
+ * for the next one. A matrix box's (QuadrantAdd) and the Today block's.
+ */
+function QuickAddLine({ name, iconClass, web, onAdd }: { name: string; iconClass: string; web: boolean; onAdd: (title: string) => void }) {
+  const t = useT()
   const [text, setText] = useState('')
   const add = () => {
     const title = text.trim().replace(/\s+/g, ' ')
@@ -1221,7 +1275,7 @@ function QuadrantAdd({ quadrant, web, onAdd }: { quadrant: Quadrant; web: boolea
   }
   return (
     <div className="relative mt-1.5">
-      <svg viewBox="0 0 24 24" aria-hidden="true" className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${QUADRANT_LOOK[quadrant].text}`} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${iconClass}`} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
         <path d="M12 5v14M5 12h14" />
       </svg>
       <input
@@ -1229,7 +1283,7 @@ function QuadrantAdd({ quadrant, web, onAdd }: { quadrant: Quadrant; web: boolea
         enterKeyHint="enter"
         autoComplete="off"
         value={text}
-        aria-label={`${t('todo.q_add')}: ${mx.box(quadrant)}`}
+        aria-label={`${t('todo.q_add')}: ${name}`}
         placeholder={t('todo.q_add')}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -1246,6 +1300,9 @@ function QuadrantAdd({ quadrant, web, onAdd }: { quadrant: Quadrant; web: boolea
 
 /** The Ongoing block above the list: pinned-looking, apart from the four boxes. */
 const ONGOING_LOOK = { emoji: '\u{1F4CC}', box: 'border-emerald-500/40 bg-emerald-500/5', text: 'text-emerald-300' }
+/** The Today block under it, and the same block once today is clear: Prepare for tomorrow. */
+const TODAY_LOOK = { emoji: '\u{2600}\u{FE0F}', box: 'border-amber-400/40 bg-amber-400/5', text: 'text-amber-300' }
+const TOMORROW_LOOK = { emoji: '\u{1F319}', box: 'border-indigo-400/40 bg-indigo-400/5', text: 'text-indigo-300' }
 
 
 /** The box one to-do is in, for the Priority sheet's lit choice. */

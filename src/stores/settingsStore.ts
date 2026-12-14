@@ -84,6 +84,12 @@ export interface Settings {
    */
   shakeClear: boolean
   /**
+   * Show today's tasks (James, 2026-12-14): a Today block under Ongoing on the
+   * To-do tab, with its own add line; with nothing left for today it turns to
+   * Prepare for tomorrow (lib/todos.ts ▸ dayBlock). Off to start.
+   */
+  todayTasks: boolean
+  /**
    * Your own names for the matrix's four boxes and its two axes (James,
    * 2026-12-10; lib/matrixNames.ts). Empty, the default: the usual names.
    */
@@ -105,13 +111,13 @@ export interface Settings {
 }
 
 /** The switches that go to the account's other devices; a change to one is stamped. */
-const SYNCED_KEYS = ['tabOrder', 'emailLists', 'todos', 'notes', 'contacts', 'places', 'shownFields', 'notifyDetails', 'fillLocation', 'noteActions', 'contactActions', 'todoActions', 'placeActions', 'matrixNames', 'look'] as const
+const SYNCED_KEYS = ['tabOrder', 'emailLists', 'todos', 'notes', 'contacts', 'places', 'shownFields', 'notifyDetails', 'fillLocation', 'noteActions', 'contactActions', 'todoActions', 'placeActions', 'matrixNames', 'todayTasks', 'look'] as const
 
 const KEY = 'blackbook.settings'
 // To-do and Notes are ON by default, Email lists off (James, 2026-10-23: "have
 // all active as default except email lists"). Their tick boxes are worded as
 // opt-outs ("Hide the To-do tab"), so every box still starts unticked.
-const DEFAULTS: Settings = { emailLists: false, todos: true, notes: true, contacts: true, places: true, shownFields: [], notifyDetails: false, tabOrder: [...TABS], fillLocation: false, noteActions: normaliseQuickActions(undefined), contactActions: normaliseContactActions(undefined), todoActions: normaliseTodoActions(undefined), placeActions: normalisePlaceActions(undefined), bookYours: false, shakeClear: false, matrixNames: {}, look: null, tunedAt: 0 }
+const DEFAULTS: Settings = { emailLists: false, todos: true, notes: true, contacts: true, places: true, shownFields: [], notifyDetails: false, tabOrder: [...TABS], fillLocation: false, noteActions: normaliseQuickActions(undefined), contactActions: normaliseContactActions(undefined), todoActions: normaliseTodoActions(undefined), placeActions: normalisePlaceActions(undefined), bookYours: false, shakeClear: false, todayTasks: false, matrixNames: {}, look: null, tunedAt: 0 }
 /**
  * The stored shape's version. 1 (no `v`) wrote every switch whenever any one
  * changed, so a stored `false` for To-do or Notes cannot be told from "never
@@ -145,6 +151,7 @@ function load(): Settings {
       placeActions: normalisePlaceActions(raw.placeActions),
       bookYours: raw.bookYours === true,
       shakeClear: raw.shakeClear === true,
+      todayTasks: raw.todayTasks === true,
       matrixNames: normaliseMatrixNames(raw.matrixNames),
       look: parseLook(raw.look) ?? null,
       tunedAt: stamp(raw.tunedAt) ?? stamp((raw as { tabsAt?: unknown }).tabsAt) ?? 0,
@@ -182,10 +189,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const tuned = patch.tunedAt === undefined && SYNCED_KEYS.some((k) => k in patch)
     set(tuned ? { ...patch, tunedAt: Date.now() } : patch)
     try {
-      const { emailLists, todos, notes, contacts, places, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, todoActions, placeActions, bookYours, shakeClear, matrixNames, look, tunedAt } = get()
+      const { emailLists, todos, notes, contacts, places, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, todoActions, placeActions, bookYours, shakeClear, todayTasks, matrixNames, look, tunedAt } = get()
       localStorage.setItem(
         KEY,
-        JSON.stringify({ v: VERSION, emailLists, todos, notes, contacts, places, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, todoActions, placeActions, bookYours, shakeClear, matrixNames, look, tunedAt }),
+        JSON.stringify({ v: VERSION, emailLists, todos, notes, contacts, places, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, todoActions, placeActions, bookYours, shakeClear, todayTasks, matrixNames, look, tunedAt }),
       )
     } catch {
       // See the note above: the switch still works until the app is closed.
