@@ -464,6 +464,7 @@ export const appDe: Partial<Record<AppKey, string>> = {
   'todo.order_matrix': "Matrix",
   'todo.unsorted': "Nicht eingeordnet",
   'todo.unsorted_note': "Noch nicht in der Matrix",
+  'todo.add_into': "„{title}“ zu {box} hinzufügen",
   'todo.no_deadline': "Keine Frist",
   'todo.soonest_first': "Früheste zuerst",
   'todo.latest_first': "Späteste zuerst",

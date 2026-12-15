@@ -464,6 +464,7 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'todo.order_matrix': "Matrice",
   'todo.unsorted': "Non classificate",
   'todo.unsorted_note': "Non ancora nella matrice",
+  'todo.add_into': "Aggiungi «{title}» a {box}",
   'todo.no_deadline': "Senza scadenza",
   'todo.soonest_first': "Più vicine prima",
   'todo.latest_first': "Più lontane prima",

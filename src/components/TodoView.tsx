@@ -121,10 +121,10 @@ export function TodoView() {
   // should appear straight in the todo instead of the full add screen"), by
   // its Add button or Return. The search empties, so the new one shows; + at
   // the top is still the full form.
-  const addTyped = (text: string) => {
+  const addTyped = (text: string, box?: Quadrant) => {
     const title = text.trim().replace(/\s+/g, ' ')
     if (!title) return
-    void saveTodo({ title, details: '', tagIds: [] })
+    void saveTodo({ title, details: '', tagIds: [], ...(box ? quadrantMarks(box) : {}) })
     setQuery('')
   }
   const doneId = useId()
@@ -912,6 +912,10 @@ export function TodoView() {
       )}
       {/* What was typed, as a new to-do's title. */}
       <AddTyped text={query} onAdd={addTyped} />
+      {/* Order by ▸ Matrix: a small matrix under it, to put what was typed
+          straight into a box (James, 2026-12-15). The Add line and Return
+          still add it to Uncategorised. */}
+      {orderBy === 'matrix' && !query.trim().startsWith('#') && <QuadrantPick text={query} onPick={(box) => addTyped(query, box)} />}
 
       {/* Select all and the bar only once one is ticked (James, 2026-11-26);
           until then the hovered row's own box is the way in. */}
@@ -1387,6 +1391,38 @@ const QUADRANT_DROP = 'quadrant:'
  * Each matrix box's look: an emoji, and a tint on its frame and name. Orange
  * (the suite's accent) for Do first; never red, which means something is wrong.
  */
+/**
+ * The four boxes in small, laid out as the matrix is (urgent on the left,
+ * important on top), under the search's Add line: one tap adds what was
+ * typed into that box.
+ */
+function QuadrantPick({ text, onPick }: { text: string; onPick: (box: Quadrant) => void }) {
+  const t = useT()
+  const mx = useMatrixLabels()
+  const title = text.trim().replace(/\s+/g, ' ')
+  if (!title) return null
+  return (
+    <div role="group" aria-label={t('todo.order_matrix')} className="mt-1.5 grid max-w-sm grid-cols-2 gap-1.5">
+      {QUADRANTS.map((q) => {
+        const lk = QUADRANT_LOOK[q]
+        return (
+          <button
+            key={q}
+            type="button"
+            onClick={() => onPick(q)}
+            aria-label={t('todo.add_into', { title, box: mx.box(q) })}
+            title={mx.note(q)}
+            className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${lk.box} ${lk.text}`}
+          >
+            <span aria-hidden>{lk.emoji}</span>
+            <span className="truncate">{mx.box(q)}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 /**
  * Quick add at the foot of a matrix box (James, 2026-12-10: "have a quick add
  * box in each quadrant where you can easily type, click enter and have a todo

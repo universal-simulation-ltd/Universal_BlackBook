@@ -514,6 +514,7 @@ export const appEn = {
   'todo.order_matrix': "Matrix",
   'todo.unsorted': "Uncategorised",
   'todo.unsorted_note': "Not on the matrix yet",
+  'todo.add_into': "Add “{title}” to {box}",
   'todo.no_deadline': "No deadline",
   'todo.soonest_first': "Soonest first",
   'todo.latest_first': "Latest first",
