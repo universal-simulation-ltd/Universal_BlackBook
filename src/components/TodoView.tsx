@@ -1262,6 +1262,9 @@ export function TodoView() {
               </svg>
               <span className="tabular-nums">{t('todo.done_count', { count: done.length })}</span>
             </LongPressButton>
+            {/* The one under the shut drawer, named on the drawer's own line
+                (James, 2026-12-15: "on the same line as done … a cleaner UI"). */}
+            {!showDone && <span className="mr-auto text-xs text-slate-500">· {t('todo.most_recent')}</span>}
             {showDone && (
               <button type="button" className={btnSubtle} onClick={() => void clearDone()}>
                 {t('todo.clear_done')}
@@ -1276,9 +1279,7 @@ export function TodoView() {
               the done ones. */}
           {!showDone && (
             <SwipeGroup>
-              {/* Named, so it doesn't read as the only one done (James, 2026-12-15). */}
-              <p className="mt-2 px-1.5 text-xs font-medium text-slate-500">{t('todo.most_recent')}</p>
-              <div className={`mt-1 ${doneBase} ${web ? 'bb-tick-peek' : ''}`}>
+              <div className={`mt-2 ${doneBase} ${web ? 'bb-tick-peek' : ''}`}>
                 <SwipeItem
                   id={done[0].id}
                   name={done[0].title}
