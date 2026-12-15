@@ -21,6 +21,8 @@ const LOOK: Record<Period, { emoji: string; box: string; text: string }> = {
   month: { emoji: '\u{1F5D3}\u{FE0F}', box: 'border-violet-500/40 bg-violet-500/5', text: 'text-violet-300' },
   once: { emoji: '\u{1F4CC}', box: 'border-slate-700 bg-slate-900/40', text: 'text-slate-300' },
 }
+/** A block whose routines are all ticked off, and not just empty: a sunny green. */
+const CHEER_BOX = 'border-emerald-400/60 bg-emerald-400/10'
 const NAME: Record<Period, Key> = { day: 'routine.today', week: 'routine.week', month: 'routine.month', once: 'routine.once' }
 const EVERY: Record<Period, Key> = { day: 'routine.daily', week: 'routine.weekly', month: 'routine.monthly', once: 'routine.once' }
 /** The search's chips: the repeating ones. Return, or Add, makes a one-off. */
@@ -184,6 +186,22 @@ export function RoutinesView() {
     )
   }
 
+  // The moment a block's last routine is ticked off, its confetti bursts
+  // once; opening the tab on blocks already done only shows the sun.
+  const [burst, setBurst] = useState<Period | null>(null)
+  const openBefore = useRef<Partial<Record<Period, number>>>({})
+  useEffect(() => {
+    for (const b of blocks) {
+      if (b.open.length === 0 && b.done.length > 0 && (openBefore.current[b.every] ?? 0) > 0) setBurst(b.every)
+      openBefore.current[b.every] = b.open.length
+    }
+  }, [blocks])
+  useEffect(() => {
+    if (!burst) return
+    const id = window.setTimeout(() => setBurst(null), 1400)
+    return () => window.clearTimeout(id)
+  }, [burst])
+
   const block = ({ every, open, done }: (typeof blocks)[number]) => {
     const lk = LOOK[every]
     const name = t(NAME[every])
@@ -198,13 +216,17 @@ export function RoutinesView() {
     if (every === 'once' && empty && !drag) return null
     // Searching shows the results only (James, 2026-12-15): no empty blocks.
     if (q && empty && !drag) return null
+    // All ticked off, not just empty (James, 2026-12-15: "change the style of
+    // the card to celebrate that … quite jolly"): green, with a pixel sun.
+    const cheer = !empty && open.length === 0
+    const box = cheer ? CHEER_BOX : lk.box
     return (
       <section
         key={every}
         aria-label={name}
         data-routine-block={every}
-        className={`bb-solidfront rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${lk.box} ${drag && overBlock === every ? 'ring-2 ring-orange-400' : ''}`}
-        style={{ '--bb-front': opaqueTint(lk.box) } as CSSProperties}
+        className={`bb-solidfront rounded-2xl border p-2 transition-colors duration-500 ${web ? 'lg:pl-8' : ''} ${box} ${drag && overBlock === every ? 'ring-2 ring-orange-400' : ''}`}
+        style={{ '--bb-front': opaqueTint(box) } as CSSProperties}
       >
         <h2 className="px-0.5 pb-1">
           <LongPressButton
@@ -224,7 +246,8 @@ export function RoutinesView() {
             {/* Not once today's are all done (James, 2026-12-15): nothing left to race. */}
             {every === 'day' && open.length > 0 && <UntilMidnight />}
             {!empty && (
-              <span className={`ml-auto text-xs tabular-nums ${open.length ? 'text-slate-400' : 'text-emerald-300'}`}>
+              <span className={`ml-auto inline-flex items-center gap-1.5 self-center text-xs tabular-nums ${open.length ? 'text-slate-400' : 'font-semibold text-emerald-300'}`}>
+                {cheer && <PixelSun burst={burst === every} />}
                 {open.length ? t.plural('routine.to_do', open.length) : t('routine.all_done')}
               </span>
             )}
@@ -341,6 +364,40 @@ export function RoutinesView() {
 
       {editing && <RoutineForm key={editing} id={editing} onDelete={(r) => removeWithUndo([r])} />}
     </div>
+  )
+}
+
+/** Where each confetti pixel flies to, and its colour. */
+const CONFETTI: [number, number, string][] = [
+  [-34, -20, '#fbbf24'], [-18, -34, '#38bdf8'], [2, -38, '#a78bfa'], [22, -30, '#34d399'],
+  [36, -12, '#fb923c'], [-38, 4, '#38bdf8'], [34, 10, '#fbbf24'], [-22, 18, '#f472b6'],
+]
+
+/**
+ * A small pixel-art sun for a block that's all done: its straight and slanted
+ * rays twinkle in turn, in steps, the way old pixel games do. `burst`: the
+ * last one was just ticked off, so a ring of confetti pixels pops out once.
+ * Still when the phone asks for less motion (index.css).
+ */
+function PixelSun({ burst }: { burst: boolean }) {
+  // A 13 by 13 grid: the disc in the middle, rays on the four sides and corners.
+  const disc = [[5, 4, 3, 1], [4, 5, 5, 3], [5, 8, 3, 1]]
+  const straight = [[6, 0, 1, 2], [6, 11, 1, 2], [0, 6, 2, 1], [11, 6, 2, 1]]
+  const slanted = [[2, 2, 1, 1], [10, 2, 1, 1], [2, 10, 1, 1], [10, 10, 1, 1], [1, 1, 1, 1], [11, 1, 1, 1], [1, 11, 1, 1], [11, 11, 1, 1]]
+  const rects = (rs: number[][]) => rs.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} />)
+  return (
+    <span aria-hidden className="relative inline-flex h-5 w-5 items-center justify-center">
+      {/* Fixed golds, not theme classes: the light theme darkens amber to brown. */}
+      <svg viewBox="0 0 13 13" className="h-5 w-5" shapeRendering="crispEdges">
+        <g fill="#fbbf24">{rects(disc)}</g>
+        <g fill="#f59e0b" className="bb-ray-a">{rects(straight)}</g>
+        <g fill="#fcd34d" className="bb-ray-b">{rects(slanted)}</g>
+      </svg>
+      {burst &&
+        CONFETTI.map(([dx, dy, c], i) => (
+          <span key={i} className="bb-confetti absolute left-1/2 top-1/2 h-1.5 w-1.5" style={{ background: c, '--dx': `${dx}px`, '--dy': `${dy}px`, animationDelay: `${i * 25}ms` } as CSSProperties} />
+        ))}
+    </span>
   )
 }
 

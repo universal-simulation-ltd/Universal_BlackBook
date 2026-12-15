@@ -621,6 +621,23 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
    blockHead): its sliding layer takes the block's tint as a solid colour so
    the button behind it does not show through. */
 .bb-blockhead .unisim-swipe-front { background: var(--bb-front); border-radius: 0.75rem; }
+/* Routines: an all-done block's pixel sun (RoutinesView ▸ PixelSun). Its
+   straight and slanted rays take turns, in hard steps like a pixel game, and
+   the confetti pixels fly out once when the last routine is ticked. */
+@keyframes bb-ray { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+.bb-ray-a { animation: bb-ray 1.2s steps(1, end) infinite; }
+.bb-ray-b { animation: bb-ray 1.2s steps(1, end) infinite; animation-delay: -0.6s; }
+@keyframes bb-confetti {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1); opacity: 0; }
+}
+.bb-confetti { animation: bb-confetti 0.9s steps(6, end) both; image-rendering: pixelated; }
+@media (prefers-reduced-motion: reduce) {
+  .bb-ray-a, .bb-ray-b { animation: none; }
+  .bb-confetti { display: none; }
+}
+
 /* Routines' rows: the same solid front in each tinted block (RoutinesView),
    or a swiped row's buttons on both sides show through it. */
 .bb-solidfront .unisim-swipe-front { background: var(--bb-front); border-radius: 0.5rem; }
