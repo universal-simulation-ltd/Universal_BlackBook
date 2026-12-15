@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { DeleteAccountDialog, signOut, useAppTitleChoice, useProfile, useUniversal, useUser, type AppTitleChoice } from '@unisim/sdk'
 import { personalBookTitle, useBookTitle, useNamedTitle } from '../components/bookTitle'
+import { fieldInput, fieldWrap } from '../components/ui'
 import { usePanelStore } from '../stores/panelStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useSyncStore } from '../stores/syncStore'
@@ -219,17 +220,20 @@ function NameRow() {
   return (
     <label className="bb-cardpad block">
       <span className="mb-2 block text-[15px] font-medium text-slate-100">{t('tune_name')}</span>
-      <input
-        className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-[16px] text-slate-100"
-        value={name}
-        autoComplete="name"
-        enterKeyHint="done"
-        onChange={(e) => setName(e.target.value)}
-        onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-        }}
-      />
+      {/* The suite's slanted field, as every entry field (James, 2026-12-15). */}
+      <span className={`${fieldWrap} min-h-[44px] w-full`}>
+        <input
+          className={`${fieldInput} text-[16px]`}
+          value={name}
+          autoComplete="name"
+          enterKeyHint="done"
+          onChange={(e) => setName(e.target.value)}
+          onBlur={save}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          }}
+        />
+      </span>
       <span className="mt-1.5 block text-[13px] text-slate-500">
         {t('tune_name_note', { book: personalBookTitle(t, firstName(name) ?? undefined) })}
       </span>
