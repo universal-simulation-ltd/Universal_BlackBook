@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Button, GrowingTextarea, SelectCheckbox, SelectionBar, TOUCH_PHONE_QUERY, useDefaultView, useMediaQuery, useSelection, type UseDefaultView } from '@unisim/sdk'
-import { CycleDots, SwipeRow, type SwipeSide as Side } from '@unisim/sdk'
+import { SwipeRow, type SwipeSide as Side } from '@unisim/sdk'
 import { useMove } from './MoveTo'
 import { actionSwipe, deleteSwipe, FocusActions, pinSwipe, quietSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useAskDelete, useHold, useHoldSelect, useUndo, webSelBarWrap } from './SwipeActions'
 import { usePhoneKit } from '../native/kit'
@@ -1804,7 +1804,7 @@ function FoldAllButton({ cats, groups }: { cats: string[]; groups: string[] }) {
       // corner (James, 2026-12-14: "a more subdued style"). In the phone app
       // the icon and dots alone (James, 2026-12-14: "does it even need the
       // words on the mobile apps"); the name stays for VoiceOver and as the tooltip.
-      className={`u-chip u-chip--quiet bb-chip-tall${kit ? ' bb-iconchip' : ''}`}
+      className={`u-chip u-chip--quiet bb-chip-tall relative${kit ? ' bb-iconchip' : ''}`}
       aria-label={kit ? name : undefined}
       title={kit ? name : undefined}
     >
@@ -1812,7 +1812,16 @@ function FoldAllButton({ cats, groups }: { cats: string[]; groups: string[] }) {
         <path d={FOLD_STEP_ICON[step]} />
       </svg>
       {!kit && name}
-      {steps.length > 1 && <CycleDots at={at} of={steps.length} />}
+      {/* The position dots along the chip's bottom edge, not after the label
+          (James, 2026-12-15: "quite wide in this case"), as the layout
+          buttons' default dot sits: no width of their own. */}
+      {steps.length > 1 && (
+        <span aria-hidden className="pointer-events-none absolute bottom-[3px] left-1/2 flex -translate-x-1/2 gap-[2.5px]">
+          {steps.map((st, i) => (
+            <span key={st} className="h-[3px] w-[3px] rounded-full bg-current" style={{ opacity: i === at ? 0.85 : 0.25 }} />
+          ))}
+        </span>
+      )}
     </LongPressButton>
   )
 }
