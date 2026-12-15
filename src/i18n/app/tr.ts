@@ -465,6 +465,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'todo.unsorted': "Sınıflandırılmamış",
   'todo.unsorted_note': "Henüz matriste değil",
   'routine.intro': "Her gün, hafta ve ay yapmaya söz verdiklerin ve hâlâ yapılacak olanlar.",
+  'routine.search': "Rutin ara / ekle",
   'routine.today': "Bugün",
   'routine.week': "Bu hafta",
   'routine.month': "Bu ay",

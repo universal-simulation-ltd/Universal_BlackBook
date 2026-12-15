@@ -2354,7 +2354,7 @@ const STRIKE_AT = 0.55
  * sideways drag: a vertical one stays the page's scroll, and a hold stays the
  * lift to drag.
  */
-function useStrike(onStrike: (() => void) | undefined) {
+export function useStrike(onStrike: (() => void) | undefined) {
   const [p, setP] = useState(0)
   const [live, setLive] = useState(false)
   const g = useRef<{ x: number; y: number; w: number; axis: 'none' | 'x' | 'y'; past: boolean } | null>(null)

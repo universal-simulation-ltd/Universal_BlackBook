@@ -515,6 +515,7 @@ export const appEn = {
   'todo.unsorted': "Uncategorised",
   'todo.unsorted_note': "Not on the matrix yet",
   'routine.intro': "What you've committed to doing every day, week and month, and what is still to do.",
+  'routine.search': "Search / add routines",
   'routine.today': "Today",
   'routine.week': "This week",
   'routine.month': "This month",

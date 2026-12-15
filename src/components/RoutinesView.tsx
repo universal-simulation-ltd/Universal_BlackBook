@@ -3,7 +3,8 @@ import { actionSwipe, deleteSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, us
 import { LongPressButton, foldAsDefault } from './longPress'
 import { Modal } from './Modal'
 import { PickChip } from './SuiteChips'
-import { QuickAddLine, Tick } from './TodoView'
+import { Tick, useStrike } from './TodoView'
+import { AddTyped, ListSearch, openListSearch } from './ListSearch'
 import { usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { daysLeft, isDone, compareRoutines, PERIODS, type Period, type Routine } from '../lib/routines'
@@ -65,6 +66,23 @@ export function RoutinesView() {
   const folds = useFolds()
 
   const undo = useUndo<Routine[]>(async (xs) => restore(xs))
+  // The phone's strike-through swipe ticks one off, with Undo, as To-do's does.
+  const doneUndo = useUndo<Routine>((x) => setDone([x.id], false))
+  const strikeDone = (x: Routine) => {
+    doneUndo.deleted(x)
+    void setDone([x.id], true)
+  }
+  // The search at the top (James, 2026-12-15: "pull down to have the quick
+  // add and then choose whether it's daily, weekly, monthly, like you would
+  // in the matrix"): it finds routines, and what is typed is added with
+  // Return (every day) or straight into a period from the chips under it.
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const addTyped = (text: string, every: Period = 'day') => {
+    if (!text.trim()) return
+    void add(text, every)
+    setQuery('')
+  }
   const removeWithUndo = (xs: Routine[]) => {
     if (!xs.length) return
     undo.deleted(xs)
@@ -74,14 +92,14 @@ export function RoutinesView() {
   const blocks = useMemo(
     () =>
       PERIODS.map((every) => {
-        const mine = routines.filter((r) => r.every === every)
+        const mine = routines.filter((r) => r.every === every && (!q || r.title.toLowerCase().includes(q)))
         return {
           every,
           open: mine.filter((r) => !isDone(r, now)).sort(compareRoutines),
           done: mine.filter((r) => isDone(r, now)).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
         }
       }),
-    [routines, now],
+    [routines, now, q],
   )
   // Hold to select (the phone's rule): the rows on show, in the order shown.
   const shownIds = blocks.flatMap((b) => {
@@ -100,35 +118,25 @@ export function RoutinesView() {
           id={r.id}
           name={title}
           select={kit ? sel : undefined}
+          // On the phone a swipe right strikes an open one through (RoutineRow);
+          // a done one swipes right for Not done.
           left={
             done
               ? actionSwipe('undone', t('todo.not_done'), t('todo.mark_undone', { title }), () => void setDone([r.id], false))
-              : actionSwipe('done', t('todo.mark_done_short'), t('todo.mark_done', { title }), () => void setDone([r.id], true))
+              : web
+                ? actionSwipe('done', t('todo.mark_done_short'), t('todo.mark_done', { title }), () => void setDone([r.id], true))
+                : undefined
           }
           right={deleteSwipe(title, () => removeWithUndo([r]))}
           focus={[{ label: t('todo.delete_label', { title }), onClick: () => removeWithUndo([r]) }]}
         >
-          <div className={`flex items-center gap-1 rounded-lg ${done ? 'opacity-60' : ''}`}>
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={done}
-              aria-label={done ? t('todo.mark_undone', { title }) : t('todo.mark_done', { title })}
-              onClick={() => void setDone([r.id], !done)}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-            >
-              <Tick on={done} />
-            </button>
-            <button
-              type="button"
-              onClick={() => edit(r.id)}
-              className={`min-w-0 flex-1 rounded-lg py-2 pr-2 text-left text-[15px] transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
-                done ? 'text-slate-400 line-through' : 'text-slate-100'
-              }`}
-            >
-              <span className="break-words">{title}</span>
-            </button>
-          </div>
+          <RoutineRow
+            title={title}
+            done={done}
+            onTick={() => void setDone([r.id], !done)}
+            onOpen={() => edit(r.id)}
+            onStrike={!web && !done && !sel.selecting ? () => strikeDone(r) : undefined}
+          />
         </SwipeItem>
       </li>
     )
@@ -186,15 +194,20 @@ export function RoutinesView() {
                 {!doneShut && <ul>{done.map(row)}</ul>}
               </div>
             )}
-            {/* On the phone the line shows in an empty block; the top bar's + adds to any. */}
-            {(web || empty) && (
-              <QuickAddLine
-                name={name}
-                iconClass={lk.text}
-                web={web}
-                placeholder={t('routine.q_add')}
-                onAdd={(title) => void add(title, every)}
-              />
+            {/* An empty block has a +, which opens the search to type into
+                (the To-do matrix's way); a block with routines needs none. */}
+            {empty && !q && (
+              <button
+                type="button"
+                onClick={openListSearch}
+                aria-label={`${t('c.add_new')}: ${name}`}
+                title={t('c.add_new')}
+                className={`mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl border border-dashed border-slate-700 transition-colors hover:border-solid hover:border-orange-500 hover:bg-slate-800/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${lk.text}`}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
             )}
           </>
         )}
@@ -220,6 +233,24 @@ export function RoutinesView() {
         )}
       </div>
 
+      <ListSearch value={query} onChange={setQuery} label={t('routine.search')} onEnter={() => addTyped(query)} />
+      <AddTyped text={query} onAdd={(text) => addTyped(text)} />
+      {query.trim() && (
+        <div role="group" aria-label={t('routine.how_often')} className="-mt-2 grid max-w-md grid-cols-3 gap-1.5">
+          {PERIODS.map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => addTyped(query, p)}
+              className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${LOOK[p].box} ${LOOK[p].text}`}
+            >
+              <span aria-hidden>{LOOK[p].emoji}</span>
+              <span className="truncate">{t(EVERY[p])}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {kit && (
         <SelectBar
           select={sel}
@@ -236,6 +267,9 @@ export function RoutinesView() {
         <div className="space-y-3">{blocks.map(block)}</div>
       </SwipeGroup>
 
+      {doneUndo.item && !undo.item && (
+        <UndoBar title="" text={t('todo.struck', { title: doneUndo.item.title || t('c.untitled') })} onUndo={() => void doneUndo.undo()} />
+      )}
       {undo.item && (
         <UndoBar
           title={undo.item.length === 1 ? undo.item[0].title : ''}
@@ -245,6 +279,48 @@ export function RoutinesView() {
       )}
 
       {editing && <RoutineForm key={editing} id={editing} onDelete={(r) => removeWithUndo([r])} />}
+    </div>
+  )
+}
+
+/**
+ * One routine's line: its tick box and its name, which opens it. On the phone
+ * there is no box to see (VoiceOver still has it): a swipe right along the
+ * name strikes it through and ticks it off, as on the To-do tab (useStrike).
+ */
+function RoutineRow({ title, done, onTick, onOpen, onStrike }: { title: string; done: boolean; onTick: () => void; onOpen: () => void; onStrike?: () => void }) {
+  const t = useT()
+  const strike = useStrike(onStrike)
+  const noTick = phoneScreens()
+  return (
+    <div
+      className={`relative flex items-center gap-1 rounded-lg ${done ? 'opacity-60' : ''}`}
+      onTouchStart={strike.start}
+      onTouchMove={strike.move}
+      onTouchEnd={strike.end}
+      onTouchCancel={strike.cancel}
+    >
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={done}
+        aria-label={done ? t('todo.mark_undone', { title }) : t('todo.mark_done', { title })}
+        onClick={onTick}
+        className={noTick ? 'sr-only' : 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'}
+      >
+        <Tick on={done} />
+      </button>
+      <button
+        type="button"
+        onClick={onOpen}
+        className={`min-w-0 flex-1 rounded-lg py-2.5 pr-2 ${noTick ? 'pl-3' : ''} text-left text-[15px] transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+          done ? 'text-slate-400 line-through' : 'text-slate-100'
+        }`}
+      >
+        <span className="break-words" style={strike.style}>
+          {title}
+        </span>
+      </button>
     </div>
   )
 }
