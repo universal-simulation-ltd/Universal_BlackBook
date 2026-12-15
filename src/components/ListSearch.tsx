@@ -5,6 +5,7 @@ import {
   insideScrolledChild,
   modalIsOpen,
   openThenFocus,
+  requestSearch,
   useMediaQuery,
   useSearchRequests,
 } from '@unisim/sdk'
@@ -92,7 +93,7 @@ function SearchBox({
     else (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.blur()
   }
   return (
-    <form className="relative" role="search" onSubmit={submit}>
+    <form className="relative" role="search" onSubmit={submit} data-list-search>
       <span className={`${fieldWrap} pl-12`}>
         <input
           ref={input}
@@ -168,6 +169,19 @@ function PhoneSearch({ value, onChange, label, children, filtering, onEnter, asi
       {children && <div className="mt-3">{children}</div>}
     </PullDrawer>
   )
+}
+
+/**
+ * Open this tab's search, ready to type: on a phone the pull-down, keyboard
+ * up (its `useSearchRequests`); elsewhere the box on show, scrolled to and
+ * focused. Call it inside the tap, so iOS raises the keyboard.
+ */
+export function openListSearch() {
+  if (window.matchMedia(TOUCH_PHONE_QUERY).matches) return requestSearch(true)
+  const input = document.querySelector<HTMLInputElement>('[data-list-search] input')
+  if (!input) return
+  input.focus({ preventScroll: true })
+  input.scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 
 /**

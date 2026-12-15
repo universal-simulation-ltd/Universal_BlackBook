@@ -36,7 +36,7 @@ import { Modal } from './Modal'
 import { TagChip, TagDot } from './TagChip'
 import { TagPicker } from './TagPicker'
 import { TagCombo } from './TagCombo'
-import { AddTyped, ListSearch } from './ListSearch'
+import { AddTyped, ListSearch, openListSearch } from './ListSearch'
 import { Elsewhere } from './Elsewhere'
 import { useT } from '../i18n'
 import { DateField } from './DateField'
@@ -590,7 +590,7 @@ export function TodoView() {
    * title swipes, so the to-dos keep their own swipes. An empty block still
    * shows its line (James, 2026-12-14: an empty Today is just its add line).
    */
-  const blockHead = (id: string, name: string, box: string, head: ReactNode) =>
+  const blockHead = (id: string, name: string, box: string, head: ReactNode, onAdd?: () => void) =>
     web ? (
       head
     ) : (
@@ -602,7 +602,8 @@ export function TodoView() {
           right={quietSwipe('add', t('todo.swipe_add'), `${t('todo.q_add')}: ${name}`, () => {
             setOpenRow(null)
             // Inside the tap, so iOS raises the keyboard.
-            flushSync(() => setAddingIn(id))
+            if (onAdd) onAdd()
+            else flushSync(() => setAddingIn(id))
           })}
         >
           {head}
@@ -751,27 +752,25 @@ export function TodoView() {
               <span className="text-xs text-slate-500">{note}</span>
               <span className="ml-auto text-xs tabular-nums text-slate-500">{items.length}</span>
             </LongPressButton>
-          </h2>)}
+          </h2>, openListSearch)}
           {!shut && items.length > 0 && openList(items, two ? 'row' : look, two ? `${listClass('list')} ${ticks}` : cls)}
-          {!shut && addShown(`block:${b}`, items.length === 0) && (
-            b === 'unsorted' ? (
-              <QuickAddLine
-                name={name}
-                iconClass={lk.text}
-                web={web}
-                focus={addingIn === `block:${b}`}
-                onLeave={addLeft(`block:${b}`)}
-                onAdd={(title) => void saveTodo({ title, details: '', tagIds: [] })}
-              />
-            ) : (
-              <QuadrantAdd
-                quadrant={b}
-                web={web}
-                focus={addingIn === `block:${b}`}
-                onLeave={addLeft(`block:${b}`)}
-                onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], ...quadrantMarks(b) })}
-              />
-            )
+          {/* No add line in the boxes (James, 2026-12-15): an empty box has a
+              +, which opens the search at the top. What is typed there adds
+              with Return, or straight into a box from the small matrix under
+              it (QuadrantPick). A box with to-dos needs no +: by then the
+              search is how you add. */}
+          {!shut && items.length === 0 && (
+            <button
+              type="button"
+              onClick={openListSearch}
+              aria-label={`${t('c.add_new')}: ${name}`}
+              title={t('c.add_new')}
+              className={`mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl border border-dashed border-slate-700 transition-colors hover:border-solid hover:border-orange-500 hover:bg-slate-800/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${lk.text}`}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
           )}
         </section>
       )
@@ -1440,19 +1439,8 @@ function QuadrantPick({ text, onPick }: { text: string; onPick: (box: Quadrant) 
 }
 
 /**
- * Quick add at the foot of a matrix box (James, 2026-12-10: "have a quick add
- * box in each quadrant where you can easily type, click enter and have a todo
- * item in that list"). Return adds it there, marked for that box, and the box
- * stays in the field for the next one.
- */
-function QuadrantAdd({ quadrant, web, focus, onLeave, onAdd }: { quadrant: Quadrant; web: boolean; focus?: boolean; onLeave?: () => void; onAdd: (title: string) => void }) {
-  const mx = useMatrixLabels()
-  return <QuickAddLine name={mx.box(quadrant)} iconClass={QUADRANT_LOOK[quadrant].text} web={web} focus={focus} onLeave={onLeave} onAdd={onAdd} />
-}
-
-/**
  * A line to type a to-do into: Return adds it and the line stays in the field
- * for the next one. A matrix box's (QuadrantAdd) and the Today block's.
+ * for the next one. The Today block's, and the Routines tab's.
  */
 export function QuickAddLine({
   name,
