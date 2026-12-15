@@ -586,6 +586,16 @@ export function mergeBackup(
     if (was === undefined) todosAdded++
     else if (p.updatedAt > was) todosUpdated++
   }
+  // Routines by id, the later edit winning, counted like the rest.
+  const routines = mergeRoutines(here.routines ?? [], file.routines ?? [])
+  const routinesBefore = new Map((here.routines ?? []).map((r) => [r.id, r.updatedAt]))
+  let routinesAdded = 0
+  let routinesUpdated = 0
+  for (const r of routines) {
+    const was = routinesBefore.get(r.id)
+    if (was === undefined) routinesAdded++
+    else if (r.updatedAt > was) routinesUpdated++
+  }
   // A list from the file keeps pointing at its own tags where they were
   // folded into one of the same name here.
   const tags = book.remap.size
@@ -598,9 +608,9 @@ export function mergeBackup(
     pages,
     templates: mergeTemplates(here.templates ?? [], file.templates ?? []),
     places,
-    routines: mergeRoutines(here.routines ?? [], file.routines ?? []),
-    added: book.added + todosAdded,
-    updated: book.updated + todosUpdated,
+    routines,
+    added: book.added + todosAdded + routinesAdded,
+    updated: book.updated + todosUpdated + routinesUpdated,
   }
 }
 

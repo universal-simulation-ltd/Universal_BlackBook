@@ -896,3 +896,27 @@ describe('everything in Tune this app travels with the book (2026-10-30)', () =>
     expect(web.getState().shownFields).toEqual(['birthday'])
   })
 })
+
+describe('routines travel with the book (2026-12-15)', () => {
+  it('a routine added on one device is on the other, and a tick comes back', async () => {
+    const server = newServer()
+    const a = await boot(server)
+    const ra = (await import('./routineStore')).useRoutineStore
+    await seed(a, ['Ada'])
+    use(a)
+    await ra.getState().init()
+    await ra.getState().add('Go for a run', 'week')
+    await use(a).sync.getState().enable(a.client, USER, PASS, true)
+
+    const b = await boot(server)
+    const rb = (await import('./routineStore')).useRoutineStore
+    await use(b).sync.getState().unlock(b.client, USER, PASS, true)
+    expect(rb.getState().routines.map((r) => r.title)).toEqual(['Go for a run'])
+
+    use(b)
+    await rb.getState().setDone([rb.getState().routines[0].id], true)
+    await use(b).sync.getState().push(b.client)
+    await use(a).sync.getState().pull(a.client)
+    expect(ra.getState().routines[0].doneAt).toBeDefined()
+  })
+})
