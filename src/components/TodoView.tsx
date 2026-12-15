@@ -445,7 +445,10 @@ export function TodoView() {
     ...(ongoing.length ? [ONGOING_FOLD] : []),
     ...(orderBy === 'tag' ? tagGroups.map(tagFoldId) : []),
     ...(noDeadline.length ? [NO_DEADLINE_FOLD] : []),
-    ...(quads ? ([...QUADRANTS, 'unsorted'] as const).filter((b) => quads[b].length).map(matrixFoldId) : []),
+    // Every box on show, the empty ones (just their +) too (James, 2026-12-15:
+    // "also collapse the categories which don't have any items"); searching
+    // hides empty boxes, and Uncategorised shows only with some.
+    ...(quads ? ([...QUADRANTS, 'unsorted'] as const).filter((b) => quads[b].length || (b !== 'unsorted' && !query.trim())).map(matrixFoldId) : []),
     ...onShow.filter((x) => x.items?.length && !(layout === 'detail' && !x.doneAt && open.includes(x))).map((x) => x.id),
   ]
 
