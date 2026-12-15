@@ -31,6 +31,7 @@ const tag = (id: string, name: string, patch: Partial<Tag> = {}): Tag => ({ id, 
 const source = (): BackupSource => ({
   templates: [],
   places: [],
+  routines: [],
   contacts: [
     contact('c1', 'Ada', {
       phone: '+44 7700 900123',
@@ -64,7 +65,7 @@ describe('backup file', () => {
     expect(opened.data.todos).toEqual(source().todos)
     expect(opened.data.tags).toEqual(source().tags)
     expect(opened.data.pages).toEqual(source().pages)
-    expect(opened.data.settings).toEqual({ emailLists: true, todos: true, notes: true, places: true, shownFields: ['email', 'phone'] })
+    expect(opened.data.settings).toEqual({ emailLists: true, todos: true, notes: true, places: true, routines: true, shownFields: ['email', 'phone'] })
     expect(opened.data.view).toEqual(source().view)
   })
 
@@ -146,7 +147,7 @@ describe('parseBackup (untrusted data)', () => {
     expect(data.todos).toHaveLength(1)
     expect(data.todos[0].due).toBeUndefined()
     expect(data.todos[0].doneAt).toBeUndefined()
-    expect(data.settings).toEqual({ emailLists: false, todos: true, notes: true, places: true, shownFields: ['phone'] })
+    expect(data.settings).toEqual({ emailLists: false, todos: true, notes: true, places: true, routines: true, shownFields: ['phone'] })
     expect(data.view).toBeNull()
   })
 
@@ -256,11 +257,12 @@ describe("tabsAfterAdding (Add to what's here)", () => {
     pages: [],
     templates: null,
     places: [],
+    routines: null,
     settings: { emailLists: true, todos: true, notes: true, places: true, shownFields: [] },
     view: null,
     ...patch,
   })
-  const here = (patch = {}) => ({ emailLists: false, todos: true, notes: true, places: false, shownFields: [], tunedAt: 0, ...patch })
+  const here = (patch = {}) => ({ emailLists: false, todos: true, notes: true, places: false, routines: true, shownFields: [], tunedAt: 0, ...patch })
   const aPlace = { id: 'p1', name: 'Cafe', tagIds: [], createdAt: T0, updatedAt: T0 } as unknown as BackupData['places'][number]
 
   it('keeps a tab hidden on purpose, even when the file brings places', () => {
@@ -286,7 +288,7 @@ describe("tabsAfterAdding (Add to what's here)", () => {
       here({ tunedAt: T0, places: true }),
       file({ settings: { emailLists: false, todos: false, notes: false, places: false, shownFields: ['phone'] } }),
     )
-    expect(next).toEqual({ emailLists: false, todos: true, notes: true, places: true, shownFields: ['phone'] })
+    expect(next).toEqual({ emailLists: false, todos: true, notes: true, places: true, routines: true, shownFields: ['phone'] })
   })
 
   it('a file without settings changes nothing', () => {
@@ -296,7 +298,7 @@ describe("tabsAfterAdding (Add to what's here)", () => {
 
 describe("Add to what's here keeps a colour the file has", () => {
   const file = (patch: Partial<BackupData>): BackupData => ({
-    contacts: [], tags: [], todos: [], pages: [], templates: null, places: [], settings: null, view: null, ...patch,
+    contacts: [], tags: [], todos: [], pages: [], templates: null, places: [], routines: null, settings: null, view: null, ...patch,
   })
   const note = (id: string, patch: Partial<Note> = {}): Note => ({ id, title: 'Christmas list', details: 'Gifts', createdAt: T0, updatedAt: T0, ...patch })
 

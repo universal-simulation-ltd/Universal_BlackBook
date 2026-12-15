@@ -8,6 +8,7 @@ import { useBookStore } from '../stores/bookStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useTodoStore } from '../stores/todoStore'
 import { usePlaceStore } from '../stores/placeStore'
+import { useRoutineStore } from '../stores/routineStore'
 import { useNoteStore } from '../stores/noteStore'
 import { btnDanger, btnGhost, btnPrimary, label, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK } from '../native/kit'
@@ -75,7 +76,7 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
     setSaved(null)
     setError(null)
     try {
-      await Promise.all([useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init()])
+      await Promise.all([useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init()])
       const settings = useSettingsStore.getState()
       const packed = await packBackup(
         {
@@ -85,7 +86,8 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
           pages: useNoteStore.getState().notes,
           templates: useNoteStore.getState().templates,
           places: usePlaceStore.getState().places,
-          settings: { emailLists: settings.emailLists, todos: settings.todos, notes: settings.notes, places: settings.places, shownFields: settings.shownFields, tabOrder: settings.tabOrder },
+          routines: useRoutineStore.getState().routines,
+          settings: { emailLists: settings.emailLists, todos: settings.todos, notes: settings.notes, places: settings.places, routines: settings.routines, shownFields: settings.shownFields, tabOrder: settings.tabOrder },
           view: useBookStore.getState().defaultView,
         },
         {
@@ -143,7 +145,7 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
   const apply = async (data: BackupData, mode: 'merge' | 'replace') => {
     setBusy(true)
     try {
-      await Promise.all([useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init()])
+      await Promise.all([useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init()])
       const settings = useSettingsStore.getState()
       if (mode === 'replace') {
         await useTodoStore.getState().replace(data.todos)
@@ -151,7 +153,9 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
         // An older file has no templates (null) and leaves this device's alone.
         if (data.templates) await useNoteStore.getState().replaceTemplates(data.templates)
         await usePlaceStore.getState().replace(data.places)
-        if (data.settings) settings.set({ ...data.settings, places: data.settings.places !== false })
+        // An older file has no routines (null) and leaves this device's alone.
+        if (data.routines) await useRoutineStore.getState().replace(data.routines)
+        if (data.settings) settings.set({ ...data.settings, places: data.settings.places !== false, routines: data.settings.routines !== false })
         await restoreBook(
           { contacts: data.contacts, tags: data.tags, view: data.view },
           t('bk.opened', { text: bookCounts(t, { contacts: data.contacts.length, todos: data.todos.length, notes: data.pages.length }) }),
@@ -164,9 +168,11 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
           pages: useNoteStore.getState().notes,
           templates: useNoteStore.getState().templates,
           places: usePlaceStore.getState().places,
+          routines: useRoutineStore.getState().routines,
         }
         const merged = mergeBackup(here, data)
         await usePlaceStore.getState().replace(merged.places)
+        await useRoutineStore.getState().replace(merged.routines)
         await useTodoStore.getState().replace(merged.todos)
         await useNoteStore.getState().replace(merged.pages)
         await useNoteStore.getState().replaceTemplates(merged.templates)

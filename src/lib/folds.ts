@@ -22,10 +22,10 @@ const DEFAULTS_KEY = 'bb.fold.defaults'
 export const DAILY_OPEN_KEY = 'blackbook:todo-daily-open'
 
 /** The kinds of fold a long press can set a default for. */
-export type FoldKind = 'group' | 'tag' | 'daily' | 'snoozed' | 'done' | 'hidden' | 'deadline' | 'matrix' | 'later' | 'ongoing'
+export type FoldKind = 'group' | 'tag' | 'daily' | 'snoozed' | 'done' | 'hidden' | 'deadline' | 'matrix' | 'later' | 'ongoing' | 'routine' | 'routineDone'
 
 /** How each kind starts with no default set: only Daily is open. */
-const BUILT_IN: Record<FoldKind, boolean> = { group: false, tag: false, daily: false, snoozed: true, done: true, hidden: true, deadline: true, matrix: false, later: true, ongoing: false }
+const BUILT_IN: Record<FoldKind, boolean> = { group: false, tag: false, daily: false, snoozed: true, done: true, hidden: true, deadline: true, matrix: false, later: true, ongoing: false, routine: false, routineDone: true }
 
 /** Tag groups' fold ids start with this (TodoView's TAG_FOLD_PREFIX). */
 export const TAG_FOLD_PREFIX = 'tag-group:'
@@ -48,8 +48,17 @@ export const matrixFoldId = (box: string) => MATRIX_FOLD_PREFIX + box
 /** The Ongoing block's fold (James, 2026-12-15). Starts open. */
 export const ONGOING_FOLD = 'block-fold:ongoing'
 
+/**
+ * The Routines tab's folds (2026-12-15): each period's block (open to start),
+ * and the ones done in it (shut to start: the tab is about what is left).
+ */
+export const ROUTINE_FOLD_PREFIX = 'routine-block:'
+export const ROUTINE_DONE_PREFIX = 'routine-done:'
+
 export const kindOf = (id: string): FoldKind =>
   id.startsWith(TAG_FOLD_PREFIX) ? 'tag'
+  : id.startsWith(ROUTINE_DONE_PREFIX) ? 'routineDone'
+  : id.startsWith(ROUTINE_FOLD_PREFIX) ? 'routine'
   : id === ONGOING_FOLD ? 'ongoing'
   : id === NO_DEADLINE_FOLD ? 'deadline'
   : id === MATRIX_FOLD_PREFIX + 'later' ? 'later'

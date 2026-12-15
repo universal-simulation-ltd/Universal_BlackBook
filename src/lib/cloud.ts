@@ -12,6 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Contact, Tag } from './types'
 import type { Todo } from './todos'
 import type { Place } from './places'
+import type { Routine } from './routines'
 import type { Note } from './notes'
 import type { TabLayout } from './tabs'
 import type { Tuning } from './tuning'
@@ -59,6 +60,8 @@ export interface VaultPayload {
   templates?: NoteTemplate[]
   /** The Places tab's places (2026-11-19). Absent means "says nothing about them", as `todos`. */
   places?: Place[]
+  /** The Routines tab's routines (2026-12-15). Absent means "says nothing about them", as `todos`. */
+  routines?: Routine[]
   /**
    * Which tabs are shown and their order (2026-10-30), so a tab hidden or
    * moved on the phone is hidden or moved on the website too. Absent means

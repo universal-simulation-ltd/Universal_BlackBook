@@ -59,6 +59,16 @@ export function IconTodo() {
   )
 }
 
+/** Routines (2026-12-15): two arrows going round, a thing done again and again. */
+export function IconRoutine() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke} aria-hidden>
+      <path d="M19.5 9A8 8 0 0 0 5 7.5M4.5 15A8 8 0 0 0 19 16.5" />
+      <path d="M5 3.5v4h4M19 20.5v-4h-4" />
+    </svg>
+  )
+}
+
 /** Tune: the suite's two sliders (ui.tsx's TuneGlyph). */
 export function IconTune() {
   return (

@@ -62,6 +62,7 @@ describe('note templates (2026-10-25)', () => {
       pages: [note({ templateId: book.id, fields: { 'f-read': '2026-03-04' } })],
       templates: [book],
       places: [],
+      routines: [],
       settings: { emailLists: false, todos: true, notes: true, shownFields: [] },
       view: { tagIds: [], hiddenTagIds: [], sort: 'name' as const },
     }
@@ -161,6 +162,7 @@ describe('notes carry tags (2026-11-03)', () => {
       pages: [n],
       templates: [],
       places: [],
+      routines: [],
       settings: { emailLists: false, todos: true, notes: true, shownFields: [] },
       view: { tagIds: [], hiddenTagIds: [], sort: 'name' as const },
     }

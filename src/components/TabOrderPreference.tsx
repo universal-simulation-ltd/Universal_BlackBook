@@ -4,7 +4,7 @@ import { useSettingsStore } from '../stores/settingsStore'
 import { useT, type Key } from '../i18n'
 import { phoneScreens } from '../native/shell'
 
-const NAME: Record<Tab, Key> = { contacts: 'tab_contacts', places: 'tab_places', lists: 'tab_lists', todos: 'tab_todos', notes: 'tab_notes' }
+const NAME: Record<Tab, Key> = { contacts: 'tab_contacts', places: 'tab_places', lists: 'tab_lists', todos: 'tab_todos', notes: 'tab_notes', routines: 'tab_routines' }
 
 const moveCls =
   'h-9 w-9 shrink-0 rounded-md text-slate-400 hover:bg-slate-800 hover:text-slate-100 disabled:opacity-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'
@@ -37,8 +37,9 @@ export function TabOrderPreference() {
   const notes = useSettingsStore((s) => s.notes)
   const contacts = useSettingsStore((s) => s.contacts)
   const places = useSettingsStore((s) => s.places)
+  const routines = useSettingsStore((s) => s.routines)
   const phone = phoneScreens()
-  const on: Record<Tab, boolean> = { contacts: !phone || contacts, places, lists: emailLists, todos, notes }
+  const on: Record<Tab, boolean> = { contacts: !phone || contacts, places, lists: emailLists, todos, notes, routines }
   const list = useTabOrderList<Tab>(order, (next) => set({ tabOrder: next }), {
     hidden: (tab) => !on[tab],
     canHide: (tab) => phone || tab !== 'contacts',

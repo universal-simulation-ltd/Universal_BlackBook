@@ -48,6 +48,7 @@ import { mergeBooks } from './merge'
 import { isTagColour, SWATCHES } from './palette'
 import { toTodo, mergeTodos, type Todo } from './todos'
 import { mergePlaces, toPlaces, type Place } from './places'
+import { mergeRoutines, ROUTINE_LIMITS, toRoutines, type Routine } from './routines'
 import { toReminders } from './reminders'
 import { isPattern } from './patterns'
 import { normaliseOrder, type Tab } from './tabs'
@@ -68,6 +69,8 @@ export interface BackupSettings {
   notes: boolean
   /** The Places tab (2026-11-19). Absent in an older file: on. */
   places?: boolean
+  /** The Routines tab (2026-12-15). Absent in an older file: on. */
+  routines?: boolean
   shownFields: FormField[]
   /** The tabs' order (2026-10-25). Absent in an older file, which leaves this device's. */
   tabOrder?: Tab[]
@@ -82,6 +85,8 @@ export interface BackupData {
   templates: NoteTemplate[] | null
   /** The Places tab's places (2026-11-19). An older file has none: an empty list. */
   places: Place[]
+  /** The Routines tab's routines (2026-12-15). Null for an older file, which says nothing about them. */
+  routines: Routine[] | null
   settings: BackupSettings | null
   view: View | null
 }
@@ -120,6 +125,7 @@ export interface BackupSource {
   pages: Note[]
   templates: NoteTemplate[]
   places: Place[]
+  routines: Routine[]
   settings: BackupSettings
   view: View
 }
@@ -133,11 +139,13 @@ export function backupData(src: BackupSource): BackupData {
     pages: src.pages.map((n) => ({ ...n })),
     templates: src.templates.map((t) => ({ ...t, fields: t.fields.map((f) => ({ ...f })) })),
     places: src.places.map((p) => ({ ...p, tagIds: [...p.tagIds], ...(p.location ? { location: { ...p.location } } : {}) })),
+    routines: src.routines.map((r) => ({ ...r })),
     settings: {
       emailLists: src.settings.emailLists,
       todos: src.settings.todos,
       notes: src.settings.notes,
       places: src.settings.places !== false,
+      routines: src.settings.routines !== false,
       shownFields: [...src.settings.shownFields],
       ...(src.settings.tabOrder ? { tabOrder: [...src.settings.tabOrder] } : {}),
     },
@@ -370,6 +378,7 @@ function parseSettings(raw: unknown): BackupSettings | null {
     todos: raw.todos !== false,
     notes: raw.notes !== false,
     places: raw.places !== false,
+    routines: raw.routines !== false,
     shownFields: FORM_FIELDS.filter((f) => shown.includes(f)),
     ...(Array.isArray(raw.tabOrder) ? { tabOrder: normaliseOrder(raw.tabOrder) } : {}),
   }
@@ -457,7 +466,10 @@ export function parseBackup(raw: unknown): BackupData | null {
   if (Array.isArray(raw.places) && raw.places.length > LIMITS.places) return null
   const places = toPlaces(raw.places, plain)
 
-  return { contacts, tags, todos, pages, templates, places, settings: parseSettings(raw.settings), view: parseView(raw.view, tagIds) }
+  if (Array.isArray(raw.routines) && raw.routines.length > ROUTINE_LIMITS.routines) return null
+  const routines = Array.isArray(raw.routines) ? toRoutines(raw.routines) : null
+
+  return { contacts, tags, todos, pages, templates, places, routines, settings: parseSettings(raw.settings), view: parseView(raw.view, tagIds) }
 }
 
 // ── Merging ──────────────────────────────────────────────────────────────────
@@ -469,6 +481,7 @@ export interface MergedBackup {
   pages: Note[]
   templates: NoteTemplate[]
   places: Place[]
+  routines: Routine[]
   /** People, to-dos and notes from the file that were not here. */
   added: number
   /** Ones in both, where the file's copy was edited later. */
@@ -518,7 +531,7 @@ function carryLooks<T extends { id: string; tint?: string; tagIds?: string[]; up
 }
 
 export function mergeBackup(
-  here: { contacts: Contact[]; tags: Tag[]; todos: Todo[]; pages: Note[]; templates?: NoteTemplate[]; places?: Place[] },
+  here: { contacts: Contact[]; tags: Tag[]; todos: Todo[]; pages: Note[]; templates?: NoteTemplate[]; places?: Place[]; routines?: Routine[] },
   file: BackupData,
 ): MergedBackup {
   const book = mergeBooks({ contacts: here.contacts, tags: here.tags }, { contacts: file.contacts, tags: file.tags })
@@ -585,6 +598,7 @@ export function mergeBackup(
     pages,
     templates: mergeTemplates(here.templates ?? [], file.templates ?? []),
     places,
+    routines: mergeRoutines(here.routines ?? [], file.routines ?? []),
     added: book.added + todosAdded,
     updated: book.updated + todosUpdated,
   }
@@ -597,6 +611,7 @@ export interface AddedTabs {
   todos: boolean
   notes: boolean
   places: boolean
+  routines: boolean
   shownFields: FormField[]
 }
 
@@ -624,6 +639,7 @@ export function tabsAfterAdding(
     todos: show(here.todos, s.todos, file.todos.length > 0),
     notes: show(here.notes, s.notes, file.pages.length > 0),
     places: show(here.places, s.places !== false, file.places.length > 0),
+    routines: show(here.routines, s.routines !== false, (file.routines?.length ?? 0) > 0),
     shownFields: FORM_FIELDS.filter((f) => here.shownFields.includes(f) || s.shownFields.includes(f)),
   }
   const same =
@@ -631,6 +647,7 @@ export function tabsAfterAdding(
     next.todos === here.todos &&
     next.notes === here.notes &&
     next.places === here.places &&
+    next.routines === here.routines &&
     next.shownFields.length === here.shownFields.length
   return same ? null : next
 }

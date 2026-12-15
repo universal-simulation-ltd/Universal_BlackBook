@@ -1454,17 +1454,20 @@ function QuadrantAdd({ quadrant, web, focus, onLeave, onAdd }: { quadrant: Quadr
  * A line to type a to-do into: Return adds it and the line stays in the field
  * for the next one. A matrix box's (QuadrantAdd) and the Today block's.
  */
-function QuickAddLine({
+export function QuickAddLine({
   name,
   iconClass,
   web,
   focus = false,
   onLeave,
   onAdd,
+  placeholder,
 }: {
   name: string
   iconClass: string
   web: boolean
+  /** Its words: "Type a to-do and press Return" unless given (the Routines tab's). */
+  placeholder?: string
   /** Opened by a swipe: in the field at once, keyboard up. */
   focus?: boolean
   /** Left with nothing typed: the phone puts the line away again. */
@@ -1489,8 +1492,8 @@ function QuickAddLine({
         enterKeyHint="enter"
         autoComplete="off"
         value={text}
-        aria-label={`${t('todo.q_add')}: ${name}`}
-        placeholder={t('todo.q_add')}
+        aria-label={`${placeholder ?? t('todo.q_add')}: ${name}`}
+        placeholder={placeholder ?? t('todo.q_add')}
         autoFocus={focus}
         onBlur={() => {
           if (!text.trim()) onLeave?.()
@@ -2425,7 +2428,7 @@ function useStrike(onStrike: (() => void) | undefined) {
   return { start, move, end, cancel, style }
 }
 
-function Tick({ on }: { on: boolean }) {
+export function Tick({ on }: { on: boolean }) {
   return (
     <span
       aria-hidden

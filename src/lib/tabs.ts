@@ -7,7 +7,8 @@ import { isDefaultTabOrder, moveTab as sdkMoveTab, normaliseTabOrder, withShownO
 
 // Places (2026-11-19) sits beside People, as James asked for it "similar to
 // people"; a stored order gets it just after Contacts (normaliseOrder).
-export const TABS = ['contacts', 'places', 'lists', 'todos', 'notes'] as const
+// Routines (2026-12-15) comes last; a stored order gets it after Notes.
+export const TABS = ['contacts', 'places', 'lists', 'todos', 'notes', 'routines'] as const
 export type Tab = (typeof TABS)[number]
 
 /**
@@ -23,6 +24,7 @@ export const TAB_SWITCH = {
   lists: 'emailLists',
   todos: 'todos',
   notes: 'notes',
+  routines: 'routines',
 } as const satisfies Record<Tab, string>
 
 /**
@@ -72,6 +74,8 @@ export interface TabLayout {
   contacts: boolean
   /** The Places tab (2026-11-19). On unless a device said off. */
   places: boolean
+  /** The Routines tab (2026-12-15). On unless a device said off. */
+  routines: boolean
   at: number
 }
 
@@ -87,6 +91,7 @@ export function parseTabLayout(raw: unknown): TabLayout | null {
     notes: r.notes !== false,
     contacts: r.contacts !== false,
     places: r.places !== false,
+    routines: r.routines !== false,
     at: r.at,
   }
 }

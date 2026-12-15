@@ -1,0 +1,342 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { actionSwipe, deleteSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
+import { LongPressButton, foldAsDefault } from './longPress'
+import { Modal } from './Modal'
+import { PickChip } from './SuiteChips'
+import { QuickAddLine, Tick } from './TodoView'
+import { usePhoneKit } from '../native/kit'
+import { phoneScreens } from '../native/shell'
+import { daysLeft, isDone, compareRoutines, PERIODS, type Period, type Routine } from '../lib/routines'
+import { ROUTINE_DONE_PREFIX, ROUTINE_FOLD_PREFIX, setFolds, useFolds } from '../lib/folds'
+import { useRoutineStore } from '../stores/routineStore'
+import { useT, type Key } from '../i18n'
+import { btnDanger, BtnKey, btnPrimary, fieldInput, fieldWrap, label, PlusIcon, tabHeading } from './ui'
+
+/** Each period's block: its emoji and colours, the To-do tab's Today block's way. */
+const LOOK: Record<Period, { emoji: string; box: string; text: string }> = {
+  day: { emoji: '\u{2600}\u{FE0F}', box: 'border-amber-400/40 bg-amber-400/5', text: 'text-amber-300' },
+  week: { emoji: '\u{1F4C6}', box: 'border-sky-500/40 bg-sky-500/5', text: 'text-sky-300' },
+  month: { emoji: '\u{1F5D3}\u{FE0F}', box: 'border-violet-500/40 bg-violet-500/5', text: 'text-violet-300' },
+}
+const NAME: Record<Period, Key> = { day: 'routine.today', week: 'routine.week', month: 'routine.month' }
+const EVERY: Record<Period, Key> = { day: 'routine.daily', week: 'routine.weekly', month: 'routine.monthly' }
+
+/**
+ * Now, kept fresh: every minute, and as the app comes back to the front, so
+ * the list moves on to a new day, week or month while it is open.
+ */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const tick = () => setNow(Date.now())
+    const id = window.setInterval(tick, 60_000)
+    document.addEventListener('visibilitychange', tick)
+    window.addEventListener('focus', tick)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+      window.removeEventListener('focus', tick)
+    }
+  }, [])
+  return now
+}
+
+/**
+ * The Routines tab (James, 2026-12-15): what you have committed to doing
+ * every day, every week and every month, and which of them are still to do
+ * today, this week and this month. A block per period, in the To-do tab's
+ * block look: the ones still to do, then (folded) the ones done, and a line
+ * to add another. Tick one and it is done until its period ends, then it is
+ * to do again by itself (lib/routines.ts). Tap one to change it; swipe right
+ * for Done, left to delete (with Undo); hold to select.
+ */
+export function RoutinesView() {
+  const t = useT()
+  const routines = useRoutineStore((s) => s.routines)
+  const editing = useRoutineStore((s) => s.editing)
+  const edit = useRoutineStore((s) => s.edit)
+  const add = useRoutineStore((s) => s.add)
+  const setDone = useRoutineStore((s) => s.setDone)
+  const remove = useRoutineStore((s) => s.remove)
+  const restore = useRoutineStore((s) => s.restore)
+  const kit = usePhoneKit()
+  const web = !phoneScreens()
+  const now = useNow()
+  const folds = useFolds()
+
+  const undo = useUndo<Routine[]>(async (xs) => restore(xs))
+  const removeWithUndo = (xs: Routine[]) => {
+    if (!xs.length) return
+    undo.deleted(xs)
+    void remove(xs.map((x) => x.id))
+  }
+
+  const blocks = useMemo(
+    () =>
+      PERIODS.map((every) => {
+        const mine = routines.filter((r) => r.every === every)
+        return {
+          every,
+          open: mine.filter((r) => !isDone(r, now)).sort(compareRoutines),
+          done: mine.filter((r) => isDone(r, now)).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
+        }
+      }),
+    [routines, now],
+  )
+  // Hold to select (the phone's rule): the rows on show, in the order shown.
+  const shownIds = blocks.flatMap((b) => {
+    if (folds.has(ROUTINE_FOLD_PREFIX + b.every)) return []
+    return [...b.open, ...(folds.has(ROUTINE_DONE_PREFIX + b.every) ? [] : b.done)].map((r) => r.id)
+  })
+  const sel = useHoldSelect(shownIds, Boolean(kit))
+  const byId = new Map(routines.map((r) => [r.id, r]))
+
+  const row = (r: Routine) => {
+    const done = isDone(r, now)
+    const title = r.title || t('c.untitled')
+    return (
+      <li key={r.id}>
+        <SwipeItem
+          id={r.id}
+          name={title}
+          select={kit ? sel : undefined}
+          left={
+            done
+              ? actionSwipe('undone', t('todo.not_done'), t('todo.mark_undone', { title }), () => void setDone([r.id], false))
+              : actionSwipe('done', t('todo.mark_done_short'), t('todo.mark_done', { title }), () => void setDone([r.id], true))
+          }
+          right={deleteSwipe(title, () => removeWithUndo([r]))}
+          focus={[{ label: t('todo.delete_label', { title }), onClick: () => removeWithUndo([r]) }]}
+        >
+          <div className={`flex items-center gap-1 rounded-lg ${done ? 'opacity-60' : ''}`}>
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={done}
+              aria-label={done ? t('todo.mark_undone', { title }) : t('todo.mark_done', { title })}
+              onClick={() => void setDone([r.id], !done)}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+            >
+              <Tick on={done} />
+            </button>
+            <button
+              type="button"
+              onClick={() => edit(r.id)}
+              className={`min-w-0 flex-1 rounded-lg py-2 pr-2 text-left text-[15px] transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+                done ? 'text-slate-400 line-through' : 'text-slate-100'
+              }`}
+            >
+              <span className="break-words">{title}</span>
+            </button>
+          </div>
+        </SwipeItem>
+      </li>
+    )
+  }
+
+  const block = ({ every, open, done }: (typeof blocks)[number]) => {
+    const lk = LOOK[every]
+    const name = t(NAME[every])
+    const fold = ROUTINE_FOLD_PREFIX + every
+    const shut = folds.has(fold)
+    const doneFold = ROUTINE_DONE_PREFIX + every
+    const doneShut = folds.has(doneFold)
+    const left = daysLeft(every, now)
+    const empty = open.length + done.length === 0
+    return (
+      <section key={every} aria-label={name} className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${lk.box}`}>
+        <h2 className="px-0.5 pb-1">
+          <LongPressButton
+            onClick={() => setFolds([fold], !shut)}
+            onLong={() => foldAsDefault(['routine'], !shut)}
+            aria-expanded={!shut}
+            className="flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+          >
+            <svg viewBox="0 0 16 16" className={`h-3 w-3 shrink-0 self-center text-slate-500 transition-transform ${shut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
+              <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
+            </svg>
+            <span className={`text-sm font-semibold ${lk.text}`}>
+              <span aria-hidden>{lk.emoji} </span>
+              {name}
+            </span>
+            {every !== 'day' && <span className="text-xs text-slate-500">{t.plural('routine.days_left', left)}</span>}
+            {!empty && (
+              <span className={`ml-auto text-xs tabular-nums ${open.length ? 'text-slate-400' : 'text-emerald-300'}`}>
+                {open.length ? t.plural('routine.to_do', open.length) : t('routine.all_done')}
+              </span>
+            )}
+          </LongPressButton>
+        </h2>
+        {!shut && (
+          <>
+            {open.length > 0 && <ul>{open.map(row)}</ul>}
+            {done.length > 0 && (
+              <div className={open.length ? 'mt-1' : ''}>
+                <LongPressButton
+                  onClick={() => setFolds([doneFold], !doneShut)}
+                  onLong={() => foldAsDefault(['routineDone'], !doneShut)}
+                  aria-expanded={!doneShut}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                >
+                  <svg viewBox="0 0 16 16" className={`h-3 w-3 transition-transform ${doneShut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
+                    <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
+                  </svg>
+                  <span className="tabular-nums">{t('todo.done_count', { count: done.length })}</span>
+                </LongPressButton>
+                {!doneShut && <ul>{done.map(row)}</ul>}
+              </div>
+            )}
+            {/* On the phone the line shows in an empty block; the top bar's + adds to any. */}
+            {(web || empty) && (
+              <QuickAddLine
+                name={name}
+                iconClass={lk.text}
+                web={web}
+                placeholder={t('routine.q_add')}
+                onAdd={(title) => void add(title, every)}
+              />
+            )}
+          </>
+        )}
+      </section>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className={phoneScreens() ? 'bb-h1' : tabHeading}>{t('tab_routines')}</h1>
+          {!phoneScreens() && <p className="text-sm text-slate-500">{t('routine.intro')}</p>}
+        </div>
+        {/* In the phone app the top bar's + does this. */}
+        {!phoneScreens() && (
+          <button type="button" className={btnPrimary} onClick={() => edit('new', 'day')}>
+            <BtnKey>
+              <PlusIcon />
+            </BtnKey>
+            {t('c.add_new')}
+          </button>
+        )}
+      </div>
+
+      {kit && (
+        <SelectBar
+          select={sel}
+          total={shownIds.length}
+          actions={[
+            { label: t('todo.mark_done_short'), onClick: (ids) => void setDone(ids, true) },
+            { label: t('todo.not_done'), onClick: (ids) => void setDone(ids, false) },
+            { label: t('c.delete'), danger: true, onClick: (ids) => removeWithUndo(ids.map((id) => byId.get(id)).filter((r): r is Routine => Boolean(r))) },
+          ]}
+        />
+      )}
+
+      <SwipeGroup>
+        <div className="space-y-3">{blocks.map(block)}</div>
+      </SwipeGroup>
+
+      {undo.item && (
+        <UndoBar
+          title={undo.item.length === 1 ? undo.item[0].title : ''}
+          text={undo.item.length === 1 ? undefined : t.plural('sel.deleted', undo.item.length)}
+          onUndo={() => void undo.undo()}
+        />
+      )}
+
+      {editing && <RoutineForm key={editing} id={editing} onDelete={(r) => removeWithUndo([r])} />}
+    </div>
+  )
+}
+
+/**
+ * A routine's form: what it is and how often. Changes to one already made
+ * save as they are made, and closing is done (no Done button). A new one is
+ * added when the form closes or on Return, once it has a name.
+ */
+function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routine) => void }) {
+  const t = useT()
+  const fresh = id === 'new'
+  const routine = useRoutineStore((s) => (fresh ? undefined : s.routines.find((r) => r.id === id)))
+  const newEvery = useRoutineStore((s) => s.newEvery)
+  const edit = useRoutineStore((s) => s.edit)
+  const add = useRoutineStore((s) => s.add)
+  const patch = useRoutineStore((s) => s.patch)
+  const [title, setTitle] = useState(routine?.title ?? '')
+  const [every, setEvery] = useState<Period>(routine?.every ?? newEvery)
+  const closed = useRef(false)
+
+  // Deleted elsewhere (another device, Undo's other side): nothing to show.
+  useEffect(() => {
+    if (!fresh && !routine) edit(null)
+  }, [fresh, routine, edit])
+
+  const close = () => {
+    if (closed.current) return
+    closed.current = true
+    if (fresh) void add(title, every)
+    else if (routine && title.trim() && title.trim() !== routine.title) void patch(routine.id, { title })
+    edit(null)
+  }
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    close()
+  }
+  if (!fresh && !routine) return null
+
+  return (
+    <Modal title={fresh ? t('routine.new') : t('routine.tune')} onClose={close} backLabel={t('tab_routines')} phone="sheet">
+      <form onSubmit={submit} className="space-y-4">
+        <label className="block">
+          <span className={label}>{t('routine.what')}</span>
+          <span className={fieldWrap}>
+            <input
+              type="text"
+              enterKeyHint="done"
+              autoComplete="off"
+              autoFocus={fresh}
+              value={title}
+              maxLength={500}
+              onChange={(e) => setTitle(e.target.value)}
+              onBlur={() => {
+                if (routine && title.trim() && title.trim() !== routine.title) void patch(routine.id, { title })
+              }}
+              placeholder={t('routine.what_hint')}
+              className={`${fieldInput} w-full`}
+            />
+          </span>
+        </label>
+        <div role="group" aria-label={t('routine.how_often')}>
+          <span className={label}>{t('routine.how_often')}</span>
+          <div className="flex flex-wrap gap-2">
+            {PERIODS.map((p) => (
+              <PickChip
+                key={p}
+                selected={every === p}
+                onClick={() => {
+                  setEvery(p)
+                  if (routine && routine.every !== p) void patch(routine.id, { every: p })
+                }}
+              >
+                {t(EVERY[p])}
+              </PickChip>
+            ))}
+          </div>
+        </div>
+        {routine && (
+          <button
+            type="button"
+            className={btnDanger}
+            onClick={() => {
+              closed.current = true
+              edit(null)
+              onDelete(routine)
+            }}
+          >
+            {t('c.delete')}
+          </button>
+        )}
+      </form>
+    </Modal>
+  )
+}

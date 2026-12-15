@@ -30,7 +30,7 @@ export const REPO_URL = 'https://github.com/universal-simulation-ltd/Universal_B
 export { TABS, type Tab } from './lib/tabs'
 import { TABS, type Tab } from './lib/tabs'
 import { TABLET_QUERY, TODO_LAYOUT_DEFAULT, TODO_LAYOUT_VIEW, TODO_LAYOUTS, type TodoLayout } from './lib/todoLayout'
-const TAB_KEYS: Record<Tab, Key> = { contacts: 'tab_contacts', places: 'tab_places', lists: 'tab_lists', todos: 'tab_todos', notes: 'tab_notes' }
+const TAB_KEYS: Record<Tab, Key> = { contacts: 'tab_contacts', places: 'tab_places', lists: 'tab_lists', todos: 'tab_todos', notes: 'tab_notes', routines: 'tab_routines' }
 /** A tab's name, in the language on screen. */
 export const tabName = (t: Translator, tab: Tab) => t(TAB_KEYS[tab])
 
@@ -220,8 +220,8 @@ export function useContactPicker() {
  * each (Tune this app ▸ Tab order's eye, or the phone's bin); the website
  * always has Contacts.
  */
-export function availableTabs(emailLists: boolean, todos: boolean, notes = false, order: readonly Tab[] = TABS, contacts = true, places = false): Tab[] {
-  const on: Record<Tab, boolean> = { contacts, places, lists: emailLists, todos, notes }
+export function availableTabs(emailLists: boolean, todos: boolean, notes = false, order: readonly Tab[] = TABS, contacts = true, places = false, routines = false): Tab[] {
+  const on: Record<Tab, boolean> = { contacts, places, lists: emailLists, todos, notes, routines }
   return order.filter((t) => on[t])
 }
 
@@ -237,8 +237,9 @@ export function OpensOnPreference() {
   const order = useSettingsStore((s) => s.tabOrder)
   const contacts = useSettingsStore((s) => s.contacts)
   const places = useSettingsStore((s) => s.places)
+  const routines = useSettingsStore((s) => s.routines)
   const t = useT()
-  const tabs = availableTabs(emailLists, todos, notes, order, !phoneScreens() || contacts, places)
+  const tabs = availableTabs(emailLists, todos, notes, order, !phoneScreens() || contacts, places, routines)
   // The same stored default the double tap writes (useDefaultView), shown as
   // the app's own choice rows rather than the SDK's dropdown (James,
   // 2026-10-25: "the dropdown doesn't fit the style"): exactly one is on, and

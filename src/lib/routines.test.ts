@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest'
+import { daysLeft, isDone, mergeRoutines, periodEnd, periodStart, toRoutine, toRoutines, type Routine } from './routines'
+
+const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime()
+
+describe('periods', () => {
+  it('a day runs midnight to midnight', () => {
+    expect(periodStart('day', at(2026, 12, 15, 18))).toBe(at(2026, 12, 15, 0))
+    expect(periodEnd('day', at(2026, 12, 15, 18))).toBe(at(2026, 12, 16, 0))
+  })
+
+  it('a week starts on Monday', () => {
+    // Tue 15 Dec 2026 → Mon 14 Dec; Sun 20 Dec is still that week.
+    expect(periodStart('week', at(2026, 12, 15))).toBe(at(2026, 12, 14, 0))
+    expect(periodStart('week', at(2026, 12, 20))).toBe(at(2026, 12, 14, 0))
+    expect(periodStart('week', at(2026, 12, 14, 0))).toBe(at(2026, 12, 14, 0))
+    expect(periodEnd('week', at(2026, 12, 20, 23))).toBe(at(2026, 12, 21, 0))
+  })
+
+  it('a week can cross a month and a year', () => {
+    expect(periodStart('week', at(2027, 1, 1))).toBe(at(2026, 12, 28, 0))
+  })
+
+  it('a month starts on the 1st', () => {
+    expect(periodStart('month', at(2026, 12, 15))).toBe(at(2026, 12, 1, 0))
+    expect(periodEnd('month', at(2026, 12, 15))).toBe(at(2027, 1, 1, 0))
+    expect(periodEnd('month', at(2027, 1, 31))).toBe(at(2027, 2, 1, 0))
+  })
+
+  it('counts the days left, today included', () => {
+    expect(daysLeft('day', at(2026, 12, 15))).toBe(1)
+    expect(daysLeft('week', at(2026, 12, 15))).toBe(6)
+    expect(daysLeft('week', at(2026, 12, 20))).toBe(1)
+    expect(daysLeft('month', at(2026, 12, 15))).toBe(17)
+    // March holds the UK's clock change: still 31 days.
+    expect(daysLeft('month', at(2027, 3, 1))).toBe(31)
+    expect(daysLeft('month', at(2027, 10, 1))).toBe(31)
+  })
+})
+
+describe('isDone', () => {
+  it('is done only in the period it was ticked in', () => {
+    const r = { every: 'day' as const, doneAt: at(2026, 12, 15, 9) }
+    expect(isDone(r, at(2026, 12, 15, 23))).toBe(true)
+    expect(isDone(r, at(2026, 12, 16, 0))).toBe(false)
+    expect(isDone({ every: 'week', doneAt: at(2026, 12, 14, 8) }, at(2026, 12, 20, 22))).toBe(true)
+    expect(isDone({ every: 'week', doneAt: at(2026, 12, 13, 22) }, at(2026, 12, 14, 8))).toBe(false)
+    expect(isDone({ every: 'month', doneAt: at(2026, 12, 1, 0) }, at(2026, 12, 31, 23))).toBe(true)
+    expect(isDone({ every: 'month', doneAt: at(2026, 11, 30, 23) }, at(2026, 12, 1, 1))).toBe(false)
+    expect(isDone({ every: 'day' }, at(2026, 12, 15))).toBe(false)
+  })
+
+  it('a tick dated after now (another device clock) is not this period', () => {
+    expect(isDone({ every: 'day', doneAt: at(2026, 12, 16, 9) }, at(2026, 12, 15, 9))).toBe(false)
+  })
+})
+
+describe('reading and merging', () => {
+  it('reads what it can and drops the rest', () => {
+    expect(toRoutine({ id: 'a', title: 'Run', every: 'week', createdAt: 1, updatedAt: 2 })).toEqual({ id: 'a', title: 'Run', every: 'week', createdAt: 1, updatedAt: 2 })
+    expect(toRoutine({ id: 'b', title: 'X', every: 'year', createdAt: 1 })?.every).toBe('day')
+    expect(toRoutine({ title: 'no id' })).toBeNull()
+    expect(toRoutines([{ id: 'a' }, { id: 'a' }, null, 'x'])).toHaveLength(1)
+    expect(toRoutines('nope')).toEqual([])
+  })
+
+  it('merges by the later edit', () => {
+    const r = (id: string, updatedAt: number, title = id): Routine => ({ id, title, every: 'day', createdAt: 1, updatedAt })
+    const out = mergeRoutines([r('a', 5, 'online'), r('b', 5)], [r('a', 9, 'local'), r('c', 1)])
+    expect(out.map((x) => x.title)).toEqual(['local', 'b', 'c'])
+    expect(mergeRoutines([r('a', 9, 'online')], [r('a', 5, 'local')])[0].title).toBe('online')
+  })
+})
+
+describe('the backup file', () => {
+  it('carries routines; an older file says nothing about them', async () => {
+    const { parseBackup } = await import('./backup')
+    const data = parseBackup({ contacts: [], routines: [{ id: 'r1', title: 'Run', every: 'week', doneAt: 5, createdAt: 1, updatedAt: 5 }, { bad: true }] })!
+    expect(data.routines).toEqual([{ id: 'r1', title: 'Run', every: 'week', doneAt: 5, createdAt: 1, updatedAt: 5 }])
+    expect(parseBackup({ contacts: [] })!.routines).toBeNull()
+  })
+})

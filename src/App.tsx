@@ -29,6 +29,7 @@ import { ListsView } from './components/ListsView'
 import { SearchDrawer } from './components/SearchDrawer'
 import { TodoView } from './components/TodoView'
 import { PlacesView } from './components/PlacesView'
+import { RoutinesView } from './components/RoutinesView'
 import { NotesView } from './components/NotesView'
 import { LockPanel, LockScreen } from './components/Lock'
 import { DueReminders } from './components/Reminders'
@@ -44,6 +45,7 @@ import { useSettingsStore } from './stores/settingsStore'
 import { useSyncStore } from './stores/syncStore'
 import { useTodoStore } from './stores/todoStore'
 import { usePlaceStore } from './stores/placeStore'
+import { useRoutineStore } from './stores/routineStore'
 import { useNoteStore } from './stores/noteStore'
 import { useGoTab, useSearchReset } from './stores/searchStore'
 import { usePanelStore } from './stores/panelStore'
@@ -77,6 +79,7 @@ const TRAY_COLS: Record<number, string> = {
   3: 'grid-cols-3 sm:max-w-sm',
   4: 'grid-cols-4 sm:max-w-md',
   5: 'grid-cols-5 sm:max-w-xl',
+  6: 'grid-cols-6 sm:max-w-2xl',
 }
 
 /**
@@ -127,6 +130,7 @@ export default function App() {
   const todosOn = useSettingsStore((s) => s.todos)
   const notesOn = useSettingsStore((s) => s.notes)
   const placesOn = useSettingsStore((s) => s.places)
+  const routinesOn = useSettingsStore((s) => s.routines)
   // James, 2026-09-30: double-tap a tab to make it the one the app opens on
   // (the SDK's useDefaultView, lifted from Jukebox's library tabs). Stored per
   // device. A default of Lists or To-do whose switch has since gone off opens
@@ -150,9 +154,10 @@ export default function App() {
   const onTodos = todosOn && tab === 'todos'
   const onNotes = notesOn && tab === 'notes'
   const onPlaces = placesOn && tab === 'places'
-  const offContacts = onLists || onTodos || onNotes || onPlaces
+  const onRoutines = routinesOn && tab === 'routines'
+  const offContacts = onLists || onTodos || onNotes || onPlaces || onRoutines
   const tabOrder = useSettingsStore((s) => s.tabOrder)
-  const shownTabs = availableTabs(emailLists, todosOn, notesOn, tabOrder, true, placesOn)
+  const shownTabs = availableTabs(emailLists, todosOn, notesOn, tabOrder, true, placesOn, routinesOn)
   // Drag a tab along the bar to move it (James, 2026-10-30), as a hold and a
   // drag does on the phone. While one is held the bar shows where it would
   // land; letting go writes it back into the whole order, so hidden tabs keep
@@ -168,6 +173,7 @@ export default function App() {
   const initTodos = useTodoStore((s) => s.init)
   const initNotes = useNoteStore((s) => s.init)
   const initPlaces = usePlaceStore((s) => s.init)
+  const initRoutines = useRoutineStore((s) => s.init)
   const { canPick, picking, pick } = useContactPicker()
   const lockStatus = useLockStore((s) => s.status)
   const initLock = useLockStore((s) => s.init)
@@ -190,7 +196,9 @@ export default function App() {
     void initNotes()
     // And the Places tab's places (2026-11-19).
     void initPlaces()
-  }, [initTodos, initNotes, initPlaces])
+    // And the Routines tab's routines (2026-12-15).
+    void initRoutines()
+  }, [initTodos, initNotes, initPlaces, initRoutines])
 
 
   // Stable, not an inline arrow: `openPanel` is a dependency of an effect in
@@ -369,7 +377,7 @@ export default function App() {
             // the two-column case and stack in three rows (2026-11-20). Below
             // 768px the dock lays them out as a flex row instead (they fit at
             // 390px, about 72px each), so these only shape the wider tray.
-            className={`u-tabs u-tabs--dock bb-slant-tabs mx-auto mb-5 grid w-full ${TRAY_COLS[Math.min(tabs.length, 5)] ?? TRAY_COLS[2]}`}
+            className={`u-tabs u-tabs--dock bb-slant-tabs mx-auto mb-5 grid w-full ${TRAY_COLS[Math.min(tabs.length, 6)] ?? TRAY_COLS[2]}`}
           >
             {tabs.map((t) => (
               <button
@@ -415,6 +423,7 @@ export default function App() {
         {onPlaces && <PlacesView />}
         {onTodos && <TodoView />}
         {onNotes && <NotesView />}
+        {onRoutines && <RoutinesView />}
 
         {/* Hidden with a class, not unmounted, while Lists or To-do is showing,
             so the search, the Filters and the list are as they were left. */}
@@ -610,8 +619,8 @@ const SIGNED_OUT_NOTE = 'blackbook:signed-out-wipe'
 async function leaveDevice(seen: boolean, unsaved: boolean): Promise<void> {
   const meta = await loadSyncMeta()
   if (!seen && !meta) return
-  await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init()])
-  const book = { contacts: useBookStore.getState().contacts, todos: useTodoStore.getState().todos, pages: useNoteStore.getState().notes, places: usePlaceStore.getState().places }
+  await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init()])
+  const book = { contacts: useBookStore.getState().contacts, todos: useTodoStore.getState().todos, pages: useNoteStore.getState().notes, places: usePlaceStore.getState().places, routines: useRoutineStore.getState().routines }
   if (!unsaved && allOnline(meta, book)) {
     try {
       sessionStorage.setItem(SIGNED_OUT_NOTE, '1')
@@ -625,7 +634,7 @@ async function leaveDevice(seen: boolean, unsaved: boolean): Promise<void> {
   if (!seen) return
   // As before this change: a shared machine must not keep the key.
   await forgetVault()
-  if (book.contacts.length > 0 || book.todos.length > 0 || book.pages.length > 0 || book.places.length > 0) {
+  if (book.contacts.length > 0 || book.todos.length > 0 || book.pages.length > 0 || book.places.length > 0 || book.routines.length > 0) {
     useBookStore
       .getState()
       .setNotice(
@@ -669,6 +678,7 @@ function useCloudSync(openPanel: () => void) {
   const pages = useNoteStore((s) => s.notes)
   const templates = useNoteStore((s) => s.templates)
   const places = usePlaceStore((s) => s.places)
+  const routines = useRoutineStore((s) => s.routines)
   // Tune this app goes up with the book (2026-10-30, lib/tuning.ts).
   const tunedAt = useSettingsStore((s) => s.tunedAt)
   const loaded = useBookStore((s) => s.loaded)
@@ -737,7 +747,7 @@ function useCloudSync(openPanel: () => void) {
   // Only a CHANGE of book marks it unsynced — not this effect re-running
   // because sync turned on or the page loaded, which would show "Syncing…"
   // over a book that is already up there.
-  const lastBook = useRef<{ contacts: unknown; tags: unknown; todos: unknown; pages: unknown; templates: unknown; places: unknown; tunedAt: number } | null>(null)
+  const lastBook = useRef<{ contacts: unknown; tags: unknown; todos: unknown; pages: unknown; templates: unknown; places: unknown; routines: unknown; tunedAt: number } | null>(null)
   useEffect(() => {
     if (!loaded || state !== 'on') {
       lastBook.current = null
@@ -751,12 +761,13 @@ function useCloudSync(openPanel: () => void) {
         lastBook.current.pages !== pages ||
         lastBook.current.templates !== templates ||
         lastBook.current.places !== places ||
+        lastBook.current.routines !== routines ||
         lastBook.current.tunedAt !== tunedAt)
-    lastBook.current = { contacts, tags, todos, pages, templates, places, tunedAt }
+    lastBook.current = { contacts, tags, todos, pages, templates, places, routines, tunedAt }
     if (changed) useSyncStore.getState().markDirty()
     const t = setTimeout(() => void push(supabase), AUTOSAVE_DELAY)
     return () => clearTimeout(t)
-  }, [contacts, tags, todos, pages, templates, places, tunedAt, loaded, state, push, supabase])
+  }, [contacts, tags, todos, pages, templates, places, routines, tunedAt, loaded, state, push, supabase])
 
   // A save that failed for want of a network is tried again, rather than
   // sitting there until somebody opens the panel and taps Save now (owner's
