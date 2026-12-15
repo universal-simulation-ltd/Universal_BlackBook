@@ -621,6 +621,9 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
    blockHead): its sliding layer takes the block's tint as a solid colour so
    the button behind it does not show through. */
 .bb-blockhead .unisim-swipe-front { background: var(--bb-front); border-radius: 0.75rem; }
+/* Routines' rows: the same solid front in each tinted block (RoutinesView),
+   or a swiped row's buttons on both sides show through it. */
+.bb-solidfront .unisim-swipe-front { background: var(--bb-front); border-radius: 0.5rem; }
 /* The title line is short, so its button lays the + beside the words. */
 .bb-blockhead .unisim-swipe-action > button { flex-direction: row; gap: 4px; font-size: 12px; }
 .bb-blockhead .unisim-swipe-action > button > svg { width: 14px; height: 14px; }

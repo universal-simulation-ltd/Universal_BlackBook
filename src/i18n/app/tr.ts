@@ -401,6 +401,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'todo.all_done': "Hepsi bitti.",
   'todo.done_count': "{count} bitti",
   'todo.clear_done': "Bitenleri temizle",
+  'todo.most_recent': "En son:",
   'todo.daily': "Her gün yenile",
   'todo.daily_note': "Her gün kendiliğinden işareti kalkar. Listenin üstündeki Günlük bölümünde durur.",
   'todo.ongoing': "Süren",

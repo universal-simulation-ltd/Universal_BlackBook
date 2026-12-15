@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from 'react'
 import { actionSwipe, deleteSwipe, quietSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
 import { useListDrag } from './useListDrag'
 import { LongPressButton, foldAsDefault } from './longPress'
 import { Modal } from './Modal'
 import { PickChip } from './SuiteChips'
-import { Tick, useStrike } from './TodoView'
+import { opaqueTint, Tick, useStrike } from './TodoView'
 import { AddTyped, ListSearch, openListSearch } from './ListSearch'
 import { usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
@@ -203,7 +203,8 @@ export function RoutinesView() {
         key={every}
         aria-label={name}
         data-routine-block={every}
-        className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${lk.box} ${drag && overBlock === every ? 'ring-2 ring-orange-400' : ''}`}
+        className={`bb-solidfront rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${lk.box} ${drag && overBlock === every ? 'ring-2 ring-orange-400' : ''}`}
+        style={{ '--bb-front': opaqueTint(lk.box) } as CSSProperties}
       >
         <h2 className="px-0.5 pb-1">
           <LongPressButton

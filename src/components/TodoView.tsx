@@ -1276,7 +1276,9 @@ export function TodoView() {
               the done ones. */}
           {!showDone && (
             <SwipeGroup>
-              <div className={`mt-2 ${doneBase} ${web ? 'bb-tick-peek' : ''}`}>
+              {/* Named, so it doesn't read as the only one done (James, 2026-12-15). */}
+              <p className="mt-2 px-1.5 text-xs font-medium text-slate-500">{t('todo.most_recent')}</p>
+              <div className={`mt-1 ${doneBase} ${web ? 'bb-tick-peek' : ''}`}>
                 <SwipeItem
                   id={done[0].id}
                   name={done[0].title}
@@ -1530,7 +1532,7 @@ export function QuickAddLine({
  * button sits behind it, so it must not show through. `bg-amber-400/5` on the
  * page ground becomes that mix.
  */
-function opaqueTint(box: string): string {
+export function opaqueTint(box: string): string {
   const m = /\bbg-([a-z]+-\d+)\/(\d+)\b/.exec(box)
   return m ? `color-mix(in srgb, var(--color-${m[1]}) ${m[2]}%, var(--color-slate-950))` : 'var(--color-slate-950)'
 }

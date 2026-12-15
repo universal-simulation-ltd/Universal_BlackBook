@@ -451,6 +451,7 @@ export const appEn = {
   'todo.all_done': "All done.",
   'todo.done_count': "{count} done",
   'todo.clear_done': "Clear done",
+  'todo.most_recent': "Most recent:",
   'todo.daily': "Renew daily",
   'todo.daily_note': "Unticks itself every day. It lives in Daily, above the list.",
   'todo.ongoing': "Ongoing",

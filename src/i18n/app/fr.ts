@@ -401,6 +401,7 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'todo.all_done': "Tout est fait.",
   'todo.done_count': "{count} faites",
   'todo.clear_done': "Effacer les terminées",
+  'todo.most_recent': "Le plus récent :",
   'todo.daily': "Renouveler chaque jour",
   'todo.daily_note': "Se décoche tout seul chaque jour. Il se trouve dans Quotidien, au-dessus de la liste.",
   'todo.ongoing': "En cours",

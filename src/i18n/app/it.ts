@@ -401,6 +401,7 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'todo.all_done': "Tutto fatto.",
   'todo.done_count': "{count} fatte",
   'todo.clear_done': "Togli le fatte",
+  'todo.most_recent': "Il più recente:",
   'todo.daily': "Rinnova ogni giorno",
   'todo.daily_note': "Si deseleziona da solo ogni giorno. Si trova in Giornalieri, sopra l’elenco.",
   'todo.ongoing': "In corso",

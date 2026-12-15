@@ -401,6 +401,7 @@ export const appPtBR: Partial<Record<AppKey, string>> = {
   'todo.all_done': "Tudo feito.",
   'todo.done_count': "{count} feitas",
   'todo.clear_done': "Limpar feitas",
+  'todo.most_recent': "Mais recente:",
   'todo.daily': "Renovar todo dia",
   'todo.daily_note': "Desmarca sozinho todo dia. Fica em Diárias, acima da lista.",
   'todo.ongoing': "Em andamento",
