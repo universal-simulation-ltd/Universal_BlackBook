@@ -13,7 +13,7 @@ import { dropClass, useListDrag } from './useListDrag'
 import { DirectionSwitch, OrderPicker } from './OrderPicker'
 import { useOrder, useStoredFlag } from './useOrder'
 import { newId } from '../lib/id'
-import { DAILY_OPEN_KEY, foldAllAction, foldDefault, kindOf, matrixFoldId, NO_DEADLINE_FOLD, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
+import { DAILY_OPEN_KEY, foldAllAction, foldDefault, kindOf, matrixFoldId, NO_DEADLINE_FOLD, ONGOING_FOLD, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
 import { foldAsDefault, LongPressButton } from './longPress'
 import { ColumnList } from './ColumnList'
 import { CameraIcon, PhotoMark, PhotoStrip, useAddPhotos } from './Photos'
@@ -424,7 +424,7 @@ export function TodoView() {
   // and again once the picked one is ticked off, filtered out or deleted.
   const [picked, setPicked] = useState<string | null>(null)
   const firstShown =
-    ongoing[0] ??
+    (folds.has(ONGOING_FOLD) ? undefined : ongoing[0]) ??
     dayList[0] ??
     (orderBy === 'tag'
       ? tagGroups.find((g) => !folds.has(tagFoldId(g)))?.items[0]
@@ -436,6 +436,7 @@ export function TodoView() {
   // single lines, their items in the pane.
   // The groups folded away: a fold re-splits the columns (ColumnList).
   const foldable = [
+    ...(ongoing.length ? [ONGOING_FOLD] : []),
     ...(orderBy === 'tag' ? tagGroups.map(tagFoldId) : []),
     ...(noDeadline.length ? [NO_DEADLINE_FOLD] : []),
     ...(quads ? ([...QUADRANTS, 'unsorted'] as const).filter((b) => quads[b].length).map(matrixFoldId) : []),
@@ -536,22 +537,33 @@ export function TodoView() {
       {orderedRest(look, cls, stack)}
     </>
   )
+  const ongoingShut = folds.has(ONGOING_FOLD)
   /** Ongoing, then Today (or Prepare for tomorrow), above the list in every order. */
   const pinnedBlocks = (look: Look, cls: string) => (
     <>
       {ongoing.length > 0 && (
         <section aria-label={t('todo.ongoing')} className={`mb-3 rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${ONGOING_LOOK.box}`}>
-          <h2 className="flex flex-wrap items-baseline gap-x-2 px-1.5 pb-1.5">
-            <span className={`text-sm font-semibold ${ONGOING_LOOK.text}`}>
-              <span aria-hidden>{ONGOING_LOOK.emoji} </span>
-              {t('todo.ongoing')}
-            </span>
-            <span className="ml-auto flex items-center gap-1">
-              <span className="text-xs tabular-nums text-slate-500">{ongoing.length}</span>
-              {blockPin(ongoingPinned, ONGOING_LOOK.text, () => setSetting({ ongoingPinned: !ongoingPinned }))}
-            </span>
+          {/* Folds like the matrix's boxes (James, 2026-12-15); Collapse all
+              takes it too. The pin stays outside the fold's button. */}
+          <h2 className="flex items-center gap-1 px-0.5 pb-1">
+            <LongPressButton
+              onClick={() => setFolds([ONGOING_FOLD], !ongoingShut)}
+              onLong={() => foldAsDefault(['ongoing'], !ongoingShut)}
+              aria-expanded={!ongoingShut}
+              className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+            >
+              <svg viewBox="0 0 16 16" className={`h-3 w-3 shrink-0 self-center text-slate-500 transition-transform ${ongoingShut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
+                <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
+              </svg>
+              <span className={`text-sm font-semibold ${ONGOING_LOOK.text}`}>
+                <span aria-hidden>{ONGOING_LOOK.emoji} </span>
+                {t('todo.ongoing')}
+              </span>
+              <span className="ml-auto text-xs tabular-nums text-slate-500">{ongoing.length}</span>
+            </LongPressButton>
+            {blockPin(ongoingPinned, ONGOING_LOOK.text, () => setSetting({ ongoingPinned: !ongoingPinned }))}
           </h2>
-          {openList(ongoing, look, cls)}
+          {!ongoingShut && openList(ongoing, look, cls)}
         </section>
       )}
       {dayShown && (dayList.length > 0 || emptyDay) && dayBlockBox(look, cls)}
