@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { actionSwipe, deleteSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from 'react'
+import { actionSwipe, deleteSwipe, quietSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
+import { useListDrag } from './useListDrag'
 import { LongPressButton, foldAsDefault } from './longPress'
 import { Modal } from './Modal'
 import { PickChip } from './SuiteChips'
@@ -61,6 +62,7 @@ export function RoutinesView() {
   const edit = useRoutineStore((s) => s.edit)
   const add = useRoutineStore((s) => s.add)
   const setDone = useRoutineStore((s) => s.setDone)
+  const patch = useRoutineStore((s) => s.patch)
   const remove = useRoutineStore((s) => s.remove)
   const restore = useRoutineStore((s) => s.restore)
   const kit = usePhoneKit()
@@ -113,15 +115,45 @@ export function RoutinesView() {
   const sel = useHoldSelect(shownIds, Boolean(kit))
   const byId = new Map(routines.map((r) => [r.id, r]))
 
+  // Hold and drag a routine into another block to change how often (James,
+  // 2026-12-15: "tap and drag the items between the different categories
+  // instead of activating the select"). The hold only lifts; Select is a
+  // swipe left. On the website the grip at the row's end drags with the mouse.
+  const BLOCK_DROP = 'routine-block:'
+  const { drag, dragStart, gripDown } = useListDrag(
+    'routine',
+    (id, target) => {
+      const every = target.startsWith(BLOCK_DROP) ? (target.slice(BLOCK_DROP.length) as Period) : useRoutineStore.getState().routines.find((r) => r.id === target)?.every
+      const r = useRoutineStore.getState().routines.find((x) => x.id === id)
+      if (r && every && r.every !== every) void patch(id, { every })
+    },
+    undefined,
+    (x, y) => {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-routine-block]')) {
+        const b = el.getBoundingClientRect()
+        if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) return { id: BLOCK_DROP + el.dataset.routineBlock, after: true }
+      }
+      return null
+    },
+  )
+  // The block a lifted routine would land in, lit while it is over it.
+  const overBlock = drag?.target ? (drag.target.id.startsWith(BLOCK_DROP) ? drag.target.id.slice(BLOCK_DROP.length) : byId.get(drag.target.id)?.every) : undefined
+
   const row = (r: Routine) => {
     const done = isDone(r, now)
     const title = r.title || t('c.untitled')
     return (
-      <li key={r.id}>
+      <li
+        key={r.id}
+        data-routine={r.id}
+        className="relative"
+        style={drag?.id === r.id ? { transform: `translate(${drag.dx}px, ${drag.dy}px)`, zIndex: 40 } : undefined}
+      >
         <SwipeItem
           id={r.id}
           name={title}
           select={kit ? sel : undefined}
+          noHold
           // On the phone a swipe right strikes an open one through (RoutineRow);
           // a done one swipes right for Not done.
           left={
@@ -131,7 +163,10 @@ export function RoutinesView() {
                 ? actionSwipe('done', t('todo.mark_done_short'), t('todo.mark_done', { title }), () => void setDone([r.id], true))
                 : undefined
           }
-          right={deleteSwipe(title, () => removeWithUndo([r]))}
+          right={[
+            deleteSwipe(title, () => removeWithUndo([r])),
+            ...(kit ? [quietSwipe('select', t('nsel.select'), t('nsel.select_label', { title }), () => sel.start(r.id))] : []),
+          ]}
           focus={[{ label: t('todo.delete_label', { title }), onClick: () => removeWithUndo([r]) }]}
         >
           <RoutineRow
@@ -140,6 +175,9 @@ export function RoutinesView() {
             onTick={() => void setDone([r.id], !done)}
             onOpen={() => edit(r.id)}
             onStrike={!web && !done && !sel.selecting ? () => strikeDone(r) : undefined}
+            lifted={drag?.id === r.id}
+            onHold={sel.selecting ? undefined : dragStart(r.id)}
+            onGripDown={web ? gripDown(r.id) : undefined}
           />
         </SwipeItem>
       </li>
@@ -155,10 +193,16 @@ export function RoutinesView() {
     const doneShut = folds.has(doneFold)
     const left = every === 'week' || every === 'month' ? daysLeft(every, now) : 0
     const empty = open.length + done.length === 0
-    // One-offs, like the matrix's Uncategorised, show only when there are some.
-    if (every === 'once' && empty) return null
+    // One-offs, like the matrix's Uncategorised, show only when there are
+    // some, or while a routine is lifted, to be dropped in.
+    if (every === 'once' && empty && !drag) return null
     return (
-      <section key={every} aria-label={name} className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${lk.box}`}>
+      <section
+        key={every}
+        aria-label={name}
+        data-routine-block={every}
+        className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${lk.box} ${drag && overBlock === every ? 'ring-2 ring-orange-400' : ''}`}
+      >
         <h2 className="px-0.5 pb-1">
           <LongPressButton
             onClick={() => setFolds([fold], !shut)}
@@ -294,14 +338,38 @@ export function RoutinesView() {
  * there is no box to see (VoiceOver still has it): a swipe right along the
  * name strikes it through and ticks it off, as on the To-do tab (useStrike).
  */
-function RoutineRow({ title, done, onTick, onOpen, onStrike }: { title: string; done: boolean; onTick: () => void; onOpen: () => void; onStrike?: () => void }) {
+function RoutineRow({
+  title,
+  done,
+  onTick,
+  onOpen,
+  onStrike,
+  lifted,
+  onHold,
+  onGripDown,
+}: {
+  title: string
+  done: boolean
+  onTick: () => void
+  onOpen: () => void
+  onStrike?: () => void
+  /** Being dragged: drawn raised. */
+  lifted?: boolean
+  /** A touch's start, for the hold that lifts it (useListDrag). */
+  onHold?: (e: ReactTouchEvent) => void
+  /** The website's grip, to drag it with the mouse. */
+  onGripDown?: (e: ReactPointerEvent) => void
+}) {
   const t = useT()
   const strike = useStrike(onStrike)
   const noTick = phoneScreens()
   return (
     <div
-      className={`relative flex items-center gap-1 rounded-lg ${done ? 'opacity-60' : ''}`}
-      onTouchStart={strike.start}
+      className={`bb-todo relative flex items-center gap-1 rounded-lg ${done ? 'opacity-60' : ''} ${lifted ? 'bg-slate-900 shadow-2xl ring-1 ring-orange-400' : ''} ${onGripDown ? 'pr-8' : ''}`}
+      onTouchStart={(e) => {
+        strike.start(e)
+        onHold?.(e)
+      }}
       onTouchMove={strike.move}
       onTouchEnd={strike.end}
       onTouchCancel={strike.cancel}
@@ -327,6 +395,19 @@ function RoutineRow({ title, done, onTick, onOpen, onStrike }: { title: string; 
           {title}
         </span>
       </button>
+      {onGripDown && (
+        <span
+          aria-hidden
+          onPointerDown={onGripDown}
+          className="absolute right-1 top-1/2 hidden h-9 w-7 -translate-y-1/2 cursor-grab items-center justify-center rounded-md text-slate-500 hover:bg-slate-800 hover:text-slate-200 sm:flex"
+        >
+          <svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor">
+            <circle cx="5.5" cy="4" r="1.2" /><circle cx="10.5" cy="4" r="1.2" />
+            <circle cx="5.5" cy="8" r="1.2" /><circle cx="10.5" cy="8" r="1.2" />
+            <circle cx="5.5" cy="12" r="1.2" /><circle cx="10.5" cy="12" r="1.2" />
+          </svg>
+        </span>
+      )}
     </div>
   )
 }

@@ -44,6 +44,13 @@ export function useListDrag(
   const attrRef = useRef(attr)
   attrRef.current = attr
   const moved = useRef(false)
+  // Near the top or foot of the screen a lifted row scrolls the page (the
+  // matrix's boxes and Routines' blocks are stacked on a phone, so the box to
+  // drop in is often off screen). The finger's last place, and the scrolling
+  // when the drag began, so the row stays under the finger as the page moves.
+  const finger = useRef<{ x: number; y: number } | null>(null)
+  const scroll0 = useRef(0)
+  const raf = useRef(0)
 
   const targetAt = (x: number, y: number, id: string): Drag['target'] => {
     for (const el of document.querySelectorAll<HTMLElement>(`li[data-${attrRef.current}]`)) {
@@ -61,6 +68,9 @@ export function useListDrag(
   }
 
   const finish = useCallback(() => {
+    cancelAnimationFrame(raf.current)
+    raf.current = 0
+    finger.current = null
     const d = dragRef.current
     if (st.current?.timer) clearTimeout(st.current.timer)
     const wasActive = st.current?.active
@@ -103,7 +113,26 @@ export function useListDrag(
       // go selects, hold and MOVE drags. The card stays put until it is a move.
       if (!moved.current && Math.hypot(t.clientX - s.x0, t.clientY - s.y0) <= MOVE_PX) return
       moved.current = true
-      setDrag({ id: s.id, dx: t.clientX - s.x0, dy: t.clientY - s.y0, target: targetAt(t.clientX, t.clientY, s.id) })
+      finger.current = { x: t.clientX, y: t.clientY }
+      setDrag({ id: s.id, dx: t.clientX - s.x0, dy: t.clientY - s.y0 + window.scrollY - scroll0.current, target: targetAt(t.clientX, t.clientY, s.id) })
+      if (!raf.current) raf.current = requestAnimationFrame(edgeScroll)
+    }
+    // While the finger rests near an edge: scroll a little each frame, and
+    // move the row and its landing place with the page.
+    const edgeScroll = () => {
+      raf.current = 0
+      const s = st.current
+      const f = finger.current
+      if (!s?.active || !f) return
+      const edge = 80
+      const foot = window.innerHeight - 140
+      const step = f.y < edge ? -Math.ceil((edge - f.y) / 6) : f.y > foot ? Math.ceil((f.y - foot) / 6) : 0
+      if (!step) return
+      const before = window.scrollY
+      window.scrollBy(0, step)
+      if (window.scrollY !== before)
+        setDrag({ id: s.id, dx: f.x - s.x0, dy: f.y - s.y0 + window.scrollY - scroll0.current, target: targetAt(f.x, f.y, s.id) })
+      raf.current = requestAnimationFrame(edgeScroll)
     }
     const end = (e: TouchEvent) => {
       if (st.current?.active) e.stopPropagation()
@@ -125,6 +154,7 @@ export function useListDrag(
     const s = { id, x0: t.clientX, y0: t.clientY, active: false } as NonNullable<typeof st.current>
     s.timer = setTimeout(() => {
       s.active = true
+      scroll0.current = window.scrollY
       navigator.vibrate?.(12)
       setDrag({ id, dx: 0, dy: 0, target: null })
     }, 400)

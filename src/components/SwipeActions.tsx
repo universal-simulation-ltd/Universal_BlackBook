@@ -125,6 +125,12 @@ const ICONS = {
       <path d="M12 5v14M5 12h14" />
     </svg>
   ),
+  select: (
+    <svg {...g}>
+      <rect x="4" y="4" width="16" height="16" rx="3.5" />
+      <path d="m8.5 12.5 2.5 2.5 4.5-5.5" />
+    </svg>
+  ),
 }
 
 /** A second action (the right swipe) other than Pin: Edit, Unlink, Call… */
@@ -154,16 +160,19 @@ export function SwipeItem({
   right,
   focus,
   select,
+  noHold,
   name,
   children,
 }: {
   id: string
-  left?: SwipeAction
-  right?: SwipeAction
+  left?: SwipeAction | SwipeAction[]
+  right?: SwipeAction | SwipeAction[]
   /** The same jobs as buttons on focus (VoiceOver, TalkBack, keyboard). */
   focus?: { label: string; onClick: () => void }[]
   /** The list's selection (useHoldSelect): hold to select, then taps tick. */
   select?: HoldSelect
+  /** The hold is the list's drag (the matrix, Routines): it does not select; Select is a swipe action instead. */
+  noHold?: boolean
   /** The row's name, for its tick box and its Select button. */
   name?: string
   children: ReactNode
@@ -203,7 +212,7 @@ export function SwipeItem({
   }
   const focusAll = select ? [{ label: t('nsel.select_label', { title: name ?? '' }), onClick: () => select.start(id) }, ...(focus ?? [])] : focus
   return (
-    <div className="h-full" onTouchStart={select ? select.holdStart(id) : undefined}>
+    <div className="h-full" onTouchStart={select && !noHold ? select.holdStart(id) : undefined}>
     <SwipeRow id={id} left={left} right={right} focusActions={false} className="h-full rounded-xl">
       <div className="relative h-full">
         {children}

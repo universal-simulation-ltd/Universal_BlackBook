@@ -176,7 +176,13 @@ export function TodoView() {
     },
     // Held and let go without moving: that selects (James, 2026-10-25) — the
     // phone's select bar, or on a touch screen on the website the row's tick box.
-    (id) => (web ? wsel.setMany([id], true) : openSel.start(id)),
+    // Not in the phone's matrix (James, 2026-12-15: "tap and drag the items
+    // between the different categories instead of activating the select"):
+    // there the hold only lifts, and Select is a swipe left (openItem).
+    (id) => {
+      if (web) wsel.setMany([id], true)
+      else if (orderBy !== 'matrix') openSel.start(id)
+    },
     // Order by ▸ Matrix: a box's own space (an empty box, or around its list).
     (x, y) => {
       for (const el of document.querySelectorAll<HTMLElement>('[data-quadrant]')) {
@@ -478,6 +484,15 @@ export function TodoView() {
               setOpenRow(null)
               removeWithUndo(x)
             }),
+            // The matrix's hold drags, so Select is here (James, 2026-12-15).
+            ...(orderBy === 'matrix'
+              ? [
+                  quietSwipe('select', t('nsel.select'), t('nsel.select_label', { title: x.title || t('c.untitled') }), () => {
+                    setOpenRow(null)
+                    openSel.start(x.id)
+                  }),
+                ]
+              : []),
             ...(canAddFirst(x)
               ? [
                   quietSwipe('add', t('todo.swipe_add'), t('todo.group_first', { title: x.title || t('c.untitled') }), () => {
