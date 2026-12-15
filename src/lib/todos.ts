@@ -91,6 +91,13 @@ export interface Todo {
    */
   urgent?: boolean
   important?: boolean
+  /**
+   * Placed on the matrix (James, 2026-12-15: "have an uncategorised section,
+   * not marked on the matrix grid yet"). Needed only for Later, the box with
+   * neither mark: a to-do with no marks and no `sorted` is Uncategorised.
+   * Any mark counts as placed (`isSorted`). Absent = not placed.
+   */
+  sorted?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -239,6 +246,7 @@ export function toTodo(raw: unknown): Todo | null {
     ...(r.ongoing === true ? { ongoing: true } : {}),
     ...(r.urgent === true ? { urgent: true } : {}),
     ...(r.important === true ? { important: true } : {}),
+    ...(r.sorted === true ? { sorted: true } : {}),
     ...(toTint(r.tint) ? { tint: toTint(r.tint) } : {}),
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : Date.now(),
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : Date.now(),
@@ -479,26 +487,42 @@ export function quadrantOf(todo: Pick<Todo, 'urgent' | 'important'>): Quadrant {
   return todo.urgent ? 'delegate' : 'later'
 }
 
-/** The marks that put a to-do in a box: only the yeses, as stored. */
-export function quadrantMarks(q: Quadrant): { urgent?: true; important?: true } {
+/** The matrix's sections: Uncategorised (not placed yet), then the four boxes. */
+export type MatrixBox = Quadrant | 'unsorted'
+export const MATRIX_BOXES: readonly MatrixBox[] = ['unsorted', ...QUADRANTS]
+
+/** Placed on the matrix: either mark, or put in Later. */
+export function isSorted(todo: Pick<Todo, 'urgent' | 'important' | 'sorted'>): boolean {
+  return Boolean(todo.sorted || todo.urgent || todo.important)
+}
+
+/** Which section of the matrix a to-do is in. */
+export function matrixBoxOf(todo: Pick<Todo, 'urgent' | 'important' | 'sorted'>): MatrixBox {
+  return isSorted(todo) ? quadrantOf(todo) : 'unsorted'
+}
+
+/** The marks that put a to-do in a box: only the yeses, and placed. */
+export function quadrantMarks(q: Quadrant): { urgent?: true; important?: true; sorted: true } {
   return {
     ...(q === 'do' || q === 'delegate' ? { urgent: true as const } : {}),
     ...(q === 'do' || q === 'plan' ? { important: true as const } : {}),
+    sorted: true,
   }
 }
 
-/** A to-do moved into a box: its old marks off, the box's on. */
-export function withQuadrant(todo: Todo, q: Quadrant, now = Date.now()): Todo {
-  if (quadrantOf(todo) === q) return todo
-  const { urgent: _u, important: _i, ...rest } = todo
+/** A to-do moved into a box (or back to Uncategorised): its old marks off, the new ones on. */
+export function withQuadrant(todo: Todo, q: MatrixBox, now = Date.now()): Todo {
+  if (matrixBoxOf(todo) === q) return todo
+  const { urgent: _u, important: _i, sorted: _s, ...rest } = todo
   void _u
   void _i
-  return { ...rest, ...quadrantMarks(q), updatedAt: now }
+  void _s
+  return { ...rest, ...(q === 'unsorted' ? {} : quadrantMarks(q)), updatedAt: now }
 }
 
-/** The open ones into the four boxes, each keeping the order it came in. */
-export function groupByQuadrant(open: Todo[]): Record<Quadrant, Todo[]> {
-  const out: Record<Quadrant, Todo[]> = { do: [], plan: [], delegate: [], later: [] }
-  for (const t of open) out[quadrantOf(t)].push(t)
+/** The open ones into Uncategorised and the four boxes, each keeping the order it came in. */
+export function groupByQuadrant(open: Todo[]): Record<MatrixBox, Todo[]> {
+  const out: Record<MatrixBox, Todo[]> = { unsorted: [], do: [], plan: [], delegate: [], later: [] }
+  for (const t of open) out[matrixBoxOf(t)].push(t)
   return out
 }

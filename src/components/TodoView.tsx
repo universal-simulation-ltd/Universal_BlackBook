@@ -7,13 +7,13 @@ import { actionSwipe, deleteSwipe, FocusActions, pinSwipe, quietSwipe, SelectBar
 import { usePhoneKit } from '../native/kit'
 import { todayParts } from '../lib/birthday'
 import { isList } from '../lib/lists'
-import { addDays, dayBlock, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupByQuadrant, groupTodosByTag, quadrantMarks, quadrantOf, QUADRANTS, type Quadrant, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
+import { addDays, dayBlock, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupByQuadrant, groupTodosByTag, isSorted, matrixBoxOf, quadrantMarks, quadrantOf, QUADRANTS, type MatrixBox, type Quadrant, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
 import { fold } from '../lib/filter'
 import { dropClass, useListDrag } from './useListDrag'
 import { DirectionSwitch, OrderPicker } from './OrderPicker'
 import { useOrder, useStoredFlag } from './useOrder'
 import { newId } from '../lib/id'
-import { DAILY_OPEN_KEY, foldAllAction, foldDefault, NO_DEADLINE_FOLD, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
+import { DAILY_OPEN_KEY, foldAllAction, foldDefault, kindOf, matrixFoldId, NO_DEADLINE_FOLD, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
 import { foldAsDefault, LongPressButton } from './longPress'
 import { ColumnList } from './ColumnList'
 import { CameraIcon, PhotoMark, PhotoStrip, useAddPhotos } from './Photos'
@@ -47,7 +47,7 @@ import { saveKeyLabel } from '../lib/saveKey'
 import { isQuickTodo, TABLET_QUERY, TODO_LAYOUT_DEFAULT, TODO_LAYOUT_VIEW, TODO_LAYOUTS, type TodoLayout } from '../lib/todoLayout'
 import { ActionChip, PickChip } from './SuiteChips'
 import { useMatrixLabels } from './matrixLabels'
-import { QUADRANT_LOOK } from '../lib/quadrantLook'
+import { QUADRANT_LOOK, UNSORTED_LOOK } from '../lib/quadrantLook'
 
 /**
  * The To-do tab (owner's request, 2026-09-27), there only with App
@@ -167,10 +167,10 @@ export function TodoView() {
     (id, target, after) => {
       // Order by ▸ Matrix: let go on a box's own space and it goes in that
       // box; on a to-do in another box, in that box at that place.
-      if (target.startsWith(QUADRANT_DROP)) return void setQuadrant([id], target.slice(QUADRANT_DROP.length) as Quadrant)
+      if (target.startsWith(QUADRANT_DROP)) return void setQuadrant([id], target.slice(QUADRANT_DROP.length) as MatrixBox)
       const over = orderBy === 'matrix' ? useTodoStore.getState().todos.find((x) => x.id === target) : undefined
       void (async () => {
-        if (over) await setQuadrant([id], quadrantOf(over))
+        if (over) await setQuadrant([id], matrixBoxOf(over))
         await move(id, target, after)
       })()
     },
@@ -426,7 +426,7 @@ export function TodoView() {
     (orderBy === 'tag'
       ? tagGroups.find((g) => !folds.has(tagFoldId(g)))?.items[0]
       : quads
-        ? QUADRANTS.map((q) => quads[q][0]).find(Boolean)
+        ? (['unsorted', ...QUADRANTS] as const).filter((b) => !folds.has(matrixFoldId(b))).map((b) => quads[b][0]).find(Boolean)
         : (ordered[0] ?? (folds.has(NO_DEADLINE_FOLD) ? undefined : noDeadline[0])))
   const current = layout === 'detail' ? (open.find((x) => x.id === picked) ?? firstShown ?? open[0]) : undefined
   // The groups on show that have a fold: list and detail's open ones are
@@ -435,6 +435,7 @@ export function TodoView() {
   const foldable = [
     ...(orderBy === 'tag' ? tagGroups.map(tagFoldId) : []),
     ...(noDeadline.length ? [NO_DEADLINE_FOLD] : []),
+    ...(quads ? (['unsorted', ...QUADRANTS] as const).filter((b) => quads[b].length).map(matrixFoldId) : []),
     ...onShow.filter((x) => x.items?.length && !(layout === 'detail' && !x.doneAt && open.includes(x))).map((x) => x.id),
   ]
 
@@ -697,42 +698,72 @@ export function TodoView() {
    * pane) stacks them, Do first at the top. Drag a to-do into another box,
    * or use Priority (its page, Fine-tune, the select bar) to move it.
    */
-  const matrixBoard = (groups: Record<Quadrant, Todo[]>, look: Look, cls: string, stack: boolean) => {
+  const matrixBoard = (groups: Record<MatrixBox, Todo[]>, look: Look, cls: string, stack: boolean) => {
     const two = matrixWide && !stack
-    return (
-      <div className={two ? 'grid grid-cols-2 items-stretch gap-3' : 'space-y-3'}>
-        {QUADRANTS.map((q) => {
-          const items = groups[q]
-          const over = drag?.target?.id === QUADRANT_DROP + q
-          return (
-            <section
-              key={q}
-              data-quadrant={q}
-              aria-label={`${mx.box(q)}, ${mx.note(q)}`}
-              className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${QUADRANT_LOOK[q].box} ${over ? 'ring-2 ring-orange-400' : ''}`}
+    // Uncategorised (James, 2026-12-15): the open ones not placed yet, above
+    // the grid while there are any. Every section folds; Later starts shut.
+    const section = (b: MatrixBox) => {
+      const items = groups[b]
+      const over = drag?.target?.id === QUADRANT_DROP + b
+      const fold = matrixFoldId(b)
+      const shut = folds.has(fold)
+      const lk = b === 'unsorted' ? UNSORTED_LOOK : QUADRANT_LOOK[b]
+      const name = b === 'unsorted' ? t('todo.unsorted') : mx.box(b)
+      const note = b === 'unsorted' ? t('todo.unsorted_note') : mx.note(b)
+      return (
+        <section
+          key={b}
+          data-quadrant={b}
+          aria-label={`${name}, ${note}`}
+          className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${lk.box} ${over ? 'ring-2 ring-orange-400' : ''}`}
+        >
+          {blockHead(`block:${b}`, name, lk.box,
+          <h2 className="px-0.5 pb-1">
+            <LongPressButton
+              onClick={() => setFolds([fold], !shut)}
+              onLong={() => foldAsDefault([kindOf(fold)], !shut)}
+              aria-expanded={!shut}
+              className="flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
             >
-              {blockHead(`block:${q}`, mx.box(q), QUADRANT_LOOK[q].box,
-              <h2 className="flex flex-wrap items-baseline gap-x-2 px-1.5 pb-1.5">
-                <span className={`text-sm font-semibold ${QUADRANT_LOOK[q].text}`}>
-                  <span aria-hidden>{QUADRANT_LOOK[q].emoji} </span>
-                  {mx.box(q)}
-                </span>
-                <span className="text-xs text-slate-500">{mx.note(q)}</span>
-                <span className="ml-auto text-xs tabular-nums text-slate-500">{items.length}</span>
-              </h2>)}
-              {items.length > 0 && openList(items, two ? 'row' : look, two ? `${listClass('list')} ${ticks}` : cls)}
-              {addShown(`block:${q}`, items.length === 0) && (
-                <QuadrantAdd
-                  quadrant={q}
-                  web={web}
-                  focus={addingIn === `block:${q}`}
-                  onLeave={addLeft(`block:${q}`)}
-                  onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], ...quadrantMarks(q) })}
-                />
-              )}
-            </section>
-          )
-        })}
+              <svg viewBox="0 0 16 16" className={`h-3 w-3 shrink-0 self-center text-slate-500 transition-transform ${shut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
+                <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
+              </svg>
+              <span className={`text-sm font-semibold ${lk.text}`}>
+                <span aria-hidden>{lk.emoji} </span>
+                {name}
+              </span>
+              <span className="text-xs text-slate-500">{note}</span>
+              <span className="ml-auto text-xs tabular-nums text-slate-500">{items.length}</span>
+            </LongPressButton>
+          </h2>)}
+          {!shut && items.length > 0 && openList(items, two ? 'row' : look, two ? `${listClass('list')} ${ticks}` : cls)}
+          {!shut && addShown(`block:${b}`, items.length === 0) && (
+            b === 'unsorted' ? (
+              <QuickAddLine
+                name={name}
+                iconClass={lk.text}
+                web={web}
+                focus={addingIn === `block:${b}`}
+                onLeave={addLeft(`block:${b}`)}
+                onAdd={(title) => void saveTodo({ title, details: '', tagIds: [] })}
+              />
+            ) : (
+              <QuadrantAdd
+                quadrant={b}
+                web={web}
+                focus={addingIn === `block:${b}`}
+                onLeave={addLeft(`block:${b}`)}
+                onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], ...quadrantMarks(b) })}
+              />
+            )
+          )}
+        </section>
+      )
+    }
+    return (
+      <div className="space-y-3">
+        {groups.unsorted.length > 0 && section('unsorted')}
+        <div className={two ? 'grid grid-cols-2 items-stretch gap-3' : 'space-y-3'}>{QUADRANTS.map(section)}</div>
       </div>
     )
   }
@@ -1444,7 +1475,7 @@ const TOMORROW_LOOK = { emoji: '\u{1F319}', box: 'border-indigo-400/40 bg-indigo
 /** The box one to-do is in, for the Priority sheet's lit choice. */
 function quadrantFor(todos: Todo[], id: string): Quadrant | undefined {
   const x = todos.find((t) => t.id === id)
-  return x ? quadrantOf(x) : undefined
+  return x && isSorted(x) ? quadrantOf(x) : undefined
 }
 
 /**
@@ -2734,7 +2765,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
           {sheet === 'priority' && (
             <QuadrantSheet
               count={1}
-              value={quadrant}
+              value={isSorted(todo) ? quadrant : undefined}
               onPick={(q) => {
                 void setQuadrant([todo.id], q)
                 setSheet(null)
@@ -2914,6 +2945,7 @@ function TodoForm({ id }: { id: string }) {
     ...(existing?.ongoing ? { ongoing: true } : {}),
     ...(existing?.urgent ? { urgent: true } : {}),
     ...(existing?.important ? { important: true } : {}),
+    ...(existing?.sorted ? { sorted: true } : {}),
   }))
   const [draft, setDraft] = useState<TodoDraft>(start)
   const draftRef = useRef(draft)
@@ -3044,7 +3076,7 @@ function TodoForm({ id }: { id: string }) {
         <div>
           <span className={label}>{t('todo.priority')}</span>
           <QuadrantPicker
-            value={quadrantOf(draft)}
+            value={isSorted(draft) ? quadrantOf(draft) : undefined}
             onPick={(q) => patch({ urgent: undefined, important: undefined, ...quadrantMarks(q) })}
             ongoing={Boolean(draft.ongoing)}
             onOngoing={(on) => patch({ ongoing: on || undefined, ...(on ? { daily: undefined } : {}) })}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dayBlock, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemRenamed, compareTodoName, groupTodosByTag, groupByQuadrant, quadrantMarks, quadrantOf, withQuadrant, type Todo } from './todos'
+import { addDays, dayBlock, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemRenamed, compareTodoName, groupTodosByTag, groupByQuadrant, matrixBoxOf, quadrantMarks, quadrantOf, withQuadrant, type Todo } from './todos'
 import { parseBackup } from './backup'
 
 const today = { year: 2026, month: 9, day: 27 }
@@ -317,8 +317,8 @@ describe('the urgent / important matrix (2026-12-09)', () => {
   })
 
   it('stores only the yeses', () => {
-    expect(quadrantMarks('do')).toEqual({ urgent: true, important: true })
-    expect(quadrantMarks('later')).toEqual({})
+    expect(quadrantMarks('do')).toEqual({ urgent: true, important: true, sorted: true })
+    expect(quadrantMarks('later')).toEqual({ sorted: true })
     const moved = withQuadrant(todo({ urgent: true, important: true }), 'plan', 9)
     expect(moved).toMatchObject({ important: true, updatedAt: 9 })
     expect(moved).not.toHaveProperty('urgent')
@@ -331,8 +331,23 @@ describe('the urgent / important matrix (2026-12-09)', () => {
     const g = groupByQuadrant(xs)
     expect(g.delegate.map((x) => x.id)).toEqual(['a', 'c'])
     expect(g.plan.map((x) => x.id)).toEqual(['d'])
-    expect(g.later.map((x) => x.id)).toEqual(['b'])
+    expect(g.unsorted.map((x) => x.id)).toEqual(['b'])
+    expect(g.later).toEqual([])
     expect(g.do).toEqual([])
+  })
+
+  it('Uncategorised (2026-12-15): no marks and never placed; Later is placed with no marks', () => {
+    expect(matrixBoxOf(todo({}))).toBe('unsorted')
+    expect(matrixBoxOf(todo({ sorted: true }))).toBe('later')
+    expect(matrixBoxOf(todo({ urgent: true }))).toBe('delegate')
+    const later = withQuadrant(todo({}), 'later', 5)
+    expect(later).toMatchObject({ sorted: true, updatedAt: 5 })
+    const back = withQuadrant(todo({ urgent: true, important: true, sorted: true }), 'unsorted', 6)
+    expect(back).not.toHaveProperty('urgent')
+    expect(back).not.toHaveProperty('important')
+    expect(back).not.toHaveProperty('sorted')
+    expect(toTodo({ id: 'x', title: 'X', sorted: true })).toMatchObject({ sorted: true })
+    expect(parseBackup({ contacts: [], todos: [{ id: 't', title: 'T', sorted: true }] })!.todos[0]).toMatchObject({ sorted: true })
   })
 
   it('reads the marks back strictly, and a backup file keeps them (and Renew daily)', () => {

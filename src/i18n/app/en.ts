@@ -512,6 +512,8 @@ export const appEn = {
   'todo.order_to_az': "Switch to A to Z",
   'todo.order_to_za': "Switch to Z to A",
   'todo.order_matrix': "Matrix",
+  'todo.unsorted': "Uncategorised",
+  'todo.unsorted_note': "Not on the matrix yet",
   'todo.no_deadline': "No deadline",
   'todo.soonest_first': "Soonest first",
   'todo.latest_first': "Latest first",

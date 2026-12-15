@@ -462,6 +462,8 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'todo.order_to_az': "A'dan Z'ye geç",
   'todo.order_to_za': "Z'den A'ya geç",
   'todo.order_matrix': "Matris",
+  'todo.unsorted': "Sınıflandırılmamış",
+  'todo.unsorted_note': "Henüz matriste değil",
   'todo.no_deadline': "Son tarih yok",
   'todo.soonest_first': "Önce en yakın",
   'todo.latest_first': "Önce en uzak",

@@ -462,6 +462,8 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'todo.order_to_az': "Passer de A à Z",
   'todo.order_to_za': "Passer de Z à A",
   'todo.order_matrix': "Matrice",
+  'todo.unsorted': "Non classées",
+  'todo.unsorted_note': "Pas encore sur la matrice",
   'todo.no_deadline': "Sans échéance",
   'todo.soonest_first': "Plus proches d'abord",
   'todo.latest_first': "Plus lointaines d'abord",

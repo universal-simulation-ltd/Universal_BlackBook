@@ -22,10 +22,10 @@ const DEFAULTS_KEY = 'bb.fold.defaults'
 export const DAILY_OPEN_KEY = 'blackbook:todo-daily-open'
 
 /** The kinds of fold a long press can set a default for. */
-export type FoldKind = 'group' | 'tag' | 'daily' | 'snoozed' | 'done' | 'hidden' | 'deadline'
+export type FoldKind = 'group' | 'tag' | 'daily' | 'snoozed' | 'done' | 'hidden' | 'deadline' | 'matrix' | 'later'
 
 /** How each kind starts with no default set: only Daily is open. */
-const BUILT_IN: Record<FoldKind, boolean> = { group: false, tag: false, daily: false, snoozed: true, done: true, hidden: true, deadline: true }
+const BUILT_IN: Record<FoldKind, boolean> = { group: false, tag: false, daily: false, snoozed: true, done: true, hidden: true, deadline: true, matrix: false, later: true }
 
 /** Tag groups' fold ids start with this (TodoView's TAG_FOLD_PREFIX). */
 export const TAG_FOLD_PREFIX = 'tag-group:'
@@ -37,8 +37,20 @@ export const TAG_FOLD_PREFIX = 'tag-group:'
 export const NO_DEADLINE_FOLD = 'deadline-group:none'
 
 /** Which kind a group's fold id is: a tag's group, the no-deadline fold, or a to-do group. */
+/**
+ * Order by ▸ Matrix's sections, each a fold. The last box (Later, the least
+ * to see) starts shut (James, 2026-12-15: "automatically collapse the latest
+ * section"); the rest start open.
+ */
+export const MATRIX_FOLD_PREFIX = 'matrix-box:'
+export const matrixFoldId = (box: string) => MATRIX_FOLD_PREFIX + box
+
 export const kindOf = (id: string): FoldKind =>
-  id.startsWith(TAG_FOLD_PREFIX) ? 'tag' : id === NO_DEADLINE_FOLD ? 'deadline' : 'group'
+  id.startsWith(TAG_FOLD_PREFIX) ? 'tag'
+  : id === NO_DEADLINE_FOLD ? 'deadline'
+  : id === MATRIX_FOLD_PREFIX + 'later' ? 'later'
+  : id.startsWith(MATRIX_FOLD_PREFIX) ? 'matrix'
+  : 'group'
 
 function readSet(key: string): ReadonlySet<string> {
   try {

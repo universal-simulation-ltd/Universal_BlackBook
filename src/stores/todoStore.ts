@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { newId } from '../lib/id'
 import { loadTodos, saveTodos } from '../lib/store'
-import { moveTodo, renewDaily, withItemAdded, withItemBack, withItemDone, withItemRenamed, withQuadrant, type Quadrant, type Todo, type TodoItem } from '../lib/todos'
+import { moveTodo, renewDaily, withItemAdded, withItemBack, withItemDone, withItemRenamed, withQuadrant, type MatrixBox, type Todo, type TodoItem } from '../lib/todos'
 
 /** What the To-do form hands back. */
 export interface TodoDraft {
@@ -21,6 +21,8 @@ export interface TodoDraft {
   /** The matrix's marks — see `Todo.urgent`. */
   urgent?: boolean
   important?: boolean
+  /** Placed on the matrix — see `Todo.sorted`. */
+  sorted?: boolean
 }
 
 /** A draft as it would be saved: no blank or undefined fields, keys in one order. */
@@ -92,7 +94,7 @@ interface TodoState {
   /** Snooze until a day (`YYYY-MM-DD`), or wake (undefined). */
   snooze: (ids: string[], until: string | undefined) => Promise<void>
   /** Into one of the matrix's boxes (lib/todos.ts ▸ withQuadrant). */
-  setQuadrant: (ids: string[], q: Quadrant) => Promise<void>
+  setQuadrant: (ids: string[], q: MatrixBox) => Promise<void>
   /** Keep ongoing on or off for these (the Priority popup, 2026-12-10); on takes Renew daily off. */
   setOngoing: (ids: string[], on: boolean) => Promise<void>
   /** Pin to the top, or unpin. */
@@ -171,6 +173,7 @@ export const useTodoStore = create<TodoState>((set, get) => {
         ...(draft.ongoing ? { ongoing: true } : {}),
         ...(draft.urgent ? { urgent: true } : {}),
         ...(draft.important ? { important: true } : {}),
+        ...(draft.sorted ? { sorted: true } : {}),
         // Its pastel is set from its page, never by the form.
         ...(existing?.tint ? { tint: existing.tint } : {}),
         createdAt: existing?.createdAt ?? now,

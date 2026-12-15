@@ -321,6 +321,7 @@ function parseTodo(raw: unknown, known: Set<string>): Todo | null {
     ...(raw.ongoing === true ? { ongoing: true } : {}),
     ...(raw.urgent === true ? { urgent: true } : {}),
     ...(raw.important === true ? { important: true } : {}),
+    ...(raw.sorted === true ? { sorted: true } : {}),
     ...(toTint(raw.tint) ? { tint: toTint(raw.tint) } : {}),
     createdAt,
     updatedAt: time(raw.updatedAt, createdAt),
