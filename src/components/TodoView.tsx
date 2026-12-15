@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { Button, GrowingTextarea, SelectCheckbox, SelectionBar, useDefaultView, useMediaQuery, useSelection, type UseDefaultView } from '@unisim/sdk'
+import { Button, GrowingTextarea, SelectCheckbox, SelectionBar, TOUCH_PHONE_QUERY, useDefaultView, useMediaQuery, useSelection, type UseDefaultView } from '@unisim/sdk'
 import { SwipeRow, type SwipeSide as Side } from '@unisim/sdk'
 import { useMove } from './MoveTo'
 import { actionSwipe, deleteSwipe, FocusActions, pinSwipe, quietSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useAskDelete, useHold, useHoldSelect, useUndo, webSelBarWrap } from './SwipeActions'
@@ -413,6 +413,9 @@ export function TodoView() {
   // its own one-column list of cards.
   const tablet = useMediaQuery(TABLET_QUERY)
   const layouts = !phoneScreens() || tablet
+  // A phone folds the search away (ListSearch); Collapse all goes in with it,
+  // on the search box's line (James, 2026-12-15).
+  const drawerSearch = useMediaQuery(TOUCH_PHONE_QUERY)
   // The detail pane needs the room; narrower, that layout is the plain list.
   // The phone app has no sidebar beside it, so an iPad upright is wide enough.
   const wide = useMediaQuery(phoneScreens() ? TABLET_QUERY : '(min-width: 1024px)')
@@ -839,9 +842,9 @@ export function TodoView() {
           <h1 className={phoneScreens() ? 'bb-h1' : tabHeading}>{t('tab_todos')}</h1>
           {!phoneScreens() && <p className="text-sm text-slate-500">{t('todo.intro')}</p>}
         </div>
-        {(layouts || foldable.length > 0) && (
+        {(layouts || (foldable.length > 0 && !drawerSearch)) && (
           <div className="flex items-center gap-2">
-            <FoldAllButton ids={foldable} />
+            {!drawerSearch && <FoldAllButton ids={foldable} />}
             {layouts && <LayoutButtons value={layoutPick} dv={layoutDefault} onChange={setLayoutPick} />}
             {/* In the phone app the top bar's + does this. */}
             {layouts && !phoneScreens() && (
@@ -862,6 +865,7 @@ export function TodoView() {
         label={t('todo.search')}
         filtering={activeFilter.length > 0}
         onEnter={() => (query.trim().startsWith('#') && tagHits.length ? filterByHit(tagHits[0].id) : addTyped(query))}
+        aside={<FoldAllButton ids={foldable} />}
       >
         {!kit && orderPicker}
         {/* Only with Order by ▸ Tag (James, 2026-12-10), or while a filter is

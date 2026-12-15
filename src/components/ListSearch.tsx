@@ -37,9 +37,15 @@ interface ListSearchProps {
    * it the keyboard's key says Search and only puts the keyboard away.
    */
   onEnter?: () => void
+  /**
+   * On a phone only: a control on the search box's line, folded away with
+   * it (To-do's Collapse all, James 2026-12-15). Elsewhere the page shows it
+   * where it likes.
+   */
+  aside?: ReactNode
 }
 
-export function ListSearch({ value, onChange, label, children, filtering = false, onEnter }: ListSearchProps) {
+export function ListSearch({ value, onChange, label, children, filtering = false, onEnter, aside }: ListSearchProps) {
   const phone = useMediaQuery(TOUCH_PHONE_QUERY)
   // Another tab chosen: this search empties (searchStore). Not on the first
   // render, which is not a change of tab.
@@ -54,7 +60,7 @@ export function ListSearch({ value, onChange, label, children, filtering = false
   }, [epoch])
   if (phone) {
     return (
-      <PhoneSearch value={value} onChange={onChange} label={label} filtering={filtering} onEnter={onEnter}>
+      <PhoneSearch value={value} onChange={onChange} label={label} filtering={filtering} onEnter={onEnter} aside={aside}>
         {children}
       </PhoneSearch>
     )
@@ -114,7 +120,7 @@ function SearchBox({
   )
 }
 
-function PhoneSearch({ value, onChange, label, children, filtering, onEnter }: ListSearchProps) {
+function PhoneSearch({ value, onChange, label, children, filtering, onEnter, aside }: ListSearchProps) {
   const [pulled, setPulled] = useState(false)
   const searching = value.trim() !== '' || Boolean(filtering)
   const input = useRef<HTMLInputElement>(null)
@@ -149,7 +155,16 @@ function PhoneSearch({ value, onChange, label, children, filtering, onEnter }: L
       containOverscroll
       innerClassName="pb-1"
     >
-      <SearchBox value={value} onChange={onChange} label={label} input={input} onEnter={onEnter} />
+      {aside ? (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <SearchBox value={value} onChange={onChange} label={label} input={input} onEnter={onEnter} />
+          </div>
+          {aside}
+        </div>
+      ) : (
+        <SearchBox value={value} onChange={onChange} label={label} input={input} onEnter={onEnter} />
+      )}
       {children && <div className="mt-3">{children}</div>}
     </PullDrawer>
   )
