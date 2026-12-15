@@ -157,7 +157,8 @@ function PhoneSearch({ value, onChange, label, children, filtering, onEnter, asi
       innerClassName="pb-1"
     >
       {aside ? (
-        <div className="flex items-center gap-2">
+        // The chip beside it is as tall as the search box (James, 2026-12-15).
+        <div className="flex items-stretch gap-2">
           <div className="min-w-0 flex-1">
             <SearchBox value={value} onChange={onChange} label={label} input={input} onEnter={onEnter} />
           </div>
