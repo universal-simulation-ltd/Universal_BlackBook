@@ -476,9 +476,11 @@ export function compareTodoName(a: Todo, b: Todo): number {
  * The matrix's four boxes (the Eisenhower matrix): urgent and important is
  * Do first, important alone is Plan, urgent alone is Delegate, and neither is
  * Later. In the order the phone stacks them, and the website reads them
- * (left to right, top to bottom): urgent on the left, important on top.
+ * (left to right, top to bottom). Delegate is "Do next" and comes second,
+ * above Plan (James, 2026-12-15: "change do later to do next and put it above
+ * the plan"); the Priority sheet keeps the true matrix, axes and all.
  */
-export const QUADRANTS = ['do', 'plan', 'delegate', 'later'] as const
+export const QUADRANTS = ['do', 'delegate', 'plan', 'later'] as const
 export type Quadrant = (typeof QUADRANTS)[number]
 
 /** Which of the matrix's boxes a to-do sits in. */

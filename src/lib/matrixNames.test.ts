@@ -8,7 +8,7 @@ const en = makeTranslator('en')
 describe('matrix names', () => {
   it('with nothing renamed, every word is the usual translated one', () => {
     const m = matrixLabels(en, {})
-    expect(m.box('delegate')).toBe('Do later')
+    expect(m.box('delegate')).toBe('Do next')
     expect(m.note('later')).toBe('Neither urgent nor important')
     expect([m.urgent, m.notUrgent, m.important, m.notImportant]).toEqual(['Urgent', 'Not urgent', 'Important', 'Not important'])
   })
@@ -37,7 +37,7 @@ describe('matrix names', () => {
   it('works in another language', () => {
     const m = matrixLabels(makeTranslator('de'), { urgent: 'Kunde' })
     expect(m.note('later')).toBe('Weder Kunde noch wichtig')
-    expect(m.box('delegate')).toBe('Später erledigen')
+    expect(m.box('delegate')).toBe('Als Nächstes')
   })
 
   it('reads only usable names from storage and from another device', () => {
