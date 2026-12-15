@@ -196,6 +196,8 @@ export function RoutinesView() {
     // One-offs, like the matrix's Uncategorised, show only when there are
     // some, or while a routine is lifted, to be dropped in.
     if (every === 'once' && empty && !drag) return null
+    // Searching shows the results only (James, 2026-12-15): no empty blocks.
+    if (q && empty && !drag) return null
     return (
       <section
         key={every}
@@ -286,18 +288,23 @@ export function RoutinesView() {
       <ListSearch value={query} onChange={setQuery} label={t('routine.search')} onEnter={() => addTyped(query)} />
       <AddTyped text={query} onAdd={(text) => addTyped(text)} />
       {query.trim() && (
-        <div role="group" aria-label={t('routine.how_often')} className="-mt-2 grid max-w-md grid-cols-3 gap-1.5">
+        // "+ Every week": straight into that block (James, 2026-12-15), with a
+        // line under them to keep them apart from the results.
+        <div className="-mt-2 border-b border-slate-800 pb-5">
+        <div role="group" aria-label={t('routine.how_often')} className="grid max-w-md grid-cols-3 gap-1.5">
           {REPEATS.map((p) => (
             <button
               key={p}
               type="button"
               onClick={() => addTyped(query, p)}
+              aria-label={t('todo.add_into', { title: query.trim(), box: t(EVERY[p]) })}
               className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${LOOK[p].box} ${LOOK[p].text}`}
             >
-              <span aria-hidden>{LOOK[p].emoji}</span>
+              <span aria-hidden className="text-base font-semibold leading-none">+</span>
               <span className="truncate">{t(EVERY[p])}</span>
             </button>
           ))}
+        </div>
         </div>
       )}
 

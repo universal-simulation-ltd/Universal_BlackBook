@@ -742,6 +742,8 @@ export function TodoView() {
       const lk = b === 'unsorted' ? UNSORTED_LOOK : QUADRANT_LOOK[b]
       const name = b === 'unsorted' ? t('todo.unsorted') : mx.box(b)
       const note = b === 'unsorted' ? t('todo.unsorted_note') : mx.note(b)
+      // Searching shows the results only (James, 2026-12-15): no empty boxes.
+      if (query.trim() && items.length === 0) return null
       return (
         <section
           key={b}
@@ -1097,7 +1099,7 @@ export function TodoView() {
         <div className={`${emptyBox} px-6 py-14 text-center`}>
           <p className="text-sm text-slate-400">{phoneScreens() ? t('todo.none_phone') : t('todo.none')}</p>
         </div>
-      ) : open.length === 0 && !keepBoard && daily.length > 0 && !query.trim() && activeFilter.length === 0 ? null : open.length === 0 && !keepBoard ? (
+      ) : open.length === 0 && !keepBoard && daily.length > 0 && !query.trim() && activeFilter.length === 0 ? null : open.length === 0 && !keepBoard && query.trim() ? null : open.length === 0 && !keepBoard ? (
         <p className={`${emptyBox} px-6 py-8 text-center text-sm text-slate-400`}>
           {query.trim()
             ? t('todo.no_match')
@@ -1432,6 +1434,10 @@ function QuadrantPick({ text, onPick }: { text: string; onPick: (box: Quadrant) 
   const title = text.trim().replace(/\s+/g, ' ')
   if (!title) return null
   return (
+    // Each reads "+ Plan" (James, 2026-12-15: "make it more obvious … that you
+    // are choosing to put it straight into that category"), and a line under
+    // them keeps them apart from the results.
+    <div className="border-b border-slate-800 pb-5">
     <div role="group" aria-label={t('todo.order_matrix')} className="mt-1.5 grid max-w-sm grid-cols-2 gap-1.5">
       {QUADRANTS.map((q) => {
         const lk = QUADRANT_LOOK[q]
@@ -1444,11 +1450,12 @@ function QuadrantPick({ text, onPick }: { text: string; onPick: (box: Quadrant) 
             title={mx.note(q)}
             className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${lk.box} ${lk.text}`}
           >
-            <span aria-hidden>{lk.emoji}</span>
+            <span aria-hidden className="text-base font-semibold leading-none">+</span>
             <span className="truncate">{mx.box(q)}</span>
           </button>
         )
       })}
+    </div>
     </div>
   )
 }
