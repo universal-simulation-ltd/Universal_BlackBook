@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Button, GrowingTextarea, SelectCheckbox, SelectionBar, TOUCH_PHONE_QUERY, useDefaultView, useMediaQuery, useSelection, type UseDefaultView } from '@unisim/sdk'
-import { SwipeRow, type SwipeSide as Side } from '@unisim/sdk'
+import { CycleDots, SwipeRow, type SwipeSide as Side } from '@unisim/sdk'
 import { useMove } from './MoveTo'
 import { actionSwipe, deleteSwipe, FocusActions, pinSwipe, quietSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useAskDelete, useHold, useHoldSelect, useUndo, webSelBarWrap } from './SwipeActions'
 import { usePhoneKit } from '../native/kit'
@@ -13,7 +13,7 @@ import { dropClass, useListDrag } from './useListDrag'
 import { DirectionSwitch, OrderPicker } from './OrderPicker'
 import { useOrder, useStoredFlag } from './useOrder'
 import { newId } from '../lib/id'
-import { DAILY_OPEN_KEY, deadlineFoldId, foldAllAction, foldDefault, kindOf, matrixFoldId, NO_DEADLINE_FOLD, ONGOING_FOLD, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
+import { DAILY_OPEN_KEY, deadlineFoldId, foldDefault, kindOf, matrixFoldId, NO_DEADLINE_FOLD, ONGOING_FOLD, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
 import { foldAsDefault, LongPressButton } from './longPress'
 import { ColumnList } from './ColumnList'
 import { CameraIcon, PhotoMark, PhotoStrip, useAddPhotos } from './Photos'
@@ -470,7 +470,9 @@ export function TodoView() {
   // The groups on show that have a fold: list and detail's open ones are
   // single lines, their items in the pane.
   // The groups folded away: a fold re-splits the columns (ColumnList).
-  const foldable = [
+  // Collapse all steps through them (James, 2026-12-15): the categories (the
+  // blocks, boxes and tag groups), then the grouped to-dos inside them.
+  const foldCats = [
     ...(ongoing.length ? [ONGOING_FOLD] : []),
     ...(orderBy === 'tag' ? tagGroups.map(tagFoldId) : []),
     ...(noDeadline.length ? [NO_DEADLINE_FOLD] : []),
@@ -479,6 +481,8 @@ export function TodoView() {
     // "also collapse the categories which don't have any items"); searching
     // hides empty boxes, and Uncategorised shows only with some.
     ...(quads ? ([...QUADRANTS, 'unsorted'] as const).filter((b) => quads[b].length || (b !== 'unsorted' && !query.trim())).map(matrixFoldId) : []),
+  ]
+  const foldGroups = [
     ...onShow.filter((x) => x.items?.length && !(layout === 'detail' && !x.doneAt && open.includes(x))).map((x) => x.id),
   ]
 
@@ -961,9 +965,9 @@ export function TodoView() {
           <h1 className={phoneScreens() ? 'bb-h1' : tabHeading}>{t('tab_todos')}</h1>
           {!phoneScreens() && <p className="text-sm text-slate-500">{t('todo.intro')}</p>}
         </div>
-        {(layouts || (foldable.length > 0 && !drawerSearch)) && (
+        {(layouts || (foldCats.length + foldGroups.length > 0 && !drawerSearch)) && (
           <div className="flex items-center gap-2">
-            {!drawerSearch && <FoldAllButton ids={foldable} />}
+            {!drawerSearch && <FoldAllButton cats={foldCats} groups={foldGroups} />}
             {layouts && <LayoutButtons value={layoutPick} dv={layoutDefault} onChange={setLayoutPick} />}
             {/* In the phone app the top bar's + does this. */}
             {layouts && !phoneScreens() && (
@@ -984,7 +988,7 @@ export function TodoView() {
         label={t('todo.search')}
         filtering={activeFilter.length > 0}
         onEnter={() => (query.trim().startsWith('#') && tagHits.length ? filterByHit(tagHits[0].id) : addTyped(query))}
-        aside={<FoldAllButton ids={foldable} />}
+        aside={<FoldAllButton cats={foldCats} groups={foldGroups} />}
       >
         {!kit && orderPicker}
         {/* Only with Order by ▸ Tag (James, 2026-12-10), or while a filter is
@@ -1753,29 +1757,62 @@ function itemClass(layout: Shown, look: Look): string {
  * collapse / open all button"): Collapse all while any is open, Open all once
  * every one is folded. Only while there is a group to fold.
  */
-function FoldAllButton({ ids }: { ids: string[] }) {
+/**
+ * Collapse all, in four steps (James, 2026-12-15: "go first by opening
+ * categories and then opening the grouped tasks inside category then closing
+ * grouped tasks then categories"). It shows the next step, its own icon and
+ * position dots (BRANDING ▸ Chips); a step with nothing to do is passed over,
+ * and with no grouped to-dos it is just open / close the categories. A long
+ * press makes the step's open or shut the default for that kind of fold.
+ */
+const FOLD_STEPS = ['open_cats', 'open_groups', 'close_groups', 'close_cats'] as const
+type FoldStep = (typeof FOLD_STEPS)[number]
+const FOLD_STEP_NAME = { open_cats: 'todo.fold_open_cats', open_groups: 'todo.fold_open_groups', close_groups: 'todo.fold_close_groups', close_cats: 'todo.fold_close_cats' } as const
+const FOLD_STEP_ICON: Record<FoldStep, string> = {
+  open_cats: 'm4.5 6 3.5-3.5L11.5 6M4.5 10 8 13.5 11.5 10',
+  open_groups: 'M2.5 3.5h11M5.5 7.5h8M5.5 11.5h8M3 7.5h.01M3 11.5h.01',
+  close_groups: 'M2.5 4h11M2.5 8h11M2.5 12h11',
+  close_cats: 'm4.5 2.5 3.5 3.5 3.5-3.5M4.5 13.5 8 10l3.5 3.5',
+}
+let foldStepAt = 0
+
+function FoldAllButton({ cats, groups }: { cats: string[]; groups: string[] }) {
   const t = useT()
   const kit = usePhoneKit()
-  const action = foldAllAction(ids, useFolds())
-  if (!action) return null
-  const collapse = action === 'collapse'
-  const name = t(collapse ? 'todo.fold_all' : 'todo.unfold_all')
+  const folds = useFolds()
+  const [, bump] = useState(0)
+  const ids = (st: FoldStep) => (st === 'open_cats' || st === 'close_cats' ? cats : groups)
+  const shut = (st: FoldStep) => st.startsWith('close')
+  // Steps that apply here at all, and of them the next one that would change something.
+  const steps = FOLD_STEPS.filter((st) => ids(st).length > 0)
+  if (steps.length === 0) return null
+  const does = (st: FoldStep) => ids(st).some((id) => folds.has(id) !== shut(st))
+  let at = steps.findIndex((st) => FOLD_STEPS.indexOf(st) >= foldStepAt % FOLD_STEPS.length)
+  if (at < 0) at = 0
+  for (let i = 0; i < steps.length && !does(steps[at]); i++) at = (at + 1) % steps.length
+  const step = steps[at]
+  const name = t(FOLD_STEP_NAME[step])
   return (
     <LongPressButton
-      onClick={() => setFolds(ids, collapse)}
-      onLong={() => foldAsDefault(['group', 'tag'], collapse)}
+      onClick={() => {
+        setFolds(ids(step), shut(step))
+        foldStepAt = FOLD_STEPS.indexOf(step) + 1
+        bump((n) => n + 1)
+      }}
+      onLong={() => foldAsDefault([...new Set(ids(step).map(kindOf))], shut(step))}
       // Secondary, so the quiet chip: slanted, a plain hairline, no orange
       // corner (James, 2026-12-14: "a more subdued style"). In the phone app
-      // the arrows alone (James, 2026-12-14: "does it even need the words on
-      // the mobile apps"); the name stays for VoiceOver and as the tooltip.
+      // the icon and dots alone (James, 2026-12-14: "does it even need the
+      // words on the mobile apps"); the name stays for VoiceOver and as the tooltip.
       className={`u-chip u-chip--quiet bb-chip-tall${kit ? ' bb-iconchip' : ''}`}
       aria-label={kit ? name : undefined}
       title={kit ? name : undefined}
     >
       <svg viewBox="0 0 16 16" className="u-chip__icon h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d={collapse ? 'm4.5 2.5 3.5 3.5 3.5-3.5M4.5 13.5 8 10l3.5 3.5' : 'm4.5 6 3.5-3.5L11.5 6M4.5 10 8 13.5 11.5 10'} />
+        <path d={FOLD_STEP_ICON[step]} />
       </svg>
       {!kit && name}
+      {steps.length > 1 && <CycleDots at={at} of={steps.length} />}
     </LongPressButton>
   )
 }
