@@ -220,7 +220,8 @@ export function RoutinesView() {
               {name}
             </span>
             {left > 0 && <span className="text-xs text-slate-500">{t.plural('routine.days_left', left)}</span>}
-            {every === 'day' && <UntilMidnight />}
+            {/* Not once today's are all done (James, 2026-12-15): nothing left to race. */}
+            {every === 'day' && open.length > 0 && <UntilMidnight />}
             {!empty && (
               <span className={`ml-auto text-xs tabular-nums ${open.length ? 'text-slate-400' : 'text-emerald-300'}`}>
                 {open.length ? t.plural('routine.to_do', open.length) : t('routine.all_done')}
