@@ -291,8 +291,8 @@ export function RoutinesView() {
         // "+ Every week": straight into that block (James, 2026-12-15), with a
         // line under them to keep them apart from the results.
         <div className="-mt-2 border-b border-slate-800 pb-5">
-        <p className="mb-1.5 text-xs font-medium text-slate-400">{t('c.add_into_category')}</p>
-        <div role="group" aria-label={t('c.add_into_category')} className="grid max-w-md grid-cols-3 gap-1.5">
+        <p className="mb-1.5 text-xs font-medium text-slate-400">{t('routine.add_into')}</p>
+        <div role="group" aria-label={t('routine.add_into')} className="grid max-w-md grid-cols-3 gap-1.5">
           {REPEATS.map((p) => (
             <button
               key={p}

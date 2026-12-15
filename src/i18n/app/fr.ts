@@ -467,6 +467,7 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'todo.unsorted_note': "Pas encore sur la matrice",
   'routine.intro': "Ce que vous vous êtes engagé à faire chaque jour, semaine et mois, et ce qu'il reste à faire.",
   'routine.search': "Rechercher / ajouter des routines",
+  'routine.add_into': "Ajouter directement comme routine :",
   'routine.today': "Aujourd'hui",
   'routine.week': "Cette semaine",
   'routine.month': "Ce mois-ci",
