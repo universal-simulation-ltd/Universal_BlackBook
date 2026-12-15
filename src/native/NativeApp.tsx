@@ -64,6 +64,7 @@ import { UndoBar, useUndo } from '../components/SwipeActions'
 import { NoteLayers } from '../components/NoteView'
 import { TemplateManager } from '../components/TemplateManager'
 import { onNotificationTap, scheduleReminders } from './notify'
+import { todoDigests } from '../lib/todoDigest'
 import './native.css'
 
 // The map (and MapLibre with it) loads only when it is opened.
@@ -168,8 +169,13 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
   // moment after any change, and again whenever the app comes to the front.
   const reminders = useAllReminders()
   const notifyDetails = useSettingsStore((s) => s.notifyDetails)
+  // And the daily to-do notification, when it is on (lib/todoDigest.ts).
+  const todoDigest = useSettingsStore((s) => s.todoDigest && s.todos)
+  const todoDigestAt = useSettingsStore((s) => s.todoDigestAt)
+  const allTodos = useTodoStore((s) => s.todos)
   useEffect(() => {
-    const run = () => void scheduleReminders(reminders, notifyDetails, t)
+    const run = () =>
+      void scheduleReminders(reminders, notifyDetails, t, todoDigest ? todoDigests(allTodos, new Date(), todoDigestAt) : [])
     const timer = window.setTimeout(run, 800)
     const onVisible = () => document.visibilityState === 'visible' && run()
     document.addEventListener('visibilitychange', onVisible)
@@ -177,11 +183,11 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [reminders, notifyDetails, t])
+  }, [reminders, notifyDetails, t, todoDigest, todoDigestAt, allTodos])
   const viewContact = useBookStore((s) => s.view)
   const openNote = useNoteStore((s) => s.view)
   useEffect(
-    () => onNotificationTap((kind, id) => (kind === 'contact' ? viewContact(id) : openNote(id))),
+    () => onNotificationTap((kind, id) => (kind === 'todos' ? setTab('todos') : kind === 'contact' ? viewContact(id) : openNote(id))),
     [viewContact, openNote],
   )
 

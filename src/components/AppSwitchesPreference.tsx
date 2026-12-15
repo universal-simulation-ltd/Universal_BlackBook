@@ -5,6 +5,7 @@ import { askForMotion } from '../lib/shake'
 import { Switch } from '@unisim/sdk'
 import { useT } from '../i18n'
 import { phoneScreens } from '../native/shell'
+import { askForNotifications } from '../native/notify'
 
 /**
  * BlackBook's own switches in Tune this app (the website's dialog and the
@@ -27,6 +28,9 @@ export function AppSwitchesPreference() {
   const shakeClear = useSettingsStore((s) => s.shakeClear)
   const prepareTomorrow = useSettingsStore((s) => s.prepareTomorrow)
   const [motionRefused, setMotionRefused] = useState(false)
+  const todoDigest = useSettingsStore((s) => s.todoDigest)
+  const todoDigestAt = useSettingsStore((s) => s.todoDigestAt)
+  const [notifyRefused, setNotifyRefused] = useState(false)
 
   return (
     <>
@@ -74,6 +78,45 @@ export function AppSwitchesPreference() {
           <span className="mt-0.5 block text-xs text-slate-400">{t('pref.prepare_tomorrow_note')}</span>
         </span>
       </label>
+    )}
+    {/* The daily to-do notification (2026-12-15), the phone app's. Asks for
+        notifications inside the tap that turns it on; a refusal unticks it. */}
+    {phoneScreens() && todos && (
+      <div className="py-1.5 text-sm text-slate-200">
+        <label className="flex items-start gap-3">
+          <Switch
+            className="order-last mt-0.5"
+            checked={todoDigest}
+            onChange={(on) => {
+              setNotifyRefused(false)
+              set({ todoDigest: on })
+              if (on)
+                void askForNotifications().then((ok) => {
+                  if (!ok) {
+                    set({ todoDigest: false })
+                    setNotifyRefused(true)
+                  }
+                })
+            }}
+          />
+          <span className="flex-1">
+            {t('pref.todo_digest')}
+            <span className="mt-0.5 block text-xs text-slate-400">{t('pref.todo_digest_note')}</span>
+            {notifyRefused && <span className="mt-0.5 block text-xs text-rose-300">{t('pref.todo_digest_refused')}</span>}
+          </span>
+        </label>
+        {todoDigest && (
+          <label className="mt-2 flex items-center gap-3 text-xs text-slate-400">
+            <span className="flex-1">{t('pref.todo_digest_time')}</span>
+            <input
+              type="time"
+              value={todoDigestAt}
+              onChange={(e) => e.target.value && set({ todoDigestAt: e.target.value })}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+            />
+          </label>
+        )}
+      </div>
     )}
     {/* A phone's alone: shake on the To-do tab to clear the done ones. iOS
         asks for motion here, inside the tap that turns it on. */}
