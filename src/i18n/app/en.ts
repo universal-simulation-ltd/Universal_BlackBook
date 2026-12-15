@@ -22,6 +22,7 @@ export const appEn = {
   'c.clear': 'Clear',
   'c.add': 'Add',
   'c.add_new': 'Add new',
+  'c.add_into_category': "Add directly into category:",
   'c.people_one': '{count} person',
   'c.people_other': '{count} people',
   'c.contacts_one': '{count} person',

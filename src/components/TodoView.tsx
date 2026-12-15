@@ -1438,7 +1438,8 @@ function QuadrantPick({ text, onPick }: { text: string; onPick: (box: Quadrant) 
     // are choosing to put it straight into that category"), and a line under
     // them keeps them apart from the results.
     <div className="border-b border-slate-800 pb-5">
-    <div role="group" aria-label={t('todo.order_matrix')} className="mt-1.5 grid max-w-sm grid-cols-2 gap-1.5">
+    <p className="mb-1.5 mt-1 text-xs font-medium text-slate-400">{t('c.add_into_category')}</p>
+    <div role="group" aria-label={t('c.add_into_category')} className="grid max-w-sm grid-cols-2 gap-1.5">
       {QUADRANTS.map((q) => {
         const lk = QUADRANT_LOOK[q]
         return (

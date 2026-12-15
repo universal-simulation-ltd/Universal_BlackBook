@@ -15,6 +15,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'c.clear': "Temizle",
   'c.add': "Ekle",
   'c.add_new': "Yeni ekle",
+  'c.add_into_category': "Doğrudan kategoriye ekle:",
   'c.people_one': "{count} kişi",
   'c.people_other': "{count} kişi",
   'c.contacts_one': "{count} kişi",

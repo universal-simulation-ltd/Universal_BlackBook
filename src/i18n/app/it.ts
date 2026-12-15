@@ -15,6 +15,7 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'c.clear': "Cancella",
   'c.add': "Aggiungi",
   'c.add_new': "Aggiungi",
+  'c.add_into_category': "Aggiungi direttamente alla categoria:",
   'c.people_one': "{count} persona",
   'c.people_other': "{count} persone",
   'c.contacts_one': "{count} persona",
