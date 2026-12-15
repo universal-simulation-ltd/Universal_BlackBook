@@ -162,7 +162,9 @@ function PhoneSearch({ value, onChange, label, children, filtering, onEnter, asi
           <div className="min-w-0 flex-1">
             <SearchBox value={value} onChange={onChange} label={label} input={input} onEnter={onEnter} />
           </div>
-          {aside}
+          {/* A slanted chip's top corner reaches past its box, more the
+              taller it is; the drawer clips at its edge, so leave it room. */}
+          <div className="flex pr-2">{aside}</div>
         </div>
       ) : (
         <SearchBox value={value} onChange={onChange} label={label} input={input} onEnter={onEnter} />
