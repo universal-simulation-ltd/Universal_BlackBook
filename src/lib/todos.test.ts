@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dayBlock, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemRenamed, compareTodoName, groupTodosByTag, groupByQuadrant, matrixBoxOf, quadrantMarks, quadrantOf, withQuadrant, type Todo } from './todos'
+import { addDays, dayBlock, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemRenamed, compareTodoName, groupTodosByTag, groupByQuadrant, matrixBoxOf, quadrantMarks, quadrantOf, withQuadrant, periodLastDays, deadlineBoxOf, groupByDeadline, type Todo } from './todos'
 import { parseBackup } from './backup'
 
 const today = { year: 2026, month: 9, day: 27 }
@@ -373,5 +373,56 @@ describe('dayBlock', () => {
   it('leaves out daily, ongoing and snoozed ones', () => {
     const due = '2026-09-27'
     expect(dayBlock([todo({ due, daily: true }), todo({ due, ongoing: true }), todo({ due, snoozedUntil: '2026-10-01' })], today, true).tomorrow).toBe(true)
+  })
+})
+
+describe('deadline boxes', () => {
+  const at = (iso: string) => {
+    const [year, month, day] = iso.split('-').map(Number)
+    return { year, month, day }
+  }
+  const todo = (id: string, due?: string): Todo => ({ id, title: id, details: '', tagIds: [], createdAt: 1, updatedAt: 1, ...(due ? { due } : {}) })
+
+  it('ends the week on Sunday and the month on its last day', () => {
+    expect(periodLastDays(at('2026-12-15'))).toEqual({ day: '2026-12-15', week: '2026-12-20', month: '2026-12-31' })
+    // A Sunday is its own week's end.
+    expect(periodLastDays(at('2026-12-20')).week).toBe('2026-12-20')
+    expect(periodLastDays(at('2028-02-10')).month).toBe('2028-02-29')
+  })
+
+  it('puts each deadline in one box', () => {
+    const today = at('2026-12-15')
+    expect(deadlineBoxOf('2026-12-14', today)).toBe('overdue')
+    expect(deadlineBoxOf('2026-12-16', today)).toBe('week')
+    expect(deadlineBoxOf('2026-12-20', today)).toBe('week')
+    expect(deadlineBoxOf('2026-12-21', today)).toBe('month')
+    expect(deadlineBoxOf('2026-12-31', today)).toBe('month')
+    expect(deadlineBoxOf('2027-01-01', today)).toBe('later')
+  })
+
+  it('keeps a week that runs into next month in This week, across the year too', () => {
+    const today = at('2026-12-29')
+    expect(periodLastDays(today).week).toBe('2027-01-03')
+    expect(deadlineBoxOf('2027-01-02', today)).toBe('week')
+    expect(deadlineBoxOf('2027-01-04', today)).toBe('later')
+  })
+
+  it('on a Sunday has nothing left for This week', () => {
+    const today = at('2026-12-20')
+    expect(deadlineBoxOf('2026-12-21', today)).toBe('month')
+    expect(deadlineBoxOf('2026-12-31', today)).toBe('month')
+  })
+
+  it('groups every to-do exactly once, soonest first or latest first', () => {
+    const today = at('2026-12-30')
+    const all = [todo('a', '2027-02-01'), todo('b', '2026-12-31'), todo('c'), todo('d', '2026-12-01'), todo('e', '2027-01-02'), todo('f', '2027-01-08')]
+    const g = groupByDeadline(all, today)
+    expect(Object.values(g).flat().map((x) => x.id).sort()).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
+    expect(g.overdue.map((x) => x.id)).toEqual(['d'])
+    expect(g.week.map((x) => x.id)).toEqual(['b', 'e'])
+    expect(g.month.map((x) => x.id)).toEqual([])
+    expect(g.later.map((x) => x.id)).toEqual(['f', 'a'])
+    expect(g.none.map((x) => x.id)).toEqual(['c'])
+    expect(groupByDeadline(all, today, true).later.map((x) => x.id)).toEqual(['a', 'f'])
   })
 })

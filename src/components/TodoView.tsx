@@ -7,13 +7,13 @@ import { actionSwipe, deleteSwipe, FocusActions, pinSwipe, quietSwipe, SelectBar
 import { usePhoneKit } from '../native/kit'
 import { todayParts } from '../lib/birthday'
 import { isList } from '../lib/lists'
-import { addDays, dayBlock, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupByQuadrant, groupTodosByTag, isSorted, matrixBoxOf, quadrantMarks, quadrantOf, QUADRANTS, type MatrixBox, type Quadrant, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
+import { addDays, dayBlock, DEADLINE_BOXES, deadlineBoxOf, groupByDeadline, periodLastDays, type DeadlineBox, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupByQuadrant, groupTodosByTag, isSorted, matrixBoxOf, quadrantMarks, quadrantOf, QUADRANTS, type MatrixBox, type Quadrant, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
 import { fold } from '../lib/filter'
 import { dropClass, useListDrag } from './useListDrag'
 import { DirectionSwitch, OrderPicker } from './OrderPicker'
 import { useOrder, useStoredFlag } from './useOrder'
 import { newId } from '../lib/id'
-import { DAILY_OPEN_KEY, foldAllAction, foldDefault, kindOf, matrixFoldId, NO_DEADLINE_FOLD, ONGOING_FOLD, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
+import { DAILY_OPEN_KEY, deadlineFoldId, foldAllAction, foldDefault, kindOf, matrixFoldId, NO_DEADLINE_FOLD, ONGOING_FOLD, setFolds, useFolded, useFolds, type Folds } from '../lib/folds'
 import { foldAsDefault, LongPressButton } from './longPress'
 import { ColumnList } from './ColumnList'
 import { CameraIcon, PhotoMark, PhotoStrip, useAddPhotos } from './Photos'
@@ -113,6 +113,7 @@ export function TodoView() {
   const [prioritising, setPrioritising] = useState<string[] | null>(null)
   const setQuadrant = useTodoStore((s) => s.setQuadrant)
   const setOngoing = useTodoStore((s) => s.setOngoing)
+  const patch = useTodoStore((s) => s.patch)
   // The tab's search (James, 2026-10-23): pulled down on a phone, a box
   // elsewhere; never remembered.
   const [query, setQuery] = useState('')
@@ -121,10 +122,10 @@ export function TodoView() {
   // should appear straight in the todo instead of the full add screen"), by
   // its Add button or Return. The search empties, so the new one shows; + at
   // the top is still the full form.
-  const addTyped = (text: string, box?: Quadrant) => {
+  const addTyped = (text: string, box?: Quadrant, due?: string) => {
     const title = text.trim().replace(/\s+/g, ' ')
     if (!title) return
-    void saveTodo({ title, details: '', tagIds: [], ...(box ? quadrantMarks(box) : {}) })
+    void saveTodo({ title, details: '', tagIds: [], ...(box ? quadrantMarks(box) : {}), ...(due ? { due } : {}) })
     setQuery('')
   }
   const doneId = useId()
@@ -168,6 +169,16 @@ export function TodoView() {
       // Order by ▸ Matrix: let go on a box's own space and it goes in that
       // box; on a to-do in another box, in that box at that place.
       if (target.startsWith(QUADRANT_DROP)) return void setQuadrant([id], target.slice(QUADRANT_DROP.length) as MatrixBox)
+      // Order by ▸ Deadline (James, 2026-12-15): let go on Today, This week or
+      // This month and it is due by the end of it. On a to-do, it takes that
+      // one's box (or, in Overdue, Later and No deadline, that one's deadline).
+      if (target.startsWith(DEADLINE_DROP)) return void patch(id, { due: dueBy(target.slice(DEADLINE_DROP.length) as DueBox) })
+      if (orderBy === 'deadline') {
+        const on = useTodoStore.getState().todos.find((x) => x.id === target)
+        if (!on) return
+        const box = on.due === block.day ? 'day' : on.due ? deadlineBoxOf(on.due, today) : undefined
+        return void patch(id, { due: box === 'day' || box === 'week' || box === 'month' ? dueBy(box) : on.due })
+      }
       const over = orderBy === 'matrix' ? useTodoStore.getState().todos.find((x) => x.id === target) : undefined
       void (async () => {
         if (over) await setQuadrant([id], matrixBoxOf(over))
@@ -181,13 +192,17 @@ export function TodoView() {
     // there the hold only lifts, and Select is a swipe left (openItem).
     (id) => {
       if (web) wsel.setMany([id], true)
-      else if (orderBy !== 'matrix') openSel.start(id)
+      else if (!categorised) openSel.start(id)
     },
     // Order by ▸ Matrix: a box's own space (an empty box, or around its list).
     (x, y) => {
       for (const el of document.querySelectorAll<HTMLElement>('[data-quadrant]')) {
         const r = el.getBoundingClientRect()
         if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return { id: QUADRANT_DROP + el.dataset.quadrant, after: true }
+      }
+      for (const el of document.querySelectorAll<HTMLElement>('[data-deadline-box]')) {
+        const r = el.getBoundingClientRect()
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return { id: DEADLINE_DROP + el.dataset.deadlineBox, after: true }
       }
       return null
     },
@@ -234,7 +249,10 @@ export function TodoView() {
   const reorderable = orderBy === 'yours'
   // The matrix's boxes keep your order inside them, and a drag also moves a
   // to-do from one box to another.
-  const draggable = reorderable || orderBy === 'matrix'
+  // Matrix and Deadline split the list into boxes (James, 2026-12-15): there
+  // a hold lifts a to-do to drag it into another box, and Select is a swipe.
+  const categorised = orderBy === 'matrix' || orderBy === 'deadline'
+  const draggable = reorderable || categorised
   // Ongoing ones (James, 2026-12-10) sit in their own block above the list,
   // above the matrix's four boxes too; they stay in `open`, so swipes, the
   // hold's select bar and dragging treat them like any other. The block shows
@@ -291,13 +309,22 @@ export function TodoView() {
       const sorted = [...rest].sort((a, b) => a.createdAt - b.createdAt)
       return dateOldest ? sorted : sorted.reverse()
     }
-    if (orderBy === 'deadline') {
-      const sorted = rest.filter((x) => x.due).sort((a, b) => (a.due ?? '').localeCompare(b.due ?? '') || a.createdAt - b.createdAt)
-      return deadlineLatest ? sorted.reverse() : sorted
-    }
     return rest
-  }, [rest, orderBy, nameDesc, dateOldest, deadlineLatest])
-  const noDeadline = useMemo(() => (orderBy === 'deadline' ? rest.filter((x) => !x.due) : []), [rest, orderBy])
+  }, [rest, orderBy, nameDesc, dateOldest])
+  // Order by ▸ Deadline's boxes (lib/todos.ts ▸ groupByDeadline): the Today
+  // block above them, then Overdue, This week, This month, Later, each soonest
+  // first (1–9) or latest first (9–1), and the No deadline fold.
+  const dboxes = useMemo(() => (orderBy === 'deadline' ? groupByDeadline(rest, today, deadlineLatest) : null), [rest, orderBy, today, deadlineLatest])
+  const noDeadline = dboxes?.none ?? []
+  // This week and This month show even when empty (their + opens the search);
+  // Overdue and Later only with some. Searching shows the results only.
+  const ends = useMemo(() => periodLastDays(today), [today])
+  // A month that ends this week has no This month left: its days are This week's.
+  const monthLeft = ends.month > ends.week
+  const dboxShown = (b: DeadlineBox) =>
+    Boolean(dboxes && (dboxes[b].length || ((b === 'week' || (b === 'month' && monthLeft)) && !query.trim())))
+  /** Due by the end of today (or of the tomorrow being prepared), this week or this month. */
+  const dueBy = (box: DueBox) => (box === 'day' ? block.day : ends[box])
   // By Tag: a fold per tag in the book's own tag order, a to-do under each of
   // its tags, then the untagged ones. Folded groups are kept on this device.
   const tagGroups = useMemo(() => (orderBy === 'tag' ? groupTodosByTag(rest, usedTags) : []), [rest, usedTags, orderBy])
@@ -436,7 +463,9 @@ export function TodoView() {
       ? tagGroups.find((g) => !folds.has(tagFoldId(g)))?.items[0]
       : quads
         ? ([...QUADRANTS, 'unsorted'] as const).filter((b) => !folds.has(matrixFoldId(b))).map((b) => quads[b][0]).find(Boolean)
-        : (ordered[0] ?? (folds.has(NO_DEADLINE_FOLD) ? undefined : noDeadline[0])))
+        : dboxes
+          ? (DEADLINE_BOXES.filter((b) => !folds.has(deadlineFoldId(b))).map((b) => dboxes[b][0]).find(Boolean) ?? (folds.has(NO_DEADLINE_FOLD) ? undefined : noDeadline[0]))
+          : ordered[0])
   const current = layout === 'detail' ? (open.find((x) => x.id === picked) ?? firstShown ?? open[0]) : undefined
   // The groups on show that have a fold: list and detail's open ones are
   // single lines, their items in the pane.
@@ -445,6 +474,7 @@ export function TodoView() {
     ...(ongoing.length ? [ONGOING_FOLD] : []),
     ...(orderBy === 'tag' ? tagGroups.map(tagFoldId) : []),
     ...(noDeadline.length ? [NO_DEADLINE_FOLD] : []),
+    ...DEADLINE_BOXES.filter(dboxShown).map(deadlineFoldId),
     // Every box on show, the empty ones (just their +) too (James, 2026-12-15:
     // "also collapse the categories which don't have any items"); searching
     // hides empty boxes, and Uncategorised shows only with some.
@@ -487,8 +517,8 @@ export function TodoView() {
               setOpenRow(null)
               removeWithUndo(x)
             }),
-            // The matrix's hold drags, so Select is here (James, 2026-12-15).
-            ...(orderBy === 'matrix'
+            // The matrix's and Deadline's hold drags, so Select is here (James, 2026-12-15).
+            ...(categorised
               ? [
                   quietSwipe('select', t('nsel.select'), t('nsel.select_label', { title: x.title || t('c.untitled') }), () => {
                     setOpenRow(null)
@@ -525,8 +555,8 @@ export function TodoView() {
             extra={
               <RowActions
                 todo={x}
-                up={draggable && i > 0 ? list[i - 1].id : null}
-                down={draggable && i < list.length - 1 ? list[i + 1].id : null}
+                up={draggable && orderBy !== 'deadline' && i > 0 ? list[i - 1].id : null}
+                down={draggable && orderBy !== 'deadline' && i < list.length - 1 ? list[i + 1].id : null}
                 onDelete={() => removeWithUndo(x)}
                 onAddFirst={canAddFirst(x) ? () => flushSync(() => setFirstFor(x.id)) : undefined}
                 // The website's tick box is reachable by itself.
@@ -633,8 +663,13 @@ export function TodoView() {
   const dayBlockBox = (look: Look, cls: string) => {
     const dayLook = block.tomorrow ? TOMORROW_LOOK : TODAY_LOOK
     const name = block.tomorrow ? t('todo.prepare_tomorrow') : t('todo.today')
+    const over = drag?.target?.id === DEADLINE_DROP + 'day'
     return (
-      <section aria-label={name} className={`mb-3 rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${dayLook.box}`}>
+      <section
+        aria-label={name}
+        data-deadline-box={orderBy === 'deadline' ? 'day' : undefined}
+        className={`mb-3 rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${dayLook.box} ${over ? 'ring-2 ring-orange-400' : ''}`}
+      >
         {blockHead('block:day', name, dayLook.box,
         <h2 className="flex flex-wrap items-baseline gap-x-2 px-1.5 pb-1.5">
           <span className={`text-sm font-semibold ${dayLook.text}`}>
@@ -702,9 +737,62 @@ export function TodoView() {
   /** Order by ▸ Deadline: the ones with a deadline, then the "No deadline" fold. */
   const deadlineBoard = (look: Look, cls: string) => {
     const shut = folds.has(NO_DEADLINE_FOLD)
+    const box = (b: DeadlineBox) => {
+      if (!dboxes || !dboxShown(b)) return null
+      const items = dboxes[b]
+      const fold = deadlineFoldId(b)
+      const boxShut = folds.has(fold)
+      const lk = DEADLINE_LOOK[b]
+      const name = t(DEADLINE_NAME[b])
+      const target = b === 'week' || b === 'month'
+      const over = target && drag?.target?.id === DEADLINE_DROP + b
+      return (
+        <section
+          key={b}
+          data-deadline-box={target ? b : undefined}
+          aria-label={name}
+          className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${lk.box} ${over ? 'ring-2 ring-orange-400' : ''}`}
+        >
+          {blockHead(`block:${b}`, name, lk.box,
+          <h2 className="px-0.5 pb-1">
+            <LongPressButton
+              onClick={() => setFolds([fold], !boxShut)}
+              onLong={() => foldAsDefault([kindOf(fold)], !boxShut)}
+              aria-expanded={!boxShut}
+              className="flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+            >
+              <svg viewBox="0 0 16 16" className={`h-3 w-3 shrink-0 self-center text-slate-500 transition-transform ${boxShut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
+                <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
+              </svg>
+              <span className={`text-sm font-semibold ${lk.text}`}>
+                <span aria-hidden>{lk.emoji} </span>
+                {name}
+              </span>
+              <span className="ml-auto text-xs tabular-nums text-slate-500">{items.length}</span>
+            </LongPressButton>
+          </h2>, openListSearch)}
+          {!boxShut && items.length > 0 && openList(items, look, cls)}
+          {/* As the matrix's boxes: an empty one has a +, which opens the
+              search, where the chips under it add straight into a box. */}
+          {!boxShut && items.length === 0 && (
+            <button
+              type="button"
+              onClick={openListSearch}
+              aria-label={`${t('c.add_new')}: ${name}`}
+              title={t('c.add_new')}
+              className={`mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl border border-dashed border-slate-700 transition-colors hover:border-solid hover:border-orange-500 hover:bg-slate-800/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${lk.text}`}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          )}
+        </section>
+      )
+    }
     return (
       <div className="space-y-3">
-        {ordered.length > 0 && openList(ordered, look, cls)}
+        {DEADLINE_BOXES.map(box)}
         {noDeadline.length > 0 && (
           <section>
             <LongPressButton
@@ -951,6 +1039,9 @@ export function TodoView() {
           straight into a box (James, 2026-12-15). The Add line and Return
           still add it to Uncategorised. */}
       {orderBy === 'matrix' && !query.trim().startsWith('#') && <QuadrantPick text={query} onPick={(box) => addTyped(query, box)} />}
+      {/* Order by ▸ Deadline: the same, due by the end of today, this week or
+          this month (James, 2026-12-15). Return adds it with no deadline. */}
+      {orderBy === 'deadline' && !query.trim().startsWith('#') && <DuePick text={query} month={monthLeft} onPick={(box) => addTyped(query, undefined, box === 'day' ? ends.day : ends[box])} />}
 
       {/* Select all and the bar only once one is ticked (James, 2026-11-26);
           until then the hovered row's own box is the way in. */}
@@ -1424,6 +1515,51 @@ type TodoOrder = (typeof TODO_ORDERS)[number]
 const UNTAGGED_GROUP = '~untagged'
 /** A drag's target when it is a matrix box rather than a to-do. */
 const QUADRANT_DROP = 'quadrant:'
+/** Order by ▸ Deadline's drop targets: Today, This week, This month. */
+const DEADLINE_DROP = 'deadline-box:'
+type DueBox = 'day' | 'week' | 'month'
+const DEADLINE_LOOK: Record<DeadlineBox, { emoji: string; box: string; text: string }> = {
+  overdue: { emoji: '\u{23F0}', box: 'border-rose-500/40 bg-rose-500/5', text: 'text-rose-300' },
+  week: { emoji: '\u{1F4C6}', box: 'border-sky-500/40 bg-sky-500/5', text: 'text-sky-300' },
+  month: { emoji: '\u{1F5D3}\u{FE0F}', box: 'border-violet-500/40 bg-violet-500/5', text: 'text-violet-300' },
+  later: { emoji: '\u{23F3}', box: 'border-slate-700 bg-slate-900/40', text: 'text-slate-300' },
+}
+const DEADLINE_NAME = { overdue: 'todo.overdue_box', week: 'routine.week', month: 'routine.month', later: 'todo.later_box' } as const
+
+/**
+ * Order by ▸ Deadline's chips under the search's Add line (James, 2026-12-15:
+ * "treat quick tasks as due by end of [day/week/...]"): + Today, + This week,
+ * + This month, each adding what was typed due by the end of it.
+ */
+function DuePick({ text, month, onPick }: { text: string; month: boolean; onPick: (box: DueBox) => void }) {
+  const t = useT()
+  const title = text.trim().replace(/\s+/g, ' ')
+  if (!title) return null
+  const chips: { box: DueBox; name: string; look: { box: string; text: string } }[] = [
+    { box: 'day', name: t('routine.today'), look: TODAY_LOOK },
+    { box: 'week', name: t('routine.week'), look: DEADLINE_LOOK.week },
+    ...(month ? [{ box: 'month' as const, name: t('routine.month'), look: DEADLINE_LOOK.month }] : []),
+  ]
+  return (
+    <div className="border-b border-slate-800 pb-5">
+      <p className="mb-1.5 mt-1 text-xs font-medium text-slate-400">{t('todo.add_into_deadline')}</p>
+      <div role="group" aria-label={t('todo.add_into_deadline')} className={`grid max-w-sm gap-1.5 ${chips.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        {chips.map((c) => (
+          <button
+            key={c.box}
+            type="button"
+            onClick={() => onPick(c.box)}
+            aria-label={t('todo.add_into', { title, box: c.name })}
+            className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${c.look.box} ${c.look.text}`}
+          >
+            <span aria-hidden className="text-base font-semibold leading-none">+</span>
+            <span className="truncate">{c.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 /**
  * Each matrix box's look: an emoji, and a tint on its frame and name. Orange

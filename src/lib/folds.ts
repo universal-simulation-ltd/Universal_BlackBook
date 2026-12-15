@@ -22,10 +22,10 @@ const DEFAULTS_KEY = 'bb.fold.defaults'
 export const DAILY_OPEN_KEY = 'blackbook:todo-daily-open'
 
 /** The kinds of fold a long press can set a default for. */
-export type FoldKind = 'group' | 'tag' | 'daily' | 'snoozed' | 'done' | 'hidden' | 'deadline' | 'matrix' | 'later' | 'ongoing' | 'routine' | 'routineDone'
+export type FoldKind = 'group' | 'tag' | 'daily' | 'snoozed' | 'done' | 'hidden' | 'deadline' | 'matrix' | 'later' | 'ongoing' | 'routine' | 'routineDone' | 'deadlineBox'
 
 /** How each kind starts with no default set: only Daily is open. */
-const BUILT_IN: Record<FoldKind, boolean> = { group: false, tag: false, daily: false, snoozed: true, done: true, hidden: true, deadline: true, matrix: false, later: true, ongoing: false, routine: false, routineDone: true }
+const BUILT_IN: Record<FoldKind, boolean> = { group: false, tag: false, daily: false, snoozed: true, done: true, hidden: true, deadline: true, matrix: false, later: true, ongoing: false, routine: false, routineDone: true, deadlineBox: false }
 
 /** Tag groups' fold ids start with this (TodoView's TAG_FOLD_PREFIX). */
 export const TAG_FOLD_PREFIX = 'tag-group:'
@@ -45,6 +45,10 @@ export const NO_DEADLINE_FOLD = 'deadline-group:none'
 export const MATRIX_FOLD_PREFIX = 'matrix-box:'
 export const matrixFoldId = (box: string) => MATRIX_FOLD_PREFIX + box
 
+/** Order by ▸ Deadline's boxes (2026-12-15): Overdue, This week, This month, Later. Open to start. */
+export const DEADLINE_FOLD_PREFIX = 'deadline-box:'
+export const deadlineFoldId = (box: string) => DEADLINE_FOLD_PREFIX + box
+
 /** The Ongoing block's fold (James, 2026-12-15). Starts open. */
 export const ONGOING_FOLD = 'block-fold:ongoing'
 
@@ -61,6 +65,7 @@ export const kindOf = (id: string): FoldKind =>
   : id.startsWith(ROUTINE_FOLD_PREFIX) ? 'routine'
   : id === ONGOING_FOLD ? 'ongoing'
   : id === NO_DEADLINE_FOLD ? 'deadline'
+  : id.startsWith(DEADLINE_FOLD_PREFIX) ? 'deadlineBox'
   : id === MATRIX_FOLD_PREFIX + 'later' ? 'later'
   : id.startsWith(MATRIX_FOLD_PREFIX) ? 'matrix'
   : 'group'

@@ -291,6 +291,45 @@ export function dayBlock(todos: Todo[], today: Today, prepare: boolean): { day: 
   return any ? { day: iso, tomorrow: false } : { day: addDays(today, 1), tomorrow: true }
 }
 
+/**
+ * Order by ▸ Deadline's boxes (James, 2026-12-15: "do it similar to routines,
+ * with boxes for today, (keep prepare for tomorrow), week, month"). Today (or
+ * Prepare for tomorrow) is the Today block above them (dayBlock); the rest of
+ * the dated ones go by when they are due: Overdue, the rest of This week (weeks
+ * start on Monday, as in Routines), the rest of This month, and Later. A week
+ * that runs into next month keeps its days in This week.
+ */
+export const DEADLINE_BOXES = ['overdue', 'week', 'month', 'later'] as const
+export type DeadlineBox = (typeof DEADLINE_BOXES)[number]
+
+/** The last day of today, of this week (its Sunday) and of this month, as `YYYY-MM-DD`. */
+export function periodLastDays(today: Today): { day: string; week: string; month: string } {
+  const dow = new Date(Date.UTC(today.year, today.month - 1, today.day)).getUTCDay()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return {
+    day: isoDay(today),
+    week: addDays(today, (7 - dow) % 7),
+    month: `${today.year}-${p(today.month)}-${p(daysInMonth(today.month, today.year))}`,
+  }
+}
+
+/** Which box a deadline goes in. Today's own are the Today block's. */
+export function deadlineBoxOf(due: string, today: Today): DeadlineBox {
+  const end = periodLastDays(today)
+  if (due < end.day) return 'overdue'
+  if (due <= end.week) return 'week'
+  if (due <= end.month) return 'month'
+  return 'later'
+}
+
+/** The dated ones in their boxes, soonest first (latest first when `latest`); no deadline apart. */
+export function groupByDeadline(todos: Todo[], today: Today, latest = false): Record<DeadlineBox | 'none', Todo[]> {
+  const out: Record<DeadlineBox | 'none', Todo[]> = { overdue: [], week: [], month: [], later: [], none: [] }
+  const sorted = [...todos].sort((a, b) => (a.due ?? '').localeCompare(b.due ?? '') || a.createdAt - b.createdAt)
+  for (const x of latest ? sorted.reverse() : sorted) out[x.due ? deadlineBoxOf(x.due, today) : 'none'].push(x)
+  return out
+}
+
 export type SnoozeChoice = 'tomorrow' | 'next_week' | 'next_month'
 
 /**
