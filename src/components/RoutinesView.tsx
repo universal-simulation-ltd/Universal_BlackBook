@@ -8,7 +8,7 @@ import { Tick, useStrike } from './TodoView'
 import { AddTyped, ListSearch, openListSearch } from './ListSearch'
 import { usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
-import { daysLeft, isDone, compareRoutines, PERIODS, type Period, type Routine } from '../lib/routines'
+import { daysLeft, isDone, compareRoutines, periodEnd, PERIODS, type Period, type Routine } from '../lib/routines'
 import { ROUTINE_DONE_PREFIX, ROUTINE_FOLD_PREFIX, setFolds, useFolds } from '../lib/folds'
 import { useRoutineStore } from '../stores/routineStore'
 import { useT, type Key } from '../i18n'
@@ -220,6 +220,7 @@ export function RoutinesView() {
               {name}
             </span>
             {left > 0 && <span className="text-xs text-slate-500">{t.plural('routine.days_left', left)}</span>}
+            {every === 'day' && <UntilMidnight />}
             {!empty && (
               <span className={`ml-auto text-xs tabular-nums ${open.length ? 'text-slate-400' : 'text-emerald-300'}`}>
                 {open.length ? t.plural('routine.to_do', open.length) : t('routine.all_done')}
@@ -338,6 +339,27 @@ export function RoutinesView() {
 
       {editing && <RoutineForm key={editing} id={editing} onDelete={(r) => removeWithUndo([r])} />}
     </div>
+  )
+}
+
+/**
+ * Today's time left, counting down to midnight each second (James,
+ * 2026-12-15: "X hours left and counting down until midnight. Also put the
+ * minutes and the seconds"). Its own tick, so only this line redraws.
+ */
+function UntilMidnight() {
+  const t = useT()
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+  const left = Math.max(0, Math.floor((periodEnd('day', now) - now) / 1000))
+  const two = (n: number) => String(n).padStart(2, '0')
+  return (
+    <span className="text-xs tabular-nums text-slate-500" role="timer" aria-live="off">
+      {t('routine.time_left', { h: String(Math.floor(left / 3600)), m: two(Math.floor(left / 60) % 60), s: two(left % 60) })}
+    </span>
   )
 }
 
