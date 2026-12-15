@@ -426,7 +426,7 @@ export function TodoView() {
     (orderBy === 'tag'
       ? tagGroups.find((g) => !folds.has(tagFoldId(g)))?.items[0]
       : quads
-        ? (['unsorted', ...QUADRANTS] as const).filter((b) => !folds.has(matrixFoldId(b))).map((b) => quads[b][0]).find(Boolean)
+        ? ([...QUADRANTS, 'unsorted'] as const).filter((b) => !folds.has(matrixFoldId(b))).map((b) => quads[b][0]).find(Boolean)
         : (ordered[0] ?? (folds.has(NO_DEADLINE_FOLD) ? undefined : noDeadline[0])))
   const current = layout === 'detail' ? (open.find((x) => x.id === picked) ?? firstShown ?? open[0]) : undefined
   // The groups on show that have a fold: list and detail's open ones are
@@ -435,7 +435,7 @@ export function TodoView() {
   const foldable = [
     ...(orderBy === 'tag' ? tagGroups.map(tagFoldId) : []),
     ...(noDeadline.length ? [NO_DEADLINE_FOLD] : []),
-    ...(quads ? (['unsorted', ...QUADRANTS] as const).filter((b) => quads[b].length).map(matrixFoldId) : []),
+    ...(quads ? ([...QUADRANTS, 'unsorted'] as const).filter((b) => quads[b].length).map(matrixFoldId) : []),
     ...onShow.filter((x) => x.items?.length && !(layout === 'detail' && !x.doneAt && open.includes(x))).map((x) => x.id),
   ]
 
@@ -700,8 +700,9 @@ export function TodoView() {
    */
   const matrixBoard = (groups: Record<MatrixBox, Todo[]>, look: Look, cls: string, stack: boolean) => {
     const two = matrixWide && !stack
-    // Uncategorised (James, 2026-12-15): the open ones not placed yet, above
-    // the grid while there are any. Every section folds; Later starts shut.
+    // Uncategorised (James, 2026-12-15): the open ones not placed yet, under
+    // the four boxes (above Done) while there are any. Every section folds;
+    // Later starts shut.
     const section = (b: MatrixBox) => {
       const items = groups[b]
       const over = drag?.target?.id === QUADRANT_DROP + b
@@ -762,8 +763,8 @@ export function TodoView() {
     }
     return (
       <div className="space-y-3">
-        {groups.unsorted.length > 0 && section('unsorted')}
         <div className={two ? 'grid grid-cols-2 items-stretch gap-3' : 'space-y-3'}>{QUADRANTS.map(section)}</div>
+        {groups.unsorted.length > 0 && section('unsorted')}
       </div>
     )
   }
