@@ -483,6 +483,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'routine.daily': "Her gün",
   'routine.weekly': "Her hafta",
   'routine.monthly': "Her ay",
+  'routine.once': "Tek seferlik",
   'todo.add_into': "“{title}” öğesini {box} kutusuna ekle",
   'todo.no_deadline': "Son tarih yok",
   'todo.soonest_first': "Önce en yakın",

@@ -18,9 +18,12 @@ const LOOK: Record<Period, { emoji: string; box: string; text: string }> = {
   day: { emoji: '\u{2600}\u{FE0F}', box: 'border-amber-400/40 bg-amber-400/5', text: 'text-amber-300' },
   week: { emoji: '\u{1F4C6}', box: 'border-sky-500/40 bg-sky-500/5', text: 'text-sky-300' },
   month: { emoji: '\u{1F5D3}\u{FE0F}', box: 'border-violet-500/40 bg-violet-500/5', text: 'text-violet-300' },
+  once: { emoji: '\u{1F4CC}', box: 'border-slate-700 bg-slate-900/40', text: 'text-slate-300' },
 }
-const NAME: Record<Period, Key> = { day: 'routine.today', week: 'routine.week', month: 'routine.month' }
-const EVERY: Record<Period, Key> = { day: 'routine.daily', week: 'routine.weekly', month: 'routine.monthly' }
+const NAME: Record<Period, Key> = { day: 'routine.today', week: 'routine.week', month: 'routine.month', once: 'routine.once' }
+const EVERY: Record<Period, Key> = { day: 'routine.daily', week: 'routine.weekly', month: 'routine.monthly', once: 'routine.once' }
+/** The search's chips: the repeating ones. Return, or Add, makes a one-off. */
+const REPEATS = PERIODS.filter((p) => p !== 'once')
 
 /**
  * Now, kept fresh: every minute, and as the app comes back to the front, so
@@ -75,10 +78,11 @@ export function RoutinesView() {
   // The search at the top (James, 2026-12-15: "pull down to have the quick
   // add and then choose whether it's daily, weekly, monthly, like you would
   // in the matrix"): it finds routines, and what is typed is added with
-  // Return (every day) or straight into a period from the chips under it.
+  // Return as a one-off (the matrix's Uncategorised), or straight into a
+  // period from the chips under it.
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
-  const addTyped = (text: string, every: Period = 'day') => {
+  const addTyped = (text: string, every: Period = 'once') => {
     if (!text.trim()) return
     void add(text, every)
     setQuery('')
@@ -149,8 +153,10 @@ export function RoutinesView() {
     const shut = folds.has(fold)
     const doneFold = ROUTINE_DONE_PREFIX + every
     const doneShut = folds.has(doneFold)
-    const left = daysLeft(every, now)
+    const left = every === 'week' || every === 'month' ? daysLeft(every, now) : 0
     const empty = open.length + done.length === 0
+    // One-offs, like the matrix's Uncategorised, show only when there are some.
+    if (every === 'once' && empty) return null
     return (
       <section key={every} aria-label={name} className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${lk.box}`}>
         <h2 className="px-0.5 pb-1">
@@ -167,7 +173,7 @@ export function RoutinesView() {
               <span aria-hidden>{lk.emoji} </span>
               {name}
             </span>
-            {every !== 'day' && <span className="text-xs text-slate-500">{t.plural('routine.days_left', left)}</span>}
+            {left > 0 && <span className="text-xs text-slate-500">{t.plural('routine.days_left', left)}</span>}
             {!empty && (
               <span className={`ml-auto text-xs tabular-nums ${open.length ? 'text-slate-400' : 'text-emerald-300'}`}>
                 {open.length ? t.plural('routine.to_do', open.length) : t('routine.all_done')}
@@ -237,7 +243,7 @@ export function RoutinesView() {
       <AddTyped text={query} onAdd={(text) => addTyped(text)} />
       {query.trim() && (
         <div role="group" aria-label={t('routine.how_often')} className="-mt-2 grid max-w-md grid-cols-3 gap-1.5">
-          {PERIODS.map((p) => (
+          {REPEATS.map((p) => (
             <button
               key={p}
               type="button"

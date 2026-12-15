@@ -483,6 +483,7 @@ export const appPtPT: Partial<Record<AppKey, string>> = {
   'routine.daily': "Todos os dias",
   'routine.weekly': "Todas as semanas",
   'routine.monthly': "Todos os meses",
+  'routine.once': "Uma só vez",
   'todo.add_into': "Adicionar “{title}” a {box}",
   'todo.no_deadline': "Sem prazo",
   'todo.soonest_first': "Mais próximos primeiro",

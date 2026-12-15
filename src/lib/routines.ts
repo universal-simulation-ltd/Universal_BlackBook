@@ -2,7 +2,11 @@
 // up commitments. So daily I want to do this, weekly I want to do that,
 // monthly I want to do this, and then a view which shows you which things you
 // still need to do for today, this week, this month"). A routine is a thing
-// you have committed to doing once every day, week or month.
+// you have committed to doing once every day, week or month. One with no
+// period is a one-off (James, 2026-12-15: "if it's uncategorized, have it
+// just as a one-off category"): done once, it stays done.
+//
+// An older build reads a one-off as every day (toRoutine's fallback).
 //
 // Done is worked out, never renewed: a routine keeps the moment it was last
 // ticked (`doneAt`), and it is done while that moment falls in the period on
@@ -13,9 +17,11 @@
 // build reading the to-do list would show a weekly routine as a plain to-do,
 // and Clear done would delete it.
 
-/** How often: the period a routine is done once in. */
-export const PERIODS = ['day', 'week', 'month'] as const
+/** How often: the period a routine is done once in, or `once`, a one-off. */
+export const PERIODS = ['day', 'week', 'month', 'once'] as const
 export type Period = (typeof PERIODS)[number]
+/** A period that comes round again. */
+export type Repeat = Exclude<Period, 'once'>
 
 export interface Routine {
   id: string
@@ -36,7 +42,7 @@ const isPeriod = (v: unknown): v is Period => typeof v === 'string' && (PERIODS 
  * Local midnight at the start of the period `now` falls in. Weeks start on a
  * Monday (the UK's, and ISO 8601's, week).
  */
-export function periodStart(every: Period, now = Date.now()): number {
+export function periodStart(every: Repeat, now = Date.now()): number {
   const d = new Date(now)
   d.setHours(0, 0, 0, 0)
   if (every === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
@@ -45,7 +51,7 @@ export function periodStart(every: Period, now = Date.now()): number {
 }
 
 /** Local midnight at the start of the NEXT period: when this one ends. */
-export function periodEnd(every: Period, now = Date.now()): number {
+export function periodEnd(every: Repeat, now = Date.now()): number {
   const d = new Date(periodStart(every, now))
   if (every === 'day') d.setDate(d.getDate() + 1)
   else if (every === 'week') d.setDate(d.getDate() + 7)
@@ -54,7 +60,7 @@ export function periodEnd(every: Period, now = Date.now()): number {
 }
 
 /** Calendar days left in the period, today included: 1 on a Sunday for a week. */
-export function daysLeft(every: Period, now = Date.now()): number {
+export function daysLeft(every: Repeat, now = Date.now()): number {
   const today = periodStart('day', now)
   let n = 0
   // Counted day by day, so a clock change (a 23- or 25-hour day) still counts as one.
@@ -62,8 +68,9 @@ export function daysLeft(every: Period, now = Date.now()): number {
   return n
 }
 
-/** Done in the period on now. */
+/** Done in the period on now; a one-off, done at all. */
 export function isDone(r: Pick<Routine, 'every' | 'doneAt'>, now = Date.now()): boolean {
+  if (r.every === 'once') return r.doneAt !== undefined
   return r.doneAt !== undefined && r.doneAt >= periodStart(r.every, now) && r.doneAt < periodEnd(r.every, now)
 }
 

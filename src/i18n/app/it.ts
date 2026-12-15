@@ -483,6 +483,7 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'routine.daily': "Ogni giorno",
   'routine.weekly': "Ogni settimana",
   'routine.monthly': "Ogni mese",
+  'routine.once': "Una tantum",
   'todo.add_into': "Aggiungi «{title}» a {box}",
   'todo.no_deadline': "Senza scadenza",
   'todo.soonest_first': "Più vicine prima",

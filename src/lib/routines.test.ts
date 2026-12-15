@@ -59,6 +59,7 @@ describe('reading and merging', () => {
   it('reads what it can and drops the rest', () => {
     expect(toRoutine({ id: 'a', title: 'Run', every: 'week', createdAt: 1, updatedAt: 2 })).toEqual({ id: 'a', title: 'Run', every: 'week', createdAt: 1, updatedAt: 2 })
     expect(toRoutine({ id: 'b', title: 'X', every: 'year', createdAt: 1 })?.every).toBe('day')
+    expect(toRoutine({ id: 'c', title: 'X', every: 'once', createdAt: 1 })?.every).toBe('once')
     expect(toRoutine({ title: 'no id' })).toBeNull()
     expect(toRoutines([{ id: 'a' }, { id: 'a' }, null, 'x'])).toHaveLength(1)
     expect(toRoutines('nope')).toEqual([])
@@ -78,5 +79,12 @@ describe('the backup file', () => {
     const data = parseBackup({ contacts: [], routines: [{ id: 'r1', title: 'Run', every: 'week', doneAt: 5, createdAt: 1, updatedAt: 5 }, { bad: true }] })!
     expect(data.routines).toEqual([{ id: 'r1', title: 'Run', every: 'week', doneAt: 5, createdAt: 1, updatedAt: 5 }])
     expect(parseBackup({ contacts: [] })!.routines).toBeNull()
+  })
+})
+
+describe('one-off routines', () => {
+  it('stay done once ticked, whenever that was', () => {
+    expect(isDone({ every: 'once' }, at(2026, 12, 15))).toBe(false)
+    expect(isDone({ every: 'once', doneAt: at(2025, 1, 1) }, at(2026, 12, 15))).toBe(true)
   })
 })

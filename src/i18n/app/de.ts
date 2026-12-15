@@ -483,6 +483,7 @@ export const appDe: Partial<Record<AppKey, string>> = {
   'routine.daily': "Jeden Tag",
   'routine.weekly': "Jede Woche",
   'routine.monthly': "Jeden Monat",
+  'routine.once': "Einmalig",
   'todo.add_into': "„{title}“ zu {box} hinzufügen",
   'todo.no_deadline': "Keine Frist",
   'todo.soonest_first': "Früheste zuerst",

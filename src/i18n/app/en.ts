@@ -533,6 +533,7 @@ export const appEn = {
   'routine.daily': "Every day",
   'routine.weekly': "Every week",
   'routine.monthly': "Every month",
+  'routine.once': "One-off",
   'todo.add_into': "Add “{title}” to {box}",
   'todo.no_deadline': "No deadline",
   'todo.soonest_first': "Soonest first",
