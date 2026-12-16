@@ -17,6 +17,7 @@ import {
 import { UsageTracker } from '@unisim/sdk'
 import ProductLogo from './components/Header/ProductLogo'
 import AppMenu from './components/Header/AppMenu'
+import { KNOWLEDGE_BASE } from './knowledge'
 import { TagManager } from './components/TagManager'
 import { CloudPanel } from './components/CloudPanel'
 import { ContactForm } from './components/ContactForm'
@@ -250,7 +251,10 @@ export default function App() {
         productLogo={<ProductLogo />}
         productHomeHref={import.meta.env.BASE_URL}
         about={APP_ABOUT}
-        actions={
+        // Tune this app ▸ Advanced, and the knowledge base at Tune's foot
+        // (SDK 0.308.0; both were the actions pill's Advanced section).
+        knowledgeBase={KNOWLEDGE_BASE}
+        advanced={
           <AppMenu
             theme={theme}
             onTags={() => setPanel('tags')}

@@ -1,8 +1,8 @@
-import { AdvancedMenu, AdvancedMenuItem } from '@unisim/sdk'
-import { KNOWLEDGE_BASE } from '../../knowledge'
+import { AdvancedMenuItem } from '@unisim/sdk'
 import { useT } from '../../i18n'
 
-// The per-app rows that slot into <UniversalAppsNavBar />'s `actions` prop —
+// The rows of Tune this app ▸ Advanced: <UniversalAppsNavBar />'s `advanced`
+// prop since SDK 0.308.0 (they were the actions pill's Advanced section) —
 // ROWS ONLY, no trigger and no panel of its own. Inline styles match the SDK
 // dropdown's own row rhythm (8px/14px, 13px labels); these render inside SDK
 // chrome, not ours.
@@ -39,11 +39,9 @@ export default function AppMenu({
   const t = useT()
   return (
     <>
-      {/* Advanced — the SDK's own category, so every app in the suite has one in
-          the same place, and whatever goes in it next is one change rather than
-          nineteen. The knowledge base goes HERE, not on the navbar: the navbar's
-          `knowledgeBase` would draw a second Advanced section under this one. */}
-      <AdvancedMenu theme={theme} knowledgeBase={KNOWLEDGE_BASE}>
+      {/* Tune this app ▸ Advanced (SDK 0.308.0, James 2026-12-16: Advanced and
+          the knowledge base moved out of the actions pill into Tune). The
+          knowledge base is the navbar's `knowledgeBase`, at Tune's foot. */}
         {/* Tags moved in here too (owner's call, 2026-09-17: "tags can move
             into advanced, you can manage them from normal use and adding
             contacts etc"). Tags are made and applied while adding or editing a
@@ -92,7 +90,6 @@ export default function AppMenu({
           label={t('tune_delete_all')}
           onSelect={onDeleteAll}
         />
-      </AdvancedMenu>
     </>
   )
 }
