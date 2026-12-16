@@ -8,6 +8,7 @@
 
 import { useState, type ReactNode } from 'react'
 import {
+  ChipGroup,
   LANGUAGE_LABELS,
   SUPPORTED_LANGUAGES,
   useGlobalPreferences,
@@ -26,6 +27,8 @@ import { usePanelStore, type Panel } from '../stores/panelStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useThemeStore } from '../stores/themeStore'
 import { AccountGroup } from './Account'
+import { PickChip } from '../components/SuiteChips'
+import { fieldInput, fieldWrap } from '../components/ui'
 import { OpenSourceNote } from '../components/OpenSourceNote'
 import { Credit } from './Credit'
 import { useT, type Key } from '../i18n'
@@ -207,15 +210,16 @@ function Appearance() {
     { value: 'system', label: 'theme_system' },
   ]
   return (
-    <div role="group" aria-label={t('theme_label')}>
+    <div>
       <p className="mb-2 text-[15px] font-medium text-slate-100">{t('theme_label')}</p>
-      <div className="bb-segs">
+      {/* The suite's slanted chips, joined into one set (James, 2026-12-16). */}
+      <ChipGroup join role="radiogroup" aria-label={t('theme_label')} className="flex-nowrap">
         {options.map((o) => (
-          <button key={o.value} type="button" aria-pressed={pref === o.value} onClick={() => choose(o.value)}>
+          <PickChip key={o.value} role="radio" selected={pref === o.value} onClick={() => choose(o.value)} className="flex-1 justify-center">
             {t(o.label)}
-          </button>
+          </PickChip>
         ))}
-      </div>
+      </ChipGroup>
     </div>
   )
 }
@@ -233,9 +237,11 @@ function LanguageRow() {
   return (
     <label className="block">
       <span className="mb-2 block text-[15px] font-medium text-slate-100">{t('language_label')}</span>
-      <select
-        className="w-full min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-[16px] text-slate-100"
-        value={value}
+      {/* The suite's slanted field, as every entry field (James, 2026-12-16). */}
+      <span className={`${fieldWrap} min-h-[44px] w-full`}>
+        <select
+          className={`${fieldInput} appearance-none text-[16px]`}
+          value={value}
         onChange={(e) => {
           const v = e.target.value
           if (split) setAppLanguage(v ? (v as Language) : null)
@@ -251,7 +257,11 @@ function LanguageRow() {
             {LANGUAGE_LABELS[code] ?? code}
           </option>
         ))}
-      </select>
+        </select>
+        <svg aria-hidden="true" viewBox="0 0 12 12" className="pointer-events-none h-3 w-3 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 4.5 6 7.5l3-3" />
+        </svg>
+      </span>
     </label>
   )
 }

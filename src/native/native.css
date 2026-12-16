@@ -556,29 +556,6 @@ html.bb-phone body {
   padding: 12px 14px;
 }
 
-/* A segmented control: Light · Dark · Match my device. */
-.bb-segs {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--color-slate-800);
-}
-.bb-segs button {
-  min-height: 40px;
-  border-radius: 9px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-slate-400);
-}
-.bb-segs button[aria-pressed='true'] {
-  background: var(--color-slate-900);
-  color: var(--color-slate-100);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-
 /* The bottom of Tune and About: who made it, in the book's own words. */
 .bb-credit {
   margin: 28px 8px 0;
