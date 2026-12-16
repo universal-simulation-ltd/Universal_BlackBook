@@ -291,6 +291,11 @@ export function TodoView() {
   const keepBoard = emptyMatrix || emptyDay
   // Two by two where there is the room; a phone stacks the four boxes.
   const matrixWide = useMediaQuery(phoneScreens() ? TABLET_QUERY : '(min-width: 768px)')
+  // A phone held sideways: Order by ▸ Matrix shows the whole matrix, the four
+  // boxes filling the screen between the bars, each scrolling on its own
+  // (James, 2026-12-16: "Try whole matrix view"). Not while searching.
+  const sideways = useMediaQuery('(orientation: landscape) and (max-height: 500px)')
+  const wholeMatrix = phoneScreens() && sideways && orderBy === 'matrix' && !query.trim()
   // Order by ▸ Name, A to Z or Z to A (James, 2026-12-10: "show a small icon
   // to switch between A-Z and Z-A"); kept on this device.
   const [nameDesc, flipName] = useStoredFlag(TODO_NAME_DESC_KEY)
@@ -826,6 +831,7 @@ export function TodoView() {
    */
   const matrixBoard = (groups: Record<MatrixBox, Todo[]>, look: Look, cls: string, stack: boolean) => {
     const two = matrixWide && !stack
+    const whole = wholeMatrix && !stack
     // Uncategorised (James, 2026-12-15): the open ones not placed yet, under
     // the four boxes (above Done) while there are any. Every section folds;
     // Later starts shut.
@@ -833,7 +839,8 @@ export function TodoView() {
       const items = groups[b]
       const over = drag?.target?.id === QUADRANT_DROP + b
       const fold = matrixFoldId(b)
-      const shut = folds.has(fold)
+      // The whole matrix keeps every box open: a folded one would leave a hole.
+      const shut = !whole && folds.has(fold)
       const lk = b === 'unsorted' ? UNSORTED_LOOK : QUADRANT_LOOK[b]
       const name = b === 'unsorted' ? t('todo.unsorted') : mx.box(b)
       const note = b === 'unsorted' ? t('todo.unsorted_note') : mx.note(b)
@@ -844,7 +851,7 @@ export function TodoView() {
           key={b}
           data-quadrant={b}
           aria-label={`${name}, ${note}`}
-          className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${lk.box} ${over ? 'ring-2 ring-orange-400' : ''}`}
+          className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${whole ? 'min-h-0 overflow-y-auto overscroll-contain' : ''} ${lk.box} ${over ? 'ring-2 ring-orange-400' : ''}`}
         >
           {blockHead(`block:${b}`, name, lk.box,
           <h2 className="px-0.5 pb-1">
@@ -871,7 +878,7 @@ export function TodoView() {
               with Return, or straight into a box from the small matrix under
               it (QuadrantPick). A box with to-dos needs no +: by then the
               search is how you add. */}
-          {!shut && items.length === 0 && (
+          {!shut && !whole && items.length === 0 && (
             <button
               type="button"
               onClick={openListSearch}
@@ -889,7 +896,7 @@ export function TodoView() {
     }
     return (
       <div className="space-y-3">
-        <div className={two ? 'grid grid-cols-2 items-stretch gap-3' : 'space-y-3'}>{QUADRANTS.map(section)}</div>
+        <div className={whole ? 'bb-wholegrid' : two ? 'grid grid-cols-2 items-stretch gap-3' : 'space-y-3'}>{QUADRANTS.map(section)}</div>
         {groups.unsorted.length > 0 && section('unsorted')}
       </div>
     )

@@ -153,6 +153,35 @@ html.bb-phone body {
   display: block;
   height: 140px;
 }
+/* Order by ▸ Matrix on a phone held sideways (TodoView ▸ wholeMatrix): the
+   four boxes fill the screen between the top bar and the tab bar, two by two,
+   each scrolling on its own (James, 2026-12-16: "Try whole matrix view"). It
+   covers the rest of the page, which stays as it was for turning back. */
+.bb-wholegrid {
+  position: fixed;
+  z-index: 38;
+  top: calc(env(safe-area-inset-top) + var(--bb-bar-h) + 8px);
+  bottom: calc(env(safe-area-inset-bottom) + var(--bb-tabs-h) + 8px);
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.bb-wholegrid::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-slate-950);
+}
+html:has(.bb-wholegrid) {
+  overflow: hidden;
+}
+.bb-main:has(.bb-wholegrid) .bb-orderbar {
+  display: none;
+}
 /* The To-do tab's List and detail pane (an iPad) sticks below the bar too. */
 .bb-main .bb-detail {
   top: calc(env(safe-area-inset-top) + var(--bb-bar-h) + 14px);
