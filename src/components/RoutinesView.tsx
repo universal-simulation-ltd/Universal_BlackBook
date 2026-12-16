@@ -8,7 +8,7 @@ import { opaqueTint, Tick, useStrike } from './TodoView'
 import { AddTyped, ListSearch, openListSearch } from './ListSearch'
 import { usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
-import { daysLeft, isDone, compareRoutines, periodEnd, PERIODS, type Period, type Routine } from '../lib/routines'
+import { daysLeft, isDone, isOverdue, compareRoutines, periodEnd, PERIODS, type Period, type Routine } from '../lib/routines'
 import { ROUTINE_DONE_PREFIX, ROUTINE_FOLD_PREFIX, setFolds, useFolds } from '../lib/folds'
 import { useRoutineStore } from '../stores/routineStore'
 import { useT, type Key } from '../i18n'
@@ -21,6 +21,13 @@ const LOOK: Record<Period, { emoji: string; box: string; text: string }> = {
   month: { emoji: '\u{1F5D3}\u{FE0F}', box: 'border-violet-500/40 bg-violet-500/5', text: 'text-violet-300' },
   once: { emoji: '\u{1F4CC}', box: 'border-slate-700 bg-slate-900/40', text: 'text-slate-300' },
 }
+/**
+ * The Overdue block at the top (James, 2026-12-16: "a 🚨 Overdue section at
+ * the top which contains any tasks not done within the time frame today,
+ * month etc. Only show the group if there's tasks overdue though").
+ */
+const OVERDUE_LOOK = { emoji: '\u{1F6A8}', box: 'border-rose-500/40 bg-rose-500/5', text: 'text-rose-300' }
+const OVERDUE_FOLD = ROUTINE_FOLD_PREFIX + 'overdue'
 /** A block whose routines are all ticked off, and not just empty: a sunny green. */
 const CHEER_BOX = 'border-emerald-400/60 bg-emerald-400/10'
 const NAME: Record<Period, Key> = { day: 'routine.today', week: 'routine.week', month: 'routine.month', once: 'routine.once' }
@@ -97,23 +104,30 @@ export function RoutinesView() {
     void remove(xs.map((x) => x.id))
   }
 
-  const blocks = useMemo(
-    () =>
-      PERIODS.map((every) => {
-        const mine = routines.filter((r) => r.every === every && (!q || r.title.toLowerCase().includes(q)))
+  // Overdue ones move up into their own block, daily first, and out of their
+  // period's; ticked, one is done for this period and drops back down.
+  const { blocks, overdue } = useMemo(() => {
+    const found = routines.filter((r) => !q || r.title.toLowerCase().includes(q))
+    const late = found.filter((r) => isOverdue(r, now))
+    return {
+      overdue: late.sort((a, b) => PERIODS.indexOf(a.every) - PERIODS.indexOf(b.every) || compareRoutines(a, b)),
+      blocks: PERIODS.map((every) => {
+        const mine = found.filter((r) => r.every === every)
         return {
           every,
-          open: mine.filter((r) => !isDone(r, now)).sort(compareRoutines),
+          open: mine.filter((r) => !isDone(r, now) && !late.includes(r)).sort(compareRoutines),
+          /** Still to do this period, but shown up in Overdue. */
+          late: late.filter((r) => r.every === every).length,
           done: mine.filter((r) => isDone(r, now)).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
         }
       }),
-    [routines, now, q],
-  )
+    }
+  }, [routines, now, q])
   // Hold to select (the phone's rule): the rows on show, in the order shown.
-  const shownIds = blocks.flatMap((b) => {
+  const shownIds = [...(folds.has(OVERDUE_FOLD) ? [] : overdue.map((r) => r.id)), ...blocks.flatMap((b) => {
     if (folds.has(ROUTINE_FOLD_PREFIX + b.every)) return []
     return [...b.open, ...(folds.has(ROUTINE_DONE_PREFIX + b.every) ? [] : b.done)].map((r) => r.id)
-  })
+  })]
   const sel = useHoldSelect(shownIds, Boolean(kit))
   const byId = new Map(routines.map((r) => [r.id, r]))
 
@@ -141,7 +155,8 @@ export function RoutinesView() {
   // The block a lifted routine would land in, lit while it is over it.
   const overBlock = drag?.target ? (drag.target.id.startsWith(BLOCK_DROP) ? drag.target.id.slice(BLOCK_DROP.length) : byId.get(drag.target.id)?.every) : undefined
 
-  const row = (r: Routine) => {
+  /** `tagged`: in Overdue, which mixes periods, it says how often. */
+  const row = (r: Routine, tagged = false) => {
     const done = isDone(r, now)
     const title = r.title || t('c.untitled')
     return (
@@ -180,6 +195,7 @@ export function RoutinesView() {
             lifted={drag?.id === r.id}
             onHold={sel.selecting ? undefined : dragStart(r.id)}
             onGripDown={web ? gripDown(r.id) : undefined}
+            tag={tagged ? { text: t(EVERY[r.every]), className: LOOK[r.every].text } : undefined}
           />
         </SwipeItem>
       </li>
@@ -192,8 +208,9 @@ export function RoutinesView() {
   const openBefore = useRef<Partial<Record<Period, number>>>({})
   useEffect(() => {
     for (const b of blocks) {
-      if (b.open.length === 0 && b.done.length > 0 && (openBefore.current[b.every] ?? 0) > 0) setBurst(b.every)
-      openBefore.current[b.every] = b.open.length
+      const left = b.open.length + b.late
+      if (left === 0 && b.done.length > 0 && (openBefore.current[b.every] ?? 0) > 0) setBurst(b.every)
+      openBefore.current[b.every] = left
     }
   }, [blocks])
   useEffect(() => {
@@ -202,7 +219,7 @@ export function RoutinesView() {
     return () => window.clearTimeout(id)
   }, [burst])
 
-  const block = ({ every, open, done }: (typeof blocks)[number]) => {
+  const block = ({ every, open, late, done }: (typeof blocks)[number]) => {
     const lk = LOOK[every]
     const name = t(NAME[every])
     const fold = ROUTINE_FOLD_PREFIX + every
@@ -210,7 +227,9 @@ export function RoutinesView() {
     const doneFold = ROUTINE_DONE_PREFIX + every
     const doneShut = folds.has(doneFold)
     const left = every === 'week' || every === 'month' ? daysLeft(every, now) : 0
-    const empty = open.length + done.length === 0
+    const empty = open.length + late + done.length === 0
+    // Still to do this period, its overdue ones (up in Overdue) included.
+    const toDo = open.length + late
     // One-offs, like the matrix's Uncategorised, show only when there are
     // some, or while a routine is lifted, to be dropped in.
     if (every === 'once' && empty && !drag) return null
@@ -218,7 +237,7 @@ export function RoutinesView() {
     if (q && empty && !drag) return null
     // All ticked off, not just empty (James, 2026-12-15: "change the style of
     // the card to celebrate that … quite jolly"): green, with a pixel sun.
-    const cheer = !empty && open.length === 0
+    const cheer = !empty && toDo === 0
     const box = cheer ? CHEER_BOX : lk.box
     return (
       <section
@@ -244,18 +263,22 @@ export function RoutinesView() {
             </span>
             {left > 0 && <span className="text-xs text-slate-500">{t.plural('routine.days_left', left)}</span>}
             {/* Not once today's are all done (James, 2026-12-15): nothing left to race. */}
-            {every === 'day' && open.length > 0 && <UntilMidnight />}
+            {every === 'day' && toDo > 0 && <UntilMidnight />}
             {!empty && (
-              <span className={`ml-auto inline-flex items-center gap-1.5 self-center text-xs tabular-nums ${open.length ? 'text-slate-400' : 'font-semibold text-emerald-300'}`}>
+              <span className={`ml-auto inline-flex items-center gap-1.5 self-center text-xs tabular-nums ${toDo ? 'text-slate-400' : 'font-semibold text-emerald-300'}`}>
                 {cheer && <PixelSun burst={burst === every} />}
-                {open.length ? t.plural('routine.to_do', open.length) : t('routine.all_done')}
+                {/* Its overdue ones are up in Overdue: said in red, not counted as here. */}
+                {open.length > 0 && t.plural('routine.to_do', open.length)}
+                {open.length > 0 && late > 0 && <span aria-hidden>·</span>}
+                {late > 0 && <span className={OVERDUE_LOOK.text}>{t.plural('routine.overdue', late)}</span>}
+                {!toDo && t('routine.all_done')}
               </span>
             )}
           </LongPressButton>
         </h2>
         {!shut && (
           <>
-            {open.length > 0 && <ul>{open.map(row)}</ul>}
+            {open.length > 0 && <ul>{open.map((r) => row(r))}</ul>}
             {done.length > 0 && (
               <div className={open.length ? 'mt-1' : ''}>
                 <LongPressButton
@@ -269,7 +292,7 @@ export function RoutinesView() {
                   </svg>
                   <span className="tabular-nums">{t('todo.done_count', { count: done.length })}</span>
                 </LongPressButton>
-                {!doneShut && <ul>{done.map(row)}</ul>}
+                {!doneShut && <ul>{done.map((r) => row(r))}</ul>}
               </div>
             )}
             {/* An empty block has a +, which opens the search to type into
@@ -289,6 +312,40 @@ export function RoutinesView() {
             )}
           </>
         )}
+      </section>
+    )
+  }
+
+  // Not a place to drop a lifted routine: it holds what is late, whatever its period.
+  const overdueBlock = () => {
+    if (!overdue.length) return null
+    const shut = folds.has(OVERDUE_FOLD)
+    const name = t('todo.overdue_box')
+    return (
+      <section
+        key="overdue"
+        aria-label={name}
+        className={`bb-solidfront rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${OVERDUE_LOOK.box}`}
+        style={{ '--bb-front': opaqueTint(OVERDUE_LOOK.box) } as CSSProperties}
+      >
+        <h2 className="px-0.5 pb-1">
+          <LongPressButton
+            onClick={() => setFolds([OVERDUE_FOLD], !shut)}
+            onLong={() => foldAsDefault(['routine'], !shut)}
+            aria-expanded={!shut}
+            className="flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+          >
+            <svg viewBox="0 0 16 16" className={`h-3 w-3 shrink-0 self-center text-slate-500 transition-transform ${shut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
+              <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
+            </svg>
+            <span className={`text-sm font-semibold ${OVERDUE_LOOK.text}`}>
+              <span aria-hidden>{OVERDUE_LOOK.emoji} </span>
+              {name}
+            </span>
+            <span className="ml-auto self-center text-xs tabular-nums text-slate-400">{t.plural('routine.to_do', overdue.length)}</span>
+          </LongPressButton>
+        </h2>
+        {!shut && <ul>{overdue.map((r) => row(r, true))}</ul>}
       </section>
     )
   }
@@ -348,7 +405,10 @@ export function RoutinesView() {
       )}
 
       <SwipeGroup>
-        <div className="space-y-3">{blocks.map(block)}</div>
+        <div className="space-y-3">
+          {overdueBlock()}
+          {blocks.map(block)}
+        </div>
       </SwipeGroup>
 
       {doneUndo.item && !undo.item && (
@@ -436,9 +496,12 @@ function RoutineRow({
   lifted,
   onHold,
   onGripDown,
+  tag,
 }: {
   title: string
   done: boolean
+  /** A small label after the name: how often, in that period's colour. */
+  tag?: { text: string; className: string }
   onTick: () => void
   onOpen: () => void
   onStrike?: () => void
@@ -483,6 +546,7 @@ function RoutineRow({
         <span className="break-words" style={strike.style}>
           {title}
         </span>
+        {tag && <span className={`ml-2 whitespace-nowrap text-xs ${tag.className}`}>{tag.text}</span>}
       </button>
       {onGripDown && (
         <span

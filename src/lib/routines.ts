@@ -74,6 +74,23 @@ export function isDone(r: Pick<Routine, 'every' | 'doneAt'>, now = Date.now()): 
   return r.doneAt !== undefined && r.doneAt >= periodStart(r.every, now) && r.doneAt < periodEnd(r.every, now)
 }
 
+/**
+ * Overdue (James, 2026-12-16: "an Overdue section at the top which contains
+ * any tasks not done within the time frame"): a repeating routine that was
+ * not done in the period before this one and has not been done in this one
+ * yet. It had that whole period, or the part of it after it was made, to be
+ * done in. Ticking it now clears it: it is done for this period. A one-off
+ * has no time frame, so it is never overdue.
+ */
+export function isOverdue(r: Pick<Routine, 'every' | 'doneAt' | 'createdAt'>, now = Date.now()): boolean {
+  if (r.every === 'once' || isDone(r, now)) return false
+  const thisStart = periodStart(r.every, now)
+  // Made in this period: it has had no time frame to miss yet.
+  if (r.createdAt >= thisStart) return false
+  const lastStart = periodStart(r.every, thisStart - 1)
+  return r.doneAt === undefined || r.doneAt < lastStart
+}
+
 /** The oldest first, so a list keeps the order things were added in. */
 export function compareRoutines(a: Routine, b: Routine): number {
   return a.createdAt - b.createdAt || a.id.localeCompare(b.id)

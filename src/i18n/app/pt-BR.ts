@@ -484,6 +484,8 @@ export const appPtBR: Partial<Record<AppKey, string>> = {
   'routine.time_left': "Faltam {h} h {m} min {s} s",
   'routine.to_do_one': "{count} a fazer",
   'routine.to_do_other': "{count} a fazer",
+  'routine.overdue_one': "{count} atrasada",
+  'routine.overdue_other': "{count} atrasadas",
   'routine.all_done': "Tudo feito",
   'routine.q_add': "Digite uma rotina e pressione Enter",
   'routine.new': "Nova rotina",

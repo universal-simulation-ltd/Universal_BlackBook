@@ -534,6 +534,8 @@ export const appEn = {
   'routine.time_left': "{h}h {m}m {s}s left",
   'routine.to_do_one': "{count} to do",
   'routine.to_do_other': "{count} to do",
+  'routine.overdue_one': "{count} overdue",
+  'routine.overdue_other': "{count} overdue",
   'routine.all_done': "All done",
   'routine.q_add': "Type a routine and press Return",
   'routine.new': "New routine",

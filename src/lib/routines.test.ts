@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysLeft, isDone, mergeRoutines, periodEnd, periodStart, toRoutine, toRoutines, type Routine } from './routines'
+import { daysLeft, isDone, isOverdue, mergeRoutines, periodEnd, periodStart, toRoutine, toRoutines, type Routine } from './routines'
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime()
 
@@ -52,6 +52,36 @@ describe('isDone', () => {
 
   it('a tick dated after now (another device clock) is not this period', () => {
     expect(isDone({ every: 'day', doneAt: at(2026, 12, 16, 9) }, at(2026, 12, 15, 9))).toBe(false)
+  })
+})
+
+describe('isOverdue', () => {
+  // Wed 16 Dec 2026, midday.
+  const now = at(2026, 12, 16)
+  const made = at(2026, 11, 1)
+
+  it('a daily one missed yesterday is overdue until it is ticked today', () => {
+    expect(isOverdue({ every: 'day', createdAt: made, doneAt: at(2026, 12, 14, 9) }, now)).toBe(true)
+    expect(isOverdue({ every: 'day', createdAt: made }, now)).toBe(true)
+    expect(isOverdue({ every: 'day', createdAt: made, doneAt: at(2026, 12, 15, 23) }, now)).toBe(false)
+    expect(isOverdue({ every: 'day', createdAt: made, doneAt: at(2026, 12, 16, 8) }, now)).toBe(false)
+  })
+
+  it('a weekly or monthly one goes by the last week or month', () => {
+    expect(isOverdue({ every: 'week', createdAt: made, doneAt: at(2026, 12, 7, 9) }, now)).toBe(false)
+    expect(isOverdue({ every: 'week', createdAt: made, doneAt: at(2026, 12, 6, 9) }, now)).toBe(true)
+    expect(isOverdue({ every: 'month', createdAt: made, doneAt: at(2026, 11, 2) }, now)).toBe(false)
+    expect(isOverdue({ every: 'month', createdAt: made, doneAt: at(2026, 10, 31) }, now)).toBe(true)
+  })
+
+  it('one made in this period has had nothing to miss', () => {
+    expect(isOverdue({ every: 'day', createdAt: at(2026, 12, 16, 8) }, now)).toBe(false)
+    expect(isOverdue({ every: 'week', createdAt: at(2026, 12, 14, 8) }, now)).toBe(false)
+    expect(isOverdue({ every: 'week', createdAt: at(2026, 12, 10, 8) }, now)).toBe(true)
+  })
+
+  it('a one-off is never overdue', () => {
+    expect(isOverdue({ every: 'once', createdAt: made }, now)).toBe(false)
   })
 })
 

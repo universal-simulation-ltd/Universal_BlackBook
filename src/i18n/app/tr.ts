@@ -484,6 +484,8 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'routine.time_left': "{h} sa {m} dk {s} sn kaldı",
   'routine.to_do_one': "{count} yapılacak",
   'routine.to_do_other': "{count} yapılacak",
+  'routine.overdue_one': "{count} gecikmiş",
+  'routine.overdue_other': "{count} gecikmiş",
   'routine.all_done': "Hepsi tamam",
   'routine.q_add': "Bir rutin yaz ve Return'e bas",
   'routine.new': "Yeni rutin",
