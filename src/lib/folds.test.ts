@@ -94,3 +94,40 @@ describe('a long press sets the default (2026-11-30)', () => {
     expect(store.has('blackbook:todo-daily-open')).toBe(false)
   })
 })
+
+describe('Routines folds open only with routines to do (2026-12-17)', () => {
+  const store = new Map<string, string>()
+  beforeEach(() => {
+    store.clear()
+    vi.resetModules()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    })
+  })
+  // What a row reads: turned by hand, else how its kind starts.
+  const shut = (f: typeof import('./folds'), id: string) => {
+    const folded = new Set(JSON.parse(store.get('bb.todo.folded') ?? '[]'))
+    const opened = new Set(JSON.parse(store.get('bb.todo.opened') ?? '[]'))
+    return folded.has(id) || (!opened.has(id) && f.foldDefault(f.kindOf(id)))
+  }
+
+  it('opens a block with routines to do, shuts an empty or all-done one, and ignores an old long-press default', async () => {
+    store.set('bb.fold.defaults', JSON.stringify({ routine: true, routineDone: false }))
+    const f = await import('./folds')
+    expect(shut(f, f.routineFoldId('day', true))).toBe(false)
+    expect(shut(f, f.routineFoldId('day', false))).toBe(true)
+    expect(shut(f, f.ROUTINE_DONE_PREFIX + 'day')).toBe(true)
+  })
+
+  it('a block turned by hand goes back to its start once it gains or runs out of routines to do', async () => {
+    const f = await import('./folds')
+    f.setFolds([f.routineFoldId('week', true)], true)
+    expect(shut(f, f.routineFoldId('week', true))).toBe(true)
+    expect(shut(f, f.routineFoldId('week', false))).toBe(true)
+    f.setFolds([f.routineFoldId('week', false)], false)
+    expect(shut(f, f.routineFoldId('week', false))).toBe(false)
+    expect(shut(f, f.routineFoldId('week', true))).toBe(true)
+    expect(shut(f, f.routineFoldId('month', false))).toBe(true)
+  })
+})

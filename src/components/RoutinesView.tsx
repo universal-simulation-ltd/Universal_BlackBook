@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from 'react'
 import { actionSwipe, deleteSwipe, quietSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
 import { useListDrag } from './useListDrag'
-import { LongPressButton, foldAsDefault } from './longPress'
 import { Modal } from './Modal'
 import { ChipGroup, revealInRowSoon, useScrollHint } from '@unisim/sdk'
 import { PickChip } from './SuiteChips'
@@ -10,7 +9,7 @@ import { AddTyped, ListSearch, openListSearch } from './ListSearch'
 import { usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { daysLeft, dueMonth, isDone, isOverdue, compareRoutines, compareYearly, periodEnd, PERIODS, yearlyShownIn, type Period, type Routine } from '../lib/routines'
-import { ROUTINE_DONE_PREFIX, ROUTINE_FOLD_PREFIX, setFolds, useFolds } from '../lib/folds'
+import { ROUTINE_DONE_PREFIX, ROUTINE_FOLD_PREFIX, routineFoldId, setFolds, useFolds } from '../lib/folds'
 import { useRoutineStore } from '../stores/routineStore'
 import { useT, type Key } from '../i18n'
 import { btnDanger, BtnKey, btnPrimary, fieldInput, fieldWrap, label, PlusIcon, tabHeading } from './ui'
@@ -142,7 +141,7 @@ export function RoutinesView() {
   }, [routines, now, q])
   // Hold to select (the phone's rule): the rows on show, in the order shown.
   const shownIds = [...(folds.has(OVERDUE_FOLD) ? [] : overdue.map((r) => r.id)), ...blocks.flatMap((b) => {
-    if (folds.has(ROUTINE_FOLD_PREFIX + b.every)) return []
+    if (folds.has(routineFoldId(b.every, b.open.length > 0))) return []
     return [...b.open, ...(folds.has(ROUTINE_DONE_PREFIX + b.every) ? [] : b.done)].map((r) => r.id)
   })]
   const sel = useHoldSelect(shownIds, Boolean(kit))
@@ -251,7 +250,8 @@ export function RoutinesView() {
   const block = ({ every, open, late, done }: (typeof blocks)[number]) => {
     const lk = LOOK[every]
     const name = t(NAME[every])
-    const fold = ROUTINE_FOLD_PREFIX + every
+    // Open to start only with routines to do in it (James, 2026-12-17).
+    const fold = routineFoldId(every, open.length > 0)
     const shut = folds.has(fold)
     const doneFold = ROUTINE_DONE_PREFIX + every
     const doneShut = folds.has(doneFold)
@@ -276,14 +276,14 @@ export function RoutinesView() {
     const headClass = 'flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left'
     const headWrap = (inner: ReactNode) =>
       foldable ? (
-        <LongPressButton
+        <button
+          type="button"
           onClick={() => setFolds([fold], !shut)}
-          onLong={() => foldAsDefault(['routine'], shut)}
           aria-expanded={!shut}
           className={`${headClass} focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`}
         >
           {inner}
-        </LongPressButton>
+        </button>
       ) : (
         <div className={headClass}>{inner}</div>
       )
@@ -331,9 +331,9 @@ export function RoutinesView() {
             {open.length > 0 && <ul>{open.map((r) => row(r))}</ul>}
             {done.length > 0 && (
               <div className={open.length ? 'mt-1' : ''}>
-                <LongPressButton
+                <button
+                  type="button"
                   onClick={() => setFolds([doneFold], !doneShut)}
-                  onLong={() => foldAsDefault(['routineDone'], doneShut)}
                   aria-expanded={!doneShut}
                   className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
                 >
@@ -341,7 +341,7 @@ export function RoutinesView() {
                     <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
                   </svg>
                   <span className="tabular-nums">{t('todo.done_count', { count: done.length })}</span>
-                </LongPressButton>
+                </button>
                 {!doneShut && <ul>{done.map((r) => row(r))}</ul>}
               </div>
             )}
@@ -379,9 +379,9 @@ export function RoutinesView() {
         style={{ '--bb-front': opaqueTint(OVERDUE_LOOK.box) } as CSSProperties}
       >
         <h2 className="px-0.5 pb-1">
-          <LongPressButton
+          <button
+            type="button"
             onClick={() => setFolds([OVERDUE_FOLD], !shut)}
-            onLong={() => foldAsDefault(['routine'], shut)}
             aria-expanded={!shut}
             className="flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
           >
@@ -393,7 +393,7 @@ export function RoutinesView() {
               {name}
             </span>
             <span className="ml-auto self-center text-xs tabular-nums text-slate-400">{t.plural('routine.to_do', overdue.length)}</span>
-          </LongPressButton>
+          </button>
         </h2>
         {!shut && <ul>{overdue.map((r) => row(r, true))}</ul>}
       </section>

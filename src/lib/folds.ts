@@ -22,10 +22,18 @@ const DEFAULTS_KEY = 'bb.fold.defaults'
 export const DAILY_OPEN_KEY = 'blackbook:todo-daily-open'
 
 /** The kinds of fold a long press can set a default for. */
-export type FoldKind = 'group' | 'tag' | 'daily' | 'snoozed' | 'done' | 'hidden' | 'deadline' | 'matrix' | 'later' | 'ongoing' | 'routine' | 'routineDone' | 'deadlineBox'
+export type FoldKind = 'group' | 'tag' | 'daily' | 'snoozed' | 'done' | 'hidden' | 'deadline' | 'matrix' | 'later' | 'ongoing' | 'routine' | 'routineIdle' | 'routineDone' | 'deadlineBox'
 
 /** How each kind starts with no default set: only Daily is open. */
-const BUILT_IN: Record<FoldKind, boolean> = { group: false, tag: false, daily: false, snoozed: true, done: true, hidden: true, deadline: true, matrix: false, later: true, ongoing: false, routine: false, routineDone: true, deadlineBox: false }
+const BUILT_IN: Record<FoldKind, boolean> = { group: false, tag: false, daily: false, snoozed: true, done: true, hidden: true, deadline: true, matrix: false, later: true, ongoing: false, routine: false, routineIdle: true, routineDone: true, deadlineBox: false }
+
+/**
+ * Kinds with no default of their own to set: Routines (James, 2026-12-17:
+ * "open a collapsible by default only if it has active todos in it. Remove the
+ * tap and hold to set collapsible default here"). A long press saved before
+ * then is ignored for them.
+ */
+const FIXED: ReadonlySet<FoldKind> = new Set(['routine', 'routineIdle', 'routineDone'])
 
 /** Tag groups' fold ids start with this (TodoView's TAG_FOLD_PREFIX). */
 export const TAG_FOLD_PREFIX = 'tag-group:'
@@ -59,10 +67,20 @@ export const ONGOING_FOLD = 'block-fold:ongoing'
 export const ROUTINE_FOLD_PREFIX = 'routine-block:'
 export const ROUTINE_DONE_PREFIX = 'routine-done:'
 
+/**
+ * A Routines block's fold (2026-12-17): open to start only while it has
+ * routines still to do in it, shut when it is empty or all done. The id says
+ * which, so a block opened or shut by hand goes back to its start the moment
+ * it gains or runs out of routines to do.
+ */
+export const ROUTINE_IDLE_PREFIX = 'routine-idle:'
+export const routineFoldId = (block: string, active: boolean) => (active ? ROUTINE_FOLD_PREFIX : ROUTINE_IDLE_PREFIX) + block
+
 export const kindOf = (id: string): FoldKind =>
   id.startsWith(TAG_FOLD_PREFIX) ? 'tag'
   : id.startsWith(ROUTINE_DONE_PREFIX) ? 'routineDone'
   : id.startsWith(ROUTINE_FOLD_PREFIX) ? 'routine'
+  : id.startsWith(ROUTINE_IDLE_PREFIX) ? 'routineIdle'
   : id === ONGOING_FOLD ? 'ongoing'
   : id === NO_DEADLINE_FOLD ? 'deadline'
   : id.startsWith(DEADLINE_FOLD_PREFIX) ? 'deadlineBox'
@@ -111,6 +129,9 @@ interface State {
   view: Folds
 }
 
+const startsShut = (kind: FoldKind, defaults: Partial<Record<FoldKind, boolean>>) =>
+  FIXED.has(kind) ? BUILT_IN[kind] : (defaults[kind] ?? BUILT_IN[kind])
+
 let state: State | null = null
 const listeners = new Set<() => void>()
 
@@ -119,7 +140,7 @@ function make(folded: ReadonlySet<string>, opened: ReadonlySet<string>, defaults
     folded,
     opened,
     defaults,
-    view: { has: (id) => folded.has(id) || (!opened.has(id) && (defaults[kindOf(id)] ?? BUILT_IN[kindOf(id)])) },
+    view: { has: (id) => folded.has(id) || (!opened.has(id) && startsShut(kindOf(id), defaults)) },
   }
 }
 
@@ -171,7 +192,7 @@ export function setFoldDefault(kinds: readonly FoldKind[], on: boolean) {
 
 /** Whether a kind starts shut: the long press's default, else the built-in one. */
 export function foldDefault(kind: FoldKind): boolean {
-  return current().defaults[kind] ?? BUILT_IN[kind]
+  return startsShut(kind, current().defaults)
 }
 
 /** Tune this app ▸ Reset to defaults: every fold kind back to how it starts. */
