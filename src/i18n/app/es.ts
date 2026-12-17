@@ -422,6 +422,7 @@ export const appEs: Partial<Record<AppKey, string>> = {
   'todo.group_item_name': "Elemento",
   'todo.title_in_place': "Nombre de «{title}»",
   'todo.group_add': "Añadir un elemento",
+  'todo.add_subtasks': "Añadir subtareas",
   'todo.group_first': "Añadir un elemento a «{title}»",
   'todo.swipe_add': "Añadir",
   'todo.fold_all': "Contraer todo",

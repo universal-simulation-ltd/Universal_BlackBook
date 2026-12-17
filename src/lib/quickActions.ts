@@ -36,7 +36,8 @@ export const DEFAULT_CONTACT_ACTIONS: readonly ContactAction[] = ['call', 'messa
 // To-dos and places get the same row (James, 2026-11-30: "With all the quick
 // actions it should be 2 pre-defined (changeable), One + for them to choose
 // one and '...' for one-off picking of others"), on their full-screen pages.
-export const TODO_ACTIONS = ['done', 'snooze', 'due', 'priority', 'pin', 'photo', 'tags', 'colour', 'copy', 'share'] as const
+// 'items' adds sub-tasks: a plain to-do becomes a group (James, 2026-12-17).
+export const TODO_ACTIONS = ['done', 'snooze', 'due', 'priority', 'items', 'pin', 'photo', 'tags', 'colour', 'copy', 'share'] as const
 export type TodoAction = (typeof TODO_ACTIONS)[number]
 export const DEFAULT_TODO_ACTIONS: readonly TodoAction[] = ['done', 'snooze']
 

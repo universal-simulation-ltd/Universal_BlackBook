@@ -2941,6 +2941,10 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
   const [sheet, setSheet] = useState<'tags' | 'colour' | 'snooze' | 'due' | 'priority' | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [typing, setTyping] = useState(false)
+  // ☑️ Sub-tasks (James, 2026-12-17: "add a quick action for add sub tasks"):
+  // the add line opens, focused, under the details; a plain to-do becomes a
+  // group with its first one. Counts up so a second tap opens it again.
+  const [addingItems, setAddingItems] = useState(0)
   const [draft, setDraft] = useState(todo?.details ?? '')
   const stored = todo?.details ?? ''
   // Saved from Fine-tune or by a sync while not typing here: take the new text.
@@ -2986,6 +2990,12 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
     snooze: { emoji: '\u{1F4A4}', label: t('todo.snooze'), pressed: isSnoozed(todo, today), onClick: () => setSheet('snooze') },
     due: { emoji: '\u{23F0}', label: t('todo.deadline'), pressed: Boolean(todo.due), onClick: () => setSheet('due') },
     priority: { emoji: '\u{1F3AF}', label: t('todo.priority'), pressed: quadrant !== 'later', onClick: () => setSheet('priority') },
+    items: {
+      emoji: '\u{2611}\u{FE0F}',
+      label: t('todo.add_subtasks'),
+      // Mounted and focused inside the tap, so iOS raises the keyboard.
+      onClick: () => flushSync(() => setAddingItems((n) => n + 1)),
+    },
     pin: { emoji: '\u{1F4CC}', label: todo.pinnedAt ? t('todo.unpin') : t('todo.pin'), pressed: Boolean(todo.pinnedAt), onClick: () => void setPinned(todo.id, !todo.pinnedAt) },
     photo: { emoji: '\u{1F4F7}', label: t('photo.add'), onClick: () => void addPhotos() },
     tags: { emoji: '\u{1F3F7}\u{FE0F}', label: t('field.tags'), onClick: () => setSheet('tags') },
@@ -3128,12 +3138,16 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
           </div>
         )}
       </div>
-      {todo.items !== undefined && (
+      {(todo.items !== undefined || addingItems > 0) && (
         <div className="rounded-2xl border border-slate-800 bg-slate-900 pt-2">
           {progress && progress.count > 0 && (
             <p className="mb-1 px-3 text-xs font-medium tabular-nums text-slate-500">{t('todo.group_count', { done: progress.done, count: progress.count })}</p>
           )}
-          <GroupItems todo={todo} />
+          <GroupItems
+            key={addingItems}
+            todo={todo.items ? todo : { ...todo, items: [] }}
+            first={addingItems ? () => setAddingItems(0) : undefined}
+          />
         </div>
       )}
     </FullPage>

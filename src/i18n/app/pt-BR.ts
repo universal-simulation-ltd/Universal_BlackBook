@@ -422,6 +422,7 @@ export const appPtBR: Partial<Record<AppKey, string>> = {
   'todo.group_item_name': "Item",
   'todo.title_in_place': "Nome de “{title}”",
   'todo.group_add': "Adicionar um item",
+  'todo.add_subtasks': "Adicionar subtarefas",
   'todo.group_first': "Adicionar um item a “{title}”",
   'todo.swipe_add': "Adicionar",
   'todo.fold_all': "Recolher tudo",
