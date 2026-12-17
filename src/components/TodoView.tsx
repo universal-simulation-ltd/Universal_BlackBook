@@ -1774,7 +1774,12 @@ const FOLD_STEP_ICON: Record<FoldStep, string> = {
 }
 let foldStepAt = 0
 
-function FoldAllButton({ cats, groups }: { cats: string[]; groups: string[] }) {
+/**
+ * Routines uses it too (James, 2026-12-17: "Have the open / collapse button
+ * next to the search bar in routine as per todo"), with `noDefault`: there a
+ * press and hold sets nothing, since how Routines' folds start is under review.
+ */
+export function FoldAllButton({ cats, groups, noDefault = false }: { cats: string[]; groups: string[]; noDefault?: boolean }) {
   const t = useT()
   const kit = usePhoneKit()
   const folds = useFolds()
@@ -1790,22 +1795,13 @@ function FoldAllButton({ cats, groups }: { cats: string[]; groups: string[] }) {
   for (let i = 0; i < steps.length && !does(steps[at]); i++) at = (at + 1) % steps.length
   const step = steps[at]
   const name = t(FOLD_STEP_NAME[step])
-  return (
-    <LongPressButton
-      onClick={() => {
-        setFolds(ids(step), shut(step))
-        foldStepAt = FOLD_STEPS.indexOf(step) + 1
-        bump((n) => n + 1)
-      }}
-      onLong={() => foldAsDefault([...new Set(ids(step).map(kindOf))], shut(step))}
-      // Secondary, so the quiet chip: slanted, a plain hairline, no orange
-      // corner (James, 2026-12-14: "a more subdued style"). In the phone app
-      // the icon and dots alone (James, 2026-12-14: "does it even need the
-      // words on the mobile apps"); the name stays for VoiceOver and as the tooltip.
-      className={`u-chip u-chip--quiet bb-chip-tall${kit ? ' bb-iconchip' : ''}`}
-      aria-label={kit ? name : undefined}
-      title={kit ? name : undefined}
-    >
+  const onClick = () => {
+    setFolds(ids(step), shut(step))
+    foldStepAt = FOLD_STEPS.indexOf(step) + 1
+    bump((n) => n + 1)
+  }
+  const inner = (
+    <>
       <svg viewBox="0 0 16 16" className="u-chip__icon h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d={FOLD_STEP_ICON[step]} />
       </svg>
@@ -1813,6 +1809,28 @@ function FoldAllButton({ cats, groups }: { cats: string[]; groups: string[] }) {
       {/* Along the chip's bottom edge, not after the label (James,
           2026-12-15: "quite wide in this case"): they add no width. */}
       {steps.length > 1 && <CycleDots at={at} of={steps.length} edge />}
+    </>
+  )
+  const cls = `u-chip u-chip--quiet bb-chip-tall${kit ? ' bb-iconchip' : ''}`
+  if (noDefault)
+    return (
+      <button type="button" onClick={onClick} className={cls} aria-label={kit ? name : undefined} title={kit ? name : undefined}>
+        {inner}
+      </button>
+    )
+  return (
+    <LongPressButton
+      onClick={onClick}
+      onLong={() => foldAsDefault([...new Set(ids(step).map(kindOf))], shut(step))}
+      // Secondary, so the quiet chip: slanted, a plain hairline, no orange
+      // corner (James, 2026-12-14: "a more subdued style"). In the phone app
+      // the icon and dots alone (James, 2026-12-14: "does it even need the
+      // words on the mobile apps"); the name stays for VoiceOver and as the tooltip.
+      className={cls}
+      aria-label={kit ? name : undefined}
+      title={kit ? name : undefined}
+    >
+      {inner}
     </LongPressButton>
   )
 }

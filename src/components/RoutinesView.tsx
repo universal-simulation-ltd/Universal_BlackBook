@@ -6,6 +6,7 @@ import { ChipGroup, revealInRowSoon, useScrollHint } from '@unisim/sdk'
 import { PickChip } from './SuiteChips'
 import { opaqueTint, Tick, useStrike } from './TodoView'
 import { AddTyped, ListSearch, openListSearch } from './ListSearch'
+import { FoldAllButton } from './TodoView'
 import { usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { daysLeft, dueMonth, isDone, isOverdue, compareRoutines, compareYearly, periodEnd, PERIODS, yearlyShownIn, type Period, type Routine } from '../lib/routines'
@@ -139,6 +140,18 @@ export function RoutinesView() {
       }),
     }
   }, [routines, now, q])
+  // The blocks on show that can fold, for To-do's Collapse all beside the
+  // search (James, 2026-12-17): the same tests the blocks below draw by.
+  const foldCats = [
+    ...(overdue.length ? [OVERDUE_FOLD] : []),
+    ...blocks
+      .filter((b) => {
+        const empty = b.open.length + b.late + b.done.length === 0
+        if (empty && (b.every === 'once' || q)) return false
+        return !(b.open.length === 0 && b.done.length === 0 && b.late > 0)
+      })
+      .map((b) => routineFoldId(b.every, b.open.length > 0)),
+  ]
   // Hold to select (the phone's rule): the rows on show, in the order shown.
   const shownIds = [...(folds.has(OVERDUE_FOLD) ? [] : overdue.map((r) => r.id)), ...blocks.flatMap((b) => {
     if (folds.has(routineFoldId(b.every, b.open.length > 0))) return []
@@ -407,18 +420,28 @@ export function RoutinesView() {
           <h1 className={phoneScreens() ? 'bb-h1' : tabHeading}>{t('tab_routines')}</h1>
           {!phoneScreens() && <p className="text-sm text-slate-500">{t('routine.intro')}</p>}
         </div>
-        {/* In the phone app the top bar's + does this. */}
+        {/* In the phone app the top bar's + does this, and Collapse all sits
+            beside the search (ListSearch's aside), as on To-do. */}
         {!phoneScreens() && (
-          <button type="button" className={btnPrimary} onClick={() => edit('new', 'day')}>
-            <BtnKey>
-              <PlusIcon />
-            </BtnKey>
-            {t('c.add_new')}
-          </button>
+          <div className="flex items-center gap-2">
+            <FoldAllButton cats={foldCats} groups={[]} noDefault />
+            <button type="button" className={btnPrimary} onClick={() => edit('new', 'day')}>
+              <BtnKey>
+                <PlusIcon />
+              </BtnKey>
+              {t('c.add_new')}
+            </button>
+          </div>
         )}
       </div>
 
-      <ListSearch value={query} onChange={setQuery} label={t('routine.search')} onEnter={() => addTyped(query)} />
+      <ListSearch
+        value={query}
+        onChange={setQuery}
+        label={t('routine.search')}
+        onEnter={() => addTyped(query)}
+        aside={<FoldAllButton cats={foldCats} groups={[]} noDefault />}
+      />
       <AddTyped text={query} onAdd={(text) => addTyped(text)} />
       {query.trim() && (
         // "+ Every week": straight into that block (James, 2026-12-15), with a
