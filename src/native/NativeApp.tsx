@@ -67,6 +67,16 @@ import { onNotificationTap, scheduleReminders } from './notify'
 import { todoDigests } from '../lib/todoDigest'
 import './native.css'
 
+// ⚠️ The browser must not put the page's scroll back on a history step: the
+// app does it. A note's page pins the body (lib/scrollLock.ts), so the window
+// reads 0 at the moment the kit pushes the page's history entry, and the list's
+// entry was saved at 0. Going back, scrollLock put the list back where it was,
+// then the browser's own restore, which lands after popstate, put it at the
+// top (James, 2026-12-17: "when opening a card and then swiping right to go
+// back, don't go back to the top of that list"). Phone screens only (this file):
+// the kit's history entries are the only ones they make.
+if (typeof history !== 'undefined') history.scrollRestoration = 'manual'
+
 // The map (and MapLibre with it) loads only when it is opened.
 const MapView = lazy(() => import('../components/MapView').then((m) => ({ default: m.MapView })))
 
