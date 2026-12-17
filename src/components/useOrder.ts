@@ -44,10 +44,12 @@ export function useOrder<T extends string>(id: string, fallback: T, views: reado
     seen.current = dv.defaultView
     if (!picked.current) setOrder(dv.defaultView)
   }, [dv.defaultView])
-  const pick = (o: T) => {
+  /** Order by `o`; true when this tap was the second of a double tap and made it the default. */
+  const pick = (o: T): boolean => {
     picked.current = true
-    dv.tap(o)
+    const madeDefault = dv.tap(o)
     setOrder(o)
+    return madeDefault
   }
   return { order, pick, dv }
 }

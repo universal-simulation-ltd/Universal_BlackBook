@@ -266,10 +266,12 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
   const savedSort = useBookStore((s) => s.defaultView.sort)
   const order = orderOf(query.sort)
   const dv = useDefaultView<PeopleOrder>('people-order', orderOf(savedSort), { views: PEOPLE_ORDERS })
-  const pickOrder = (o: PeopleOrder) => {
+  const pickOrder = (o: PeopleOrder): boolean => {
     const next: SortKey = o === order ? query.sort : FIRST_SORT[o]
-    if (dv.tap(o)) void saveDefaultSort(next)
+    const madeDefault = dv.tap(o)
+    if (madeDefault) void saveDefaultSort(next)
     if (next !== query.sort) setQuery({ sort: next })
+    return madeDefault
   }
   const nameDesc = query.sort === 'name-desc'
   const oldestFirst = query.sort === 'oldest'

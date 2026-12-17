@@ -63,11 +63,12 @@ export function OrderPicker<T extends string>({
     set({ orderChips: { ...useSettingsStore.getState().orderChips, [id]: { order: nextOrder, hidden: nextHidden } } })
   const [peek, setPeek] = useState(false)
   // Which order has its own chips out (A–Z | Z–A, New | Old). Like Jukebox's
-  // options (James, 2026-12-17: "click the parent chip to show the sibling
-  // chips and hide it when the parent or sibling chip is clicked"): they used
-  // to show for the chosen order all the time. A tap on an order chooses it
-  // and opens its chips; a tap on the chosen one opens or closes them; one of
-  // them chosen closes them.
+  // options: they used to show for the chosen order all the time. A tap on an
+  // order chooses it and opens its chips; a tap on the chosen one opens or
+  // closes them. Choosing among them leaves them out; the double tap that
+  // makes an order the default closes them (James, 2026-12-17: "when clicking
+  // a sibling don't automatically close the group ... close it only if they
+  // select a default with tap and hold or they tap the parent chip").
   const [openId, setOpenId] = useState<T | null>(null)
   const before = useRef<ChipLayout | undefined>(undefined)
   const binned = useUndo<T>(async () => {
@@ -140,8 +141,8 @@ export function OrderPicker<T extends string>({
             aria-expanded={after?.(o.id) ? openId === o.id && order === o.id : undefined}
             onClick={() => {
               const wasChosen = order === o.id
-              pick(o.id)
-              const next = wasChosen && openId === o.id ? null : o.id
+              const madeDefault = pick(o.id)
+              const next = madeDefault || (wasChosen && openId === o.id) ? null : o.id
               setOpenId(next)
               if (next) revealChosen()
             }}
@@ -160,17 +161,7 @@ export function OrderPicker<T extends string>({
         // for a drag: swapping it out would remount the held chip, and a
         // finger's touches stop reaching a chip that has left the page.
         return chosen && after ? (
-          <span
-            key={o.id}
-            className="bb-ordergroup"
-            // A tap on one of its own chips (not the order chip, the first
-            // child) puts them away again, after it has done its work: on the
-            // next tick, as a tap on a Pair's label reaches its radio only
-            // after this click, and closing at once removed it first.
-            onClick={(e) => {
-              if (!e.currentTarget.firstElementChild?.contains(e.target as Node)) window.setTimeout(() => setOpenId(null), 0)
-            }}
-          >
+          <span key={o.id} className="bb-ordergroup">
             {chip}
             {extra}
           </span>
