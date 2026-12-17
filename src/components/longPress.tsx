@@ -63,8 +63,12 @@ export function useLongPress(onLong: () => void) {
 }
 
 /**
- * A fold's long press: turn it, make that the default for its kind, and say
- * so in a toast (the phone's, or the website's: App's WebToast).
+ * A fold's long press: make the state it is in now the default for its kind,
+ * without turning it, and say so in a toast (the phone's, or the website's:
+ * App's WebToast). James, 2026-12-17: "On holding a collapsible down to change
+ * the default don't action it … sets the current state eg open as default".
+ * Until then a hold turned the fold first and saved that, so an open one shut.
+ * Pass `shut` as it is now (a `show…` flag: `!show…`).
  */
 export function foldAsDefault(kinds: readonly FoldKind[], shut: boolean) {
   setFoldDefault(kinds, shut)

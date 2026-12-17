@@ -605,7 +605,7 @@ export function TodoView() {
           <h2 className="flex items-center gap-1 px-0.5 pb-1">
             <LongPressButton
               onClick={() => setFolds([ONGOING_FOLD], !ongoingShut)}
-              onLong={() => foldAsDefault(['ongoing'], !ongoingShut)}
+              onLong={() => foldAsDefault(['ongoing'], ongoingShut)}
               aria-expanded={!ongoingShut}
               className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
             >
@@ -723,7 +723,7 @@ export function TodoView() {
             <section key={key}>
               <LongPressButton
                 onClick={() => setFolds([fold], !shut)}
-                onLong={() => foldAsDefault(['tag'], !shut)}
+                onLong={() => foldAsDefault(['tag'], shut)}
                 aria-expanded={!shut}
                 className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
               >
@@ -766,7 +766,7 @@ export function TodoView() {
           <h2 className="px-0.5 pb-1">
             <LongPressButton
               onClick={() => setFolds([fold], !boxShut)}
-              onLong={() => foldAsDefault([kindOf(fold)], !boxShut)}
+              onLong={() => foldAsDefault([kindOf(fold)], boxShut)}
               aria-expanded={!boxShut}
               className="flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
             >
@@ -806,7 +806,7 @@ export function TodoView() {
           <section>
             <LongPressButton
               onClick={() => setFolds([NO_DEADLINE_FOLD], !shut)}
-              onLong={() => foldAsDefault(['deadline'], !shut)}
+              onLong={() => foldAsDefault(['deadline'], shut)}
               aria-expanded={!shut}
               className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
             >
@@ -857,7 +857,7 @@ export function TodoView() {
           <h2 className="px-0.5 pb-1">
             <LongPressButton
               onClick={() => setFolds([fold], !shut)}
-              onLong={() => foldAsDefault([kindOf(fold)], !shut)}
+              onLong={() => foldAsDefault([kindOf(fold)], shut)}
               aria-expanded={!shut}
               className="flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
             >
@@ -1138,10 +1138,7 @@ export function TodoView() {
         <section>
           <LongPressButton
             onClick={() => setShowDaily((v) => !v)}
-            onLong={() => {
-              setShowDaily(() => !showDaily)
-              foldAsDefault(['daily'], showDaily)
-            }}
+            onLong={() => foldAsDefault(['daily'], !showDaily)}
             aria-expanded={showDaily}
             aria-controls={dailyId}
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
@@ -1282,10 +1279,7 @@ export function TodoView() {
         <section className="border-t border-slate-800 pt-3">
           <LongPressButton
             onClick={() => setShowSnoozed((v) => !v)}
-            onLong={() => {
-              setShowSnoozed(!showSnoozed)
-              foldAsDefault(['snoozed'], showSnoozed)
-            }}
+            onLong={() => foldAsDefault(['snoozed'], !showSnoozed)}
             aria-expanded={showSnoozed}
             aria-controls={snoozedId}
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
@@ -1346,10 +1340,7 @@ export function TodoView() {
           <div className="flex items-center justify-between gap-2">
             <LongPressButton
               onClick={() => setShowDone((v) => !v)}
-              onLong={() => {
-                setShowDone(!showDone)
-                foldAsDefault(['done'], showDone)
-              }}
+              onLong={() => foldAsDefault(['done'], !showDone)}
               aria-expanded={showDone}
               aria-controls={doneId}
               className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
@@ -2230,7 +2221,7 @@ function TodoRow({
           aria-expanded={!folded}
           aria-label={t(folded ? 'todo.group_show' : 'todo.group_hide', { title: todo.title || t('c.untitled') })}
           onClick={() => setFolded(!folded)}
-          onLong={() => foldAsDefault(['group'], !folded)}
+          onLong={() => foldAsDefault(['group'], folded)}
           // Its own long press, not the card's hold (which selects).
           onTouchStart={(e) => e.stopPropagation()}
           className={`absolute ${row ? 'top-0' : 'top-0.5'} ${onGripDown ? 'right-9' : 'right-1.5'} flex h-10 items-center gap-1 rounded-lg px-2 text-xs font-medium tabular-nums text-slate-500 hover:bg-slate-800 hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${done ? 'opacity-60' : ''}`}

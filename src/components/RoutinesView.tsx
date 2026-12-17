@@ -249,7 +249,7 @@ export function RoutinesView() {
       foldable ? (
         <LongPressButton
           onClick={() => setFolds([fold], !shut)}
-          onLong={() => foldAsDefault(['routine'], !shut)}
+          onLong={() => foldAsDefault(['routine'], shut)}
           aria-expanded={!shut}
           className={`${headClass} focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`}
         >
@@ -301,7 +301,7 @@ export function RoutinesView() {
               <div className={open.length ? 'mt-1' : ''}>
                 <LongPressButton
                   onClick={() => setFolds([doneFold], !doneShut)}
-                  onLong={() => foldAsDefault(['routineDone'], !doneShut)}
+                  onLong={() => foldAsDefault(['routineDone'], doneShut)}
                   aria-expanded={!doneShut}
                   className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
                 >
@@ -349,7 +349,7 @@ export function RoutinesView() {
         <h2 className="px-0.5 pb-1">
           <LongPressButton
             onClick={() => setFolds([OVERDUE_FOLD], !shut)}
-            onLong={() => foldAsDefault(['routine'], !shut)}
+            onLong={() => foldAsDefault(['routine'], shut)}
             aria-expanded={!shut}
             className="flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
           >

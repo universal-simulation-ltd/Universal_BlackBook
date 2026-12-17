@@ -764,10 +764,7 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
         <section className="mt-4 border-t border-slate-800 pt-3">
           <LongPressButton
             onClick={() => setShowHidden((v) => !v)}
-            onLong={() => {
-              setShowHidden(!showHidden)
-              foldAsDefault(['hidden'], showHidden)
-            }}
+            onLong={() => foldAsDefault(['hidden'], !showHidden)}
             aria-expanded={showHidden}
             aria-controls={tidiedId}
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
@@ -825,10 +822,7 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
         <section className="mt-4 border-t border-slate-800 pt-3">
           <LongPressButton
             onClick={() => setShowHidden((v) => !v)}
-            onLong={() => {
-              setShowHidden(!showHidden)
-              foldAsDefault(['hidden'], showHidden)
-            }}
+            onLong={() => foldAsDefault(['hidden'], !showHidden)}
             aria-expanded={showHidden}
             aria-controls={hiddenBirthdaysId}
             className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition-colors hover:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
