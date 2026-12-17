@@ -383,8 +383,9 @@ html:has(.bb-wholegrid) {
    and the jumping stopped. 64px is that 28px plus a line the caret can be
    measured ahead (a space at the end of a line), so the body always has as
    much to scroll as the caret needs. Content-box, so the padding adds to the
-   SDK's inline height rather than eating into it. */
-.bb-page .unisim-phone-body > [data-phone-keyboard-room] {
+   SDK's inline height rather than eating into it. Not on a bare page: its
+   flex column would take the 64px from the full-screen notes box instead. */
+.bb-page .bb-pagebody:not(.bare) > [data-phone-keyboard-room] {
   box-sizing: content-box;
   padding-bottom: 64px;
 }
