@@ -279,8 +279,11 @@ export function RoutinesView() {
               {name}
             </span>
             {left > 0 && <span className="text-xs text-slate-500">{t.plural('routine.days_left', left)}</span>}
-            {/* Not once today's are all done (James, 2026-12-15): nothing left to race. */}
-            {every === 'day' && toDo > 0 && <UntilMidnight />}
+            {/* Only while Today has something of its own to do: not once they're
+                all done (James, 2026-12-15: nothing left to race), not when it's
+                empty, and not when all it has is overdue, which sit up in Overdue
+                (James, 2026-12-17). */}
+            {every === 'day' && open.length > 0 && <UntilMidnight />}
             {!empty && (
               <span className={`ml-auto inline-flex items-center gap-1.5 self-center text-xs tabular-nums ${toDo ? 'text-slate-400' : 'font-semibold text-emerald-300'}`}>
                 {cheer && <PixelSun burst={burst === every} />}
