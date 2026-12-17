@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from 'react'
 import { actionSwipe, deleteSwipe, quietSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
 import { useListDrag } from './useListDrag'
 import { LongPressButton, foldAsDefault } from './longPress'
@@ -239,6 +239,25 @@ export function RoutinesView() {
     // the card to celebrate that … quite jolly"): green, with a pixel sun.
     const cheer = !empty && toDo === 0
     const box = cheer ? CHEER_BOX : lk.box
+    // Nothing to open when all its routines are overdue (James, 2026-12-17:
+    // "there shouldn't be a > if there's no items in the list (only overdue
+    // ones which are shown in overdue section)"): the header is plain words,
+    // with no arrow and no fold.
+    const foldable = !(open.length === 0 && done.length === 0 && late > 0)
+    const headClass = 'flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left'
+    const headWrap = (inner: ReactNode) =>
+      foldable ? (
+        <LongPressButton
+          onClick={() => setFolds([fold], !shut)}
+          onLong={() => foldAsDefault(['routine'], !shut)}
+          aria-expanded={!shut}
+          className={`${headClass} focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`}
+        >
+          {inner}
+        </LongPressButton>
+      ) : (
+        <div className={headClass}>{inner}</div>
+      )
     return (
       <section
         key={every}
@@ -248,15 +267,13 @@ export function RoutinesView() {
         style={{ '--bb-front': opaqueTint(box) } as CSSProperties}
       >
         <h2 className="px-0.5 pb-1">
-          <LongPressButton
-            onClick={() => setFolds([fold], !shut)}
-            onLong={() => foldAsDefault(['routine'], !shut)}
-            aria-expanded={!shut}
-            className="flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-          >
-            <svg viewBox="0 0 16 16" className={`h-3 w-3 shrink-0 self-center text-slate-500 transition-transform ${shut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
-              <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
-            </svg>
+          {headWrap(
+            <>
+            {foldable && (
+              <svg viewBox="0 0 16 16" className={`h-3 w-3 shrink-0 self-center text-slate-500 transition-transform ${shut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
+                <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
+              </svg>
+            )}
             <span className={`text-sm font-semibold ${lk.text}`}>
               <span aria-hidden>{lk.emoji} </span>
               {name}
@@ -274,9 +291,10 @@ export function RoutinesView() {
                 {!toDo && t('routine.all_done')}
               </span>
             )}
-          </LongPressButton>
+            </>,
+          )}
         </h2>
-        {!shut && (
+        {foldable && !shut && (
           <>
             {open.length > 0 && <ul>{open.map((r) => row(r))}</ul>}
             {done.length > 0 && (
