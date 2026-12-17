@@ -9,7 +9,7 @@ import { opaqueTint, Tick, useStrike } from './TodoView'
 import { AddTyped, ListSearch, openListSearch } from './ListSearch'
 import { usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
-import { daysLeft, dueMonth, isDone, isOverdue, compareRoutines, compareYearly, periodEnd, PERIODS, type Period, type Routine } from '../lib/routines'
+import { daysLeft, dueMonth, isDone, isOverdue, compareRoutines, compareYearly, periodEnd, PERIODS, yearlyShownIn, type Period, type Routine } from '../lib/routines'
 import { ROUTINE_DONE_PREFIX, ROUTINE_FOLD_PREFIX, setFolds, useFolds } from '../lib/folds'
 import { useRoutineStore } from '../stores/routineStore'
 import { useT, type Key } from '../i18n'
@@ -122,10 +122,17 @@ export function RoutinesView() {
       overdue: late.sort((a, b) => PERIODS.indexOf(a.every) - PERIODS.indexOf(b.every) || compareRoutines(a, b)),
       blocks: PERIODS.map((every) => {
         const mine = found.filter((r) => r.every === every)
+        // A yearly one still to do moves down as its deadline nears: its month
+        // in This month, its last week in This week, its last day in Today
+        // (yearlyShownIn). Done, it stays in This year's done list.
+        const shownIn = (r: Routine): Period => (r.every === 'year' ? yearlyShownIn(r.due, now) : r.every)
+        const yearly = (r: Routine) => r.every === 'year'
         return {
           every,
-          // A year's: the deadline soonest first (James's accounts by the end of January).
-          open: mine.filter((r) => !isDone(r, now) && !late.includes(r)).sort((a, b) => (every === 'year' ? compareYearly(a, b, now) : compareRoutines(a, b))),
+          // Deadlines first, the soonest first (James's accounts by the end of January); then the rest as added.
+          open: found
+            .filter((r) => shownIn(r) === every && !isDone(r, now) && !late.includes(r))
+            .sort((a, b) => Number(yearly(b)) - Number(yearly(a)) || (yearly(a) ? compareYearly(a, b, now) : compareRoutines(a, b))),
           /** Still to do this period, but shown up in Overdue. */
           late: late.filter((r) => r.every === every).length,
           done: mine.filter((r) => isDone(r, now)).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),

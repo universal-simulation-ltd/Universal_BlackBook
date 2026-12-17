@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysLeft, isDone, isOverdue, mergeRoutines, periodEnd, periodStart, toRoutine, toRoutines, type Routine } from './routines'
+import { daysLeft, isDone, isOverdue, mergeRoutines, periodEnd, periodStart, toRoutine, toRoutines, yearlyShownIn, type Routine } from './routines'
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime()
 
@@ -148,5 +148,24 @@ describe('every year (due by the end of a month)', () => {
     expect(toRoutine({ id: 'a', title: 'Accounts', every: 'year', due: 1 })?.due).toBe(1)
     expect(toRoutine({ id: 'a', title: 'Accounts', every: 'year', due: 13 })).not.toHaveProperty('due')
     expect(toRoutine({ id: 'a', title: 'Accounts', every: 'year' })?.every).toBe('year')
+  })
+})
+
+describe('a yearly routine moves down as its deadline nears', () => {
+  // Due by the end of January 2027; that Sunday is the 31st, so its week starts Monday the 25th.
+  it('This year, then This month, This week, Today', () => {
+    expect(yearlyShownIn(1, at(2026, 12, 17))).toBe('year')
+    expect(yearlyShownIn(1, at(2027, 1, 1))).toBe('month')
+    expect(yearlyShownIn(1, at(2027, 1, 24))).toBe('month')
+    expect(yearlyShownIn(1, at(2027, 1, 25))).toBe('week')
+    expect(yearlyShownIn(1, at(2027, 1, 30))).toBe('week')
+    expect(yearlyShownIn(1, at(2027, 1, 31))).toBe('day')
+    expect(yearlyShownIn(1, at(2027, 2, 1))).toBe('year')
+  })
+  it('a month ending mid-week goes to This week once that week starts', () => {
+    // December 2026 ends on a Thursday: the week from Monday the 28th.
+    expect(yearlyShownIn(undefined, at(2026, 12, 27))).toBe('month')
+    expect(yearlyShownIn(undefined, at(2026, 12, 28))).toBe('week')
+    expect(yearlyShownIn(undefined, at(2026, 12, 31, 23))).toBe('day')
   })
 })

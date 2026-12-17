@@ -115,6 +115,22 @@ export function isOverdue(r: Pick<Routine, 'every' | 'doneAt' | 'createdAt' | 'd
   return r.doneAt === undefined || r.doneAt < lastStart
 }
 
+/**
+ * Where a yearly routine still to do is listed as its deadline nears (James,
+ * 2026-12-17: "if it comes to that month and it's not done transition it to
+ * the month todo, then week, then today at end of month"): its deadline day
+ * in Today, the week its deadline ends in This week, its deadline month in
+ * This month, else This year. Its period is still the year: done is done for
+ * the year, and late is still Overdue.
+ */
+export function yearlyShownIn(due: number | undefined, now = Date.now()): Repeat {
+  const end = periodEnd('year', now, due)
+  if (end <= periodEnd('day', now)) return 'day'
+  if (end <= periodEnd('week', now)) return 'week'
+  if (end <= periodEnd('month', now)) return 'month'
+  return 'year'
+}
+
 /** Yearly ones: the deadline soonest first, then as compareRoutines. */
 export function compareYearly(a: Routine, b: Routine, now = Date.now()): number {
   return periodEnd('year', now, a.due) - periodEnd('year', now, b.due) || compareRoutines(a, b)
