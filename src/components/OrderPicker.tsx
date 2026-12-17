@@ -62,6 +62,13 @@ export function OrderPicker<T extends string>({
   const write = (nextOrder: T[], nextHidden: T[]) =>
     set({ orderChips: { ...useSettingsStore.getState().orderChips, [id]: { order: nextOrder, hidden: nextHidden } } })
   const [peek, setPeek] = useState(false)
+  // Which order has its own chips out (A–Z | Z–A, New | Old). Like Jukebox's
+  // options (James, 2026-12-17: "click the parent chip to show the sibling
+  // chips and hide it when the parent or sibling chip is clicked"): they used
+  // to show for the chosen order all the time. A tap on an order chooses it
+  // and opens its chips; a tap on the chosen one opens or closes them; one of
+  // them chosen closes them.
+  const [openId, setOpenId] = useState<T | null>(null)
   const before = useRef<ChipLayout | undefined>(undefined)
   const binned = useUndo<T>(async () => {
     const back = before.current
@@ -130,9 +137,13 @@ export function OrderPicker<T extends string>({
             {...dv.buttonProps(o.id, o.label)}
             {...reorder.tabProps(o.id)}
             className={reorder.dragging === o.id ? 'bb-chip-lifted' : undefined}
+            aria-expanded={after?.(o.id) ? openId === o.id && order === o.id : undefined}
             onClick={() => {
+              const wasChosen = order === o.id
               pick(o.id)
-              revealChosen()
+              const next = wasChosen && openId === o.id ? null : o.id
+              setOpenId(next)
+              if (next) revealChosen()
             }}
           >
             {o.label}
@@ -140,7 +151,7 @@ export function OrderPicker<T extends string>({
           </PickChip>
         )
         const chosen = order === o.id
-        const extra = chosen && !reorder.dragging ? after?.(o.id) : null
+        const extra = chosen && openId === o.id && !reorder.dragging ? after?.(o.id) : null
         // The chosen order and its own chips (A–Z | Z–A, New | Old, the
         // matrix's rename) are one set (James, 2026-12-14: "putting the full
         // chip group together parent and children"): they touch and share
@@ -149,7 +160,17 @@ export function OrderPicker<T extends string>({
         // for a drag: swapping it out would remount the held chip, and a
         // finger's touches stop reaching a chip that has left the page.
         return chosen && after ? (
-          <span key={o.id} className="bb-ordergroup">
+          <span
+            key={o.id}
+            className="bb-ordergroup"
+            // A tap on one of its own chips (not the order chip, the first
+            // child) puts them away again, after it has done its work: on the
+            // next tick, as a tap on a Pair's label reaches its radio only
+            // after this click, and closing at once removed it first.
+            onClick={(e) => {
+              if (!e.currentTarget.firstElementChild?.contains(e.target as Node)) window.setTimeout(() => setOpenId(null), 0)
+            }}
+          >
             {chip}
             {extra}
           </span>
