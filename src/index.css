@@ -84,6 +84,8 @@ html:not(.dark) {
   --color-violet-300: oklch(49.1% 0.27 292.581);
   /* Indigo: the To-do tab's Prepare for tomorrow block (2026-12-14). */
   --color-indigo-300: oklch(45.7% 0.24 277.023);
+  /* Pink: the Routines tab's This year block (2026-12-17). */
+  --color-pink-300: oklch(52.5% 0.223 3.958);
 }
 
 /* Dark chips get a face, the page's own near-black (James, 2026-12-14: "should

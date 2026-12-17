@@ -17,8 +17,8 @@ interface RoutineState {
   newEvery: Period
   init: () => Promise<void>
   edit: (id: string | null, every?: Period) => void
-  add: (title: string, every: Period) => Promise<string | null>
-  patch: (id: string, fields: Partial<Pick<Routine, 'title' | 'every'>>) => Promise<void>
+  add: (title: string, every: Period, due?: number) => Promise<string | null>
+  patch: (id: string, fields: Partial<Pick<Routine, 'title' | 'every' | 'due'>>) => Promise<void>
   /** Tick it for this period, or untick it. */
   setDone: (ids: string[], done: boolean) => Promise<void>
   remove: (ids: string[]) => Promise<void>
@@ -52,11 +52,11 @@ export const useRoutineStore = create<RoutineState>((set, get) => {
 
     edit: (editing, every) => set({ editing, ...(every ? { newEvery: every } : {}) }),
 
-    add: async (title, every) => {
+    add: async (title, every, due) => {
       const name = clean(title)
       if (!name) return null
       const now = Date.now()
-      const r: Routine = { id: newId(), title: name, every, createdAt: now, updatedAt: now }
+      const r: Routine = { id: newId(), title: name, every, ...(every === 'year' && due ? { due } : {}), createdAt: now, updatedAt: now }
       await commit([...get().routines, r])
       return r.id
     },

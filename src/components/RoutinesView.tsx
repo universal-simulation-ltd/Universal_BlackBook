@@ -3,12 +3,13 @@ import { actionSwipe, deleteSwipe, quietSwipe, SelectBar, SwipeGroup, SwipeItem,
 import { useListDrag } from './useListDrag'
 import { LongPressButton, foldAsDefault } from './longPress'
 import { Modal } from './Modal'
+import { ChipGroup, revealInRowSoon, useScrollHint } from '@unisim/sdk'
 import { PickChip } from './SuiteChips'
 import { opaqueTint, Tick, useStrike } from './TodoView'
 import { AddTyped, ListSearch, openListSearch } from './ListSearch'
 import { usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
-import { daysLeft, isDone, isOverdue, compareRoutines, periodEnd, PERIODS, type Period, type Routine } from '../lib/routines'
+import { daysLeft, dueMonth, isDone, isOverdue, compareRoutines, compareYearly, periodEnd, PERIODS, type Period, type Routine } from '../lib/routines'
 import { ROUTINE_DONE_PREFIX, ROUTINE_FOLD_PREFIX, setFolds, useFolds } from '../lib/folds'
 import { useRoutineStore } from '../stores/routineStore'
 import { useT, type Key } from '../i18n'
@@ -19,6 +20,7 @@ const LOOK: Record<Period, { emoji: string; box: string; text: string }> = {
   day: { emoji: '\u{2600}\u{FE0F}', box: 'border-amber-400/40 bg-amber-400/5', text: 'text-amber-300' },
   week: { emoji: '\u{1F4C6}', box: 'border-sky-500/40 bg-sky-500/5', text: 'text-sky-300' },
   month: { emoji: '\u{1F5D3}\u{FE0F}', box: 'border-violet-500/40 bg-violet-500/5', text: 'text-violet-300' },
+  year: { emoji: '\u{1F4C5}', box: 'border-pink-500/40 bg-pink-500/5', text: 'text-pink-300' },
   once: { emoji: '\u{1F4CC}', box: 'border-slate-700 bg-slate-900/40', text: 'text-slate-300' },
 }
 /**
@@ -30,8 +32,15 @@ const OVERDUE_LOOK = { emoji: '\u{1F6A8}', box: 'border-rose-500/40 bg-rose-500/
 const OVERDUE_FOLD = ROUTINE_FOLD_PREFIX + 'overdue'
 /** A block whose routines are all ticked off, and not just empty: a sunny green. */
 const CHEER_BOX = 'border-emerald-400/60 bg-emerald-400/10'
-const NAME: Record<Period, Key> = { day: 'routine.today', week: 'routine.week', month: 'routine.month', once: 'routine.once' }
-const EVERY: Record<Period, Key> = { day: 'routine.daily', week: 'routine.weekly', month: 'routine.monthly', once: 'routine.once' }
+const NAME: Record<Period, Key> = { day: 'routine.today', week: 'routine.week', month: 'routine.month', year: 'routine.year', once: 'routine.once' }
+const EVERY: Record<Period, Key> = { day: 'routine.daily', week: 'routine.weekly', month: 'routine.monthly', year: 'routine.yearly', once: 'routine.once' }
+
+/** A month's name (1 to 12) in the app's language: `long` "January", `short` "Jan". */
+function monthName(locale: string, month: number, width: 'long' | 'short'): string {
+  return new Intl.DateTimeFormat(locale, { month: width }).format(new Date(2000, month - 1, 15))
+}
+/** A yearly routine's deadline is close: its last month or less. */
+const DUE_SOON_DAYS = 31
 /** The search's chips: the repeating ones. Return, or Add, makes a one-off. */
 const REPEATS = PERIODS.filter((p) => p !== 'once')
 
@@ -115,7 +124,8 @@ export function RoutinesView() {
         const mine = found.filter((r) => r.every === every)
         return {
           every,
-          open: mine.filter((r) => !isDone(r, now) && !late.includes(r)).sort(compareRoutines),
+          // A year's: the deadline soonest first (James's accounts by the end of January).
+          open: mine.filter((r) => !isDone(r, now) && !late.includes(r)).sort((a, b) => (every === 'year' ? compareYearly(a, b, now) : compareRoutines(a, b))),
           /** Still to do this period, but shown up in Overdue. */
           late: late.filter((r) => r.every === every).length,
           done: mine.filter((r) => isDone(r, now)).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
@@ -159,6 +169,18 @@ export function RoutinesView() {
   const row = (r: Routine, tagged = false) => {
     const done = isDone(r, now)
     const title = r.title || t('c.untitled')
+    // A yearly one says when it's due ("By end of January"), and the days
+    // left once that's its last month; in Overdue, how often as well.
+    const yearly = r.every === 'year'
+    const left = yearly && !done ? daysLeft('year', now, r.due) : 0
+    const due = yearly
+      ? [t('routine.by_end', { month: monthName(t.locale, dueMonth(r.due), 'long') }), ...(left > 0 && left <= DUE_SOON_DAYS && !tagged ? [t.plural('routine.days_left', left)] : [])].join(' · ')
+      : ''
+    const tag = tagged
+      ? { text: [t(EVERY[r.every]), ...(due ? [due] : [])].join(' · '), className: LOOK[r.every].text }
+      : yearly
+        ? { text: due, className: left > 0 && left <= DUE_SOON_DAYS ? 'text-amber-300' : LOOK.year.text }
+        : undefined
     return (
       <li
         key={r.id}
@@ -195,7 +217,7 @@ export function RoutinesView() {
             lifted={drag?.id === r.id}
             onHold={sel.selecting ? undefined : dragStart(r.id)}
             onGripDown={web ? gripDown(r.id) : undefined}
-            tag={tagged ? { text: t(EVERY[r.every]), className: LOOK[r.every].text } : undefined}
+            tag={tag}
           />
         </SwipeItem>
       </li>
@@ -396,7 +418,7 @@ export function RoutinesView() {
         // line under them to keep them apart from the results.
         <div className="-mt-2 border-b border-slate-800 pb-5">
         <p className="mb-1.5 text-xs font-medium text-slate-400">{t('routine.add_into')}</p>
-        <div role="group" aria-label={t('routine.add_into')} className="grid max-w-md grid-cols-3 gap-1.5">
+        <div role="group" aria-label={t('routine.add_into')} className="grid max-w-md grid-cols-2 gap-1.5 sm:grid-cols-4">
           {REPEATS.map((p) => (
             <button
               key={p}
@@ -601,7 +623,17 @@ function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routine) => v
   const patch = useRoutineStore((s) => s.patch)
   const [title, setTitle] = useState(routine?.title ?? '')
   const [every, setEvery] = useState<Period>(routine?.every ?? newEvery)
+  const [due, setDue] = useState<number>(dueMonth(routine?.due))
   const closed = useRef(false)
+  // The twelve months on one line that swipes, with the SDK's edge fade.
+  const monthsHint = useScrollHint<HTMLDivElement>()
+  // The chosen month is in view when the row appears (December starts past the edge).
+  const monthsRow = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (every !== 'year') return
+    revealInRowSoon(() => monthsRow.current?.querySelector('.u-chip[aria-pressed="true"], .u-chip[aria-checked="true"]'), { behavior: 'auto' })
+    // Only as the row appears, not on every pick.
+  }, [every])
 
   // Deleted elsewhere (another device, Undo's other side): nothing to show.
   useEffect(() => {
@@ -611,7 +643,7 @@ function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routine) => v
   const close = () => {
     if (closed.current) return
     closed.current = true
-    if (fresh) void add(title, every)
+    if (fresh) void add(title, every, due)
     else if (routine && title.trim() && title.trim() !== routine.title) void patch(routine.id, { title })
     edit(null)
   }
@@ -660,6 +692,36 @@ function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routine) => v
             ))}
           </div>
         </div>
+        {/* Every year: due by the end of a month (James, 2026-12-17: "do
+            accounts with deadlines possible by month e.g. end of January").
+            December, the calendar year, unless another is picked. */}
+        {every === 'year' && (
+          <div role="group" aria-label={t('routine.due_by')}>
+            <span className={label}>{t('routine.due_by')}</span>
+            <div
+              ref={(el) => {
+                monthsRow.current = el
+                monthsHint.ref(el)
+              }}
+              style={monthsHint.style} className={`-mx-1 overflow-x-auto px-1 pb-1 ${monthsHint.className}`}>
+              <ChipGroup density="regular" style={{ flexWrap: 'nowrap' }}>
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                  <PickChip
+                    key={m}
+                    selected={due === m}
+                    aria-label={monthName(t.locale, m, 'long')}
+                    onClick={() => {
+                      setDue(m)
+                      if (routine && dueMonth(routine.due) !== m) void patch(routine.id, { due: m })
+                    }}
+                  >
+                    {monthName(t.locale, m, 'short')}
+                  </PickChip>
+                ))}
+              </ChipGroup>
+            </div>
+          </div>
+        )}
         {routine && (
           <button
             type="button"

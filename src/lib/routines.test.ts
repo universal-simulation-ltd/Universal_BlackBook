@@ -88,7 +88,7 @@ describe('isOverdue', () => {
 describe('reading and merging', () => {
   it('reads what it can and drops the rest', () => {
     expect(toRoutine({ id: 'a', title: 'Run', every: 'week', createdAt: 1, updatedAt: 2 })).toEqual({ id: 'a', title: 'Run', every: 'week', createdAt: 1, updatedAt: 2 })
-    expect(toRoutine({ id: 'b', title: 'X', every: 'year', createdAt: 1 })?.every).toBe('day')
+    expect(toRoutine({ id: 'b', title: 'X', every: 'fortnight', createdAt: 1 })?.every).toBe('day')
     expect(toRoutine({ id: 'c', title: 'X', every: 'once', createdAt: 1 })?.every).toBe('once')
     expect(toRoutine({ title: 'no id' })).toBeNull()
     expect(toRoutines([{ id: 'a' }, { id: 'a' }, null, 'x'])).toHaveLength(1)
@@ -116,5 +116,37 @@ describe('one-off routines', () => {
   it('stay done once ticked, whenever that was', () => {
     expect(isDone({ every: 'once' }, at(2026, 12, 15))).toBe(false)
     expect(isDone({ every: 'once', doneAt: at(2025, 1, 1) }, at(2026, 12, 15))).toBe(true)
+  })
+})
+
+describe('every year (due by the end of a month)', () => {
+  it('with no month, is the calendar year', () => {
+    expect(periodStart('year', at(2026, 12, 17))).toBe(at(2026, 1, 1, 0))
+    expect(periodEnd('year', at(2026, 12, 17))).toBe(at(2027, 1, 1, 0))
+    expect(daysLeft('year', at(2026, 12, 17))).toBe(15)
+  })
+  it('due by the end of January, runs February to January', () => {
+    expect(periodStart('year', at(2026, 12, 17), 1)).toBe(at(2026, 2, 1, 0))
+    expect(periodEnd('year', at(2026, 12, 17), 1)).toBe(at(2027, 2, 1, 0))
+    expect(periodStart('year', at(2027, 1, 31, 23), 1)).toBe(at(2026, 2, 1, 0))
+    expect(periodStart('year', at(2027, 2, 1, 0), 1)).toBe(at(2027, 2, 1, 0))
+    expect(daysLeft('year', at(2027, 1, 20), 1)).toBe(12)
+  })
+  it('done in December counts for the January deadline coming', () => {
+    const r = { every: 'year' as const, due: 1, doneAt: at(2026, 12, 10), createdAt: at(2026, 3, 1) }
+    expect(isDone(r, at(2027, 1, 31))).toBe(true)
+    expect(isDone(r, at(2027, 2, 1))).toBe(false)
+    expect(isOverdue(r, at(2027, 2, 1))).toBe(false)
+  })
+  it('is overdue once its month ends undone', () => {
+    const r = { every: 'year' as const, due: 1, createdAt: at(2026, 3, 1) }
+    expect(isOverdue(r, at(2027, 1, 31))).toBe(false)
+    expect(isOverdue(r, at(2027, 2, 1))).toBe(true)
+    expect(isOverdue({ ...r, doneAt: at(2027, 2, 2) }, at(2027, 2, 5))).toBe(false)
+  })
+  it('keeps a valid month, drops a bad one', () => {
+    expect(toRoutine({ id: 'a', title: 'Accounts', every: 'year', due: 1 })?.due).toBe(1)
+    expect(toRoutine({ id: 'a', title: 'Accounts', every: 'year', due: 13 })).not.toHaveProperty('due')
+    expect(toRoutine({ id: 'a', title: 'Accounts', every: 'year' })?.every).toBe('year')
   })
 })

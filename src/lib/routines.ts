@@ -2,9 +2,17 @@
 // up commitments. So daily I want to do this, weekly I want to do that,
 // monthly I want to do this, and then a view which shows you which things you
 // still need to do for today, this week, this month"). A routine is a thing
-// you have committed to doing once every day, week or month. One with no
+// you have committed to doing once every day, week, month or year. One with no
 // period is a one-off (James, 2026-12-15: "if it's uncategorized, have it
 // just as a one-off category"): done once, it stays done.
+//
+// Every year (James, 2026-12-17: "a this year category that repeats every
+// year so I can put things like do accounts with deadlines possible by month
+// e.g. end of January"): a yearly routine may be due by the end of a month
+// (`due`, 1 to 12). Its year is the twelve months that END with that month, so
+// accounts due by the end of January are for February to January: done in
+// December, they're done for the January coming. No month is December, the
+// calendar year.
 //
 // An older build reads a one-off as every day (toRoutine's fallback).
 //
@@ -18,7 +26,7 @@
 // and Clear done would delete it.
 
 /** How often: the period a routine is done once in, or `once`, a one-off. */
-export const PERIODS = ['day', 'week', 'month', 'once'] as const
+export const PERIODS = ['day', 'week', 'month', 'year', 'once'] as const
 export type Period = (typeof PERIODS)[number]
 /** A period that comes round again. */
 export type Repeat = Exclude<Period, 'once'>
@@ -28,6 +36,8 @@ export interface Routine {
   /** What it is. The only thing you type. */
   title: string
   every: Period
+  /** A yearly one's deadline: due by the end of this month (1 January to 12 December). None: December. */
+  due?: number
   /** Epoch ms it was last ticked. Done while that falls in the period on now. */
   doneAt?: number
   createdAt: number
@@ -37,41 +47,55 @@ export interface Routine {
 export const ROUTINE_LIMITS = { routines: 5_000, title: 500 }
 
 const isPeriod = (v: unknown): v is Period => typeof v === 'string' && (PERIODS as readonly string[]).includes(v)
+const isMonth = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 12
+
+/** The month (1 to 12) a yearly routine is due by the end of: December unless it says. */
+export function dueMonth(due?: number): number {
+  return isMonth(due) ? due : 12
+}
 
 /**
  * Local midnight at the start of the period `now` falls in. Weeks start on a
- * Monday (the UK's, and ISO 8601's, week).
+ * Monday (the UK's, and ISO 8601's, week). A year starts on the 1st of the
+ * month after its `due` month (1 January when it is December's).
  */
-export function periodStart(every: Repeat, now = Date.now()): number {
+export function periodStart(every: Repeat, now = Date.now(), due?: number): number {
   const d = new Date(now)
   d.setHours(0, 0, 0, 0)
   if (every === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
   else if (every === 'month') d.setDate(1)
+  else if (every === 'year') {
+    d.setDate(1)
+    const first = dueMonth(due) % 12 // 0-based: the month after the due one
+    while (d.getMonth() !== first) d.setMonth(d.getMonth() - 1)
+  }
   return d.getTime()
 }
 
-/** Local midnight at the start of the NEXT period: when this one ends. */
-export function periodEnd(every: Repeat, now = Date.now()): number {
-  const d = new Date(periodStart(every, now))
+/** Local midnight at the start of the NEXT period: when this one ends (a year's: the end of its due month). */
+export function periodEnd(every: Repeat, now = Date.now(), due?: number): number {
+  const d = new Date(periodStart(every, now, due))
   if (every === 'day') d.setDate(d.getDate() + 1)
   else if (every === 'week') d.setDate(d.getDate() + 7)
-  else d.setMonth(d.getMonth() + 1)
+  else if (every === 'month') d.setMonth(d.getMonth() + 1)
+  else d.setFullYear(d.getFullYear() + 1)
   return d.getTime()
 }
 
 /** Calendar days left in the period, today included: 1 on a Sunday for a week. */
-export function daysLeft(every: Repeat, now = Date.now()): number {
+export function daysLeft(every: Repeat, now = Date.now(), due?: number): number {
   const today = periodStart('day', now)
+  const end = periodEnd(every, now, due)
   let n = 0
   // Counted day by day, so a clock change (a 23- or 25-hour day) still counts as one.
-  for (const d = new Date(today); d.getTime() < periodEnd(every, now); d.setDate(d.getDate() + 1)) n++
+  for (const d = new Date(today); d.getTime() < end; d.setDate(d.getDate() + 1)) n++
   return n
 }
 
 /** Done in the period on now; a one-off, done at all. */
-export function isDone(r: Pick<Routine, 'every' | 'doneAt'>, now = Date.now()): boolean {
+export function isDone(r: Pick<Routine, 'every' | 'doneAt' | 'due'>, now = Date.now()): boolean {
   if (r.every === 'once') return r.doneAt !== undefined
-  return r.doneAt !== undefined && r.doneAt >= periodStart(r.every, now) && r.doneAt < periodEnd(r.every, now)
+  return r.doneAt !== undefined && r.doneAt >= periodStart(r.every, now, r.due) && r.doneAt < periodEnd(r.every, now, r.due)
 }
 
 /**
@@ -82,13 +106,18 @@ export function isDone(r: Pick<Routine, 'every' | 'doneAt'>, now = Date.now()): 
  * done in. Ticking it now clears it: it is done for this period. A one-off
  * has no time frame, so it is never overdue.
  */
-export function isOverdue(r: Pick<Routine, 'every' | 'doneAt' | 'createdAt'>, now = Date.now()): boolean {
+export function isOverdue(r: Pick<Routine, 'every' | 'doneAt' | 'createdAt' | 'due'>, now = Date.now()): boolean {
   if (r.every === 'once' || isDone(r, now)) return false
-  const thisStart = periodStart(r.every, now)
+  const thisStart = periodStart(r.every, now, r.due)
   // Made in this period: it has had no time frame to miss yet.
   if (r.createdAt >= thisStart) return false
-  const lastStart = periodStart(r.every, thisStart - 1)
+  const lastStart = periodStart(r.every, thisStart - 1, r.due)
   return r.doneAt === undefined || r.doneAt < lastStart
+}
+
+/** Yearly ones: the deadline soonest first, then as compareRoutines. */
+export function compareYearly(a: Routine, b: Routine, now = Date.now()): number {
+  return periodEnd('year', now, a.due) - periodEnd('year', now, b.due) || compareRoutines(a, b)
 }
 
 /** The oldest first, so a list keeps the order things were added in. */
@@ -106,6 +135,7 @@ export function toRoutine(raw: unknown): Routine | null {
     id: r.id,
     title: typeof r.title === 'string' ? r.title.slice(0, ROUTINE_LIMITS.title) : '',
     every: isPeriod(r.every) ? r.every : 'day',
+    ...(isMonth(r.due) ? { due: r.due } : {}),
     ...(typeof r.doneAt === 'number' && Number.isFinite(r.doneAt) ? { doneAt: r.doneAt } : {}),
     createdAt,
     updatedAt: typeof r.updatedAt === 'number' && Number.isFinite(r.updatedAt) ? r.updatedAt : createdAt,
