@@ -152,6 +152,9 @@ export function RoutinesView() {
       })
       .map((b) => routineFoldId(b.every, b.open.length > 0)),
   ]
+  // Open all opens only blocks with something still to do (James,
+  // 2026-12-18); the overdue block always has.
+  const openableCats = foldCats.filter((id) => id === OVERDUE_FOLD || blocks.some((b) => b.open.length > 0 && routineFoldId(b.every, true) === id))
   // Hold to select (the phone's rule): the rows on show, in the order shown.
   const shownIds = [...(folds.has(OVERDUE_FOLD) ? [] : overdue.map((r) => r.id)), ...blocks.flatMap((b) => {
     if (folds.has(routineFoldId(b.every, b.open.length > 0))) return []
@@ -424,7 +427,7 @@ export function RoutinesView() {
             beside the search (ListSearch's aside), as on To-do. */}
         {!phoneScreens() && (
           <div className="flex items-center gap-2">
-            <FoldAllButton cats={foldCats} groups={[]} noDefault />
+            <FoldAllButton cats={foldCats} openCats={openableCats} groups={[]} noDefault />
             <button type="button" className={btnPrimary} onClick={() => edit('new', 'day')}>
               <BtnKey>
                 <PlusIcon />
@@ -440,7 +443,7 @@ export function RoutinesView() {
         onChange={setQuery}
         label={t('routine.search')}
         onEnter={() => addTyped(query)}
-        aside={<FoldAllButton cats={foldCats} groups={[]} noDefault />}
+        aside={<FoldAllButton cats={foldCats} openCats={openableCats} groups={[]} noDefault />}
       />
       <AddTyped text={query} onAdd={(text) => addTyped(text)} />
       {query.trim() && (

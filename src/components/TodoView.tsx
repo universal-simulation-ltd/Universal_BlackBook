@@ -1779,12 +1779,16 @@ let foldStepAt = 0
  * next to the search bar in routine as per todo"), with `noDefault`: there a
  * press and hold sets nothing, since how Routines' folds start is under review.
  */
-export function FoldAllButton({ cats, groups, noDefault = false }: { cats: string[]; groups: string[]; noDefault?: boolean }) {
+/**
+ * `openCats`, when given, is what Open all opens (Routines, James 2026-12-18:
+ * a block with nothing left to do stays shut); Collapse all still shuts `cats`.
+ */
+export function FoldAllButton({ cats, openCats, groups, noDefault = false }: { cats: string[]; openCats?: string[]; groups: string[]; noDefault?: boolean }) {
   const t = useT()
   const kit = usePhoneKit()
   const folds = useFolds()
   const [, bump] = useState(0)
-  const ids = (st: FoldStep) => (st === 'open_cats' || st === 'close_cats' ? cats : groups)
+  const ids = (st: FoldStep) => (st === 'open_cats' ? (openCats ?? cats) : st === 'close_cats' ? cats : groups)
   const shut = (st: FoldStep) => st.startsWith('close')
   // Steps that apply here at all, and of them the next one that would change something.
   const steps = FOLD_STEPS.filter((st) => ids(st).length > 0)
