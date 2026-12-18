@@ -387,13 +387,16 @@ export function hiddenFromList(contacts: Contact[]): Contact[] {
  *   one `now`, and "last added" out of 200 is an arbitrary one of them.
  * So if the NEWEST is either of those, the run is empty — as is an empty book.
  */
+/** When someone was last added or edited (James, 2026-12-18: the strip is "last added / edited"). */
+export const touchedAt = (c: Contact): number => Math.max(c.createdAt, c.updatedAt ?? 0)
+
 export function lastAdded(contacts: Contact[], listIds: Set<string> = new Set(), max = 3): Contact[] {
   const count = new Map<number, number>()
-  for (const c of contacts) count.set(c.createdAt, (count.get(c.createdAt) ?? 0) + 1)
+  for (const c of contacts) count.set(touchedAt(c), (count.get(touchedAt(c)) ?? 0) + 1)
   const run: Contact[] = []
-  for (const c of [...contacts].sort((a, b) => b.createdAt - a.createdAt)) {
+  for (const c of [...contacts].sort((a, b) => touchedAt(b) - touchedAt(a))) {
     if (run.length >= max) break
-    if (count.get(c.createdAt)! > 1 || c.hideFromList || keptOffContacts(c, listIds)) break
+    if (count.get(touchedAt(c))! > 1 || c.hideFromList || keptOffContacts(c, listIds)) break
     run.push(c)
   }
   return run

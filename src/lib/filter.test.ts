@@ -395,9 +395,9 @@ describe('lastAdded', () => {
     expect(lastAdded(book, new Set(), 0)).toEqual([])
   })
 
-  it('goes by when they were added, not when they were last edited', () => {
+  it('goes by the latest add or edit (James, 2026-12-18)', () => {
     const book = [contact({ id: 'new', createdAt: 30, updatedAt: 30 }), contact({ id: 'old', createdAt: 10, updatedAt: 99 })]
-    expect(ids(lastAdded(book))[0]).toBe('new')
+    expect(ids(lastAdded(book))).toEqual(['old', 'new'])
   })
 
   it('shows nobody for an import, where the newest moment is shared', () => {

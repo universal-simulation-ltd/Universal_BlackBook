@@ -13,7 +13,7 @@ import {
   todayParts,
   type NextBirthday,
 } from '../lib/birthday'
-import { type SortKey, addedWhen, hiddenBirthdays, hiddenFromList, isSearching, lastAdded, pinnedContacts, runQuery, searchSeed } from '../lib/filter'
+import { type SortKey, addedWhen, hiddenBirthdays, hiddenFromList, isSearching, lastAdded, pinnedContacts, runQuery, searchSeed, touchedAt } from '../lib/filter'
 import { copyText } from '../lib/clipboard'
 import { toCsv } from '../lib/csv'
 import { toRecipients } from '../lib/emailList'
@@ -581,7 +581,7 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {topCards.map((c, i) => (
               <div key={c.id} className={i === 1 ? 'hidden sm:block' : i === 2 ? 'hidden xl:block' : undefined}>
-                <p className="mb-1 px-1 text-xs text-slate-500">{c.pinnedAt !== undefined ? t('list.pinned') : addedWhen(c.createdAt)}</p>
+                <p className="mb-1 px-1 text-xs text-slate-500">{c.pinnedAt !== undefined ? t('list.pinned') : addedWhen(touchedAt(c))}</p>
                 {/* The orange ring says "this one is not part of the list": the
                     same person is in their usual place below, and two
                     identical cards read as a duplicate entry. */}
