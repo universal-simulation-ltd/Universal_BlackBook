@@ -577,6 +577,7 @@ export const appPtPT: Partial<Record<AppKey, string>> = {
   'place.name_where': "Onde fica?",
   'place.details_placeholder': "Horário, código da porta, o que pedir",
   'place.add_location': "Adicionar onde fica",
+  'place.add_website': "Adicionar site",
   'place.change_location': "Alterar",
   'place.locating': "A procurar onde está, mais ou menos…",
   'place.located_rough': "Preenchido com a sua localização aproximada. Altere o que não estiver certo.",

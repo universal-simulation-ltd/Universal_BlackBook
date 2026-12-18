@@ -11,7 +11,8 @@ export interface QuickButton {
   emoji: string
   /** Two glyphs (Copy and delete's 📋🗑️): drawn smaller to fit the place. */
   small?: boolean
-  /** Drawn fainter but still tappable: Call with no number offers to add one. */
+  /** Nothing saved for it yet: a tap offers to add one. Drawn like any other
+   *  (James, 2026-12-18: no greying); its label says "Add …" instead. */
   muted?: boolean
   /** A switch that is on (a pinned contact). */
   pressed?: boolean
@@ -250,8 +251,8 @@ export function QuickActions<K extends string>({
               style={{ WebkitTouchCallout: 'none' }}
               className={
                 footer
-                  ? tab(drag?.at === i, b.muted ? 'opacity-40' : '')
-                  : `${box} select-none ${b.small ? 'text-[19px]' : 'text-[28px]'} ${b.muted ? 'opacity-40' : ''} ${
+                  ? tab(drag?.at === i, '')
+                  : `${box} select-none ${b.small ? 'text-[19px]' : 'text-[28px]'} ${
                       b.pressed ? 'border-orange-500/70' : ''
                     } ${drag?.at === i ? 'scale-110 border-orange-500 shadow-lg' : ''}`
               }

@@ -650,9 +650,6 @@ html:has(.bb-wholegrid) {
   -webkit-hyphens: auto;
   overflow-wrap: break-word;
 }
-.bb-action.muted {
-  opacity: 0.55;
-}
 
 .bb-toast {
   position: fixed;

@@ -629,6 +629,7 @@ export const appEn = {
   'place.name_where': "Where is it?",
   'place.details_placeholder': "Opening hours, the door code, what to order",
   'place.add_location': "Add where it is",
+  'place.add_website': "Add website",
   'place.change_location': "Change",
   'place.locating': "Finding roughly where you are…",
   'place.located_rough': "Filled in with roughly where you are. Change anything that isn’t right.",

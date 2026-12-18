@@ -107,11 +107,11 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
   const place: Location | undefined = contact.location ?? (contact.address?.trim() ? { street: contact.address.trim() } : undefined)
   const located = hasLocation(place)
   const buttons: Record<ContactAction, QuickButton> = {
-    call: { label: t('action_call'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial(phone)}`) : setNoPhone('menu')) },
-    message: { label: t('action_message'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => void message() },
-    email: { label: t('action_email'), emoji: '\u{2709}\u{FE0F}', muted: !email, onClick: () => (email ? go(`mailto:${email}`) : setAddEmail(true)) },
+    call: { label: phone ? t('action_call') : t('more.add_phone'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial(phone)}`) : setNoPhone('menu')) },
+    message: { label: phone ? t('action_message') : t('more.add_phone'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => void message() },
+    email: { label: email ? t('action_email') : t('more.add_email'), emoji: '\u{2709}\u{FE0F}', muted: !email, onClick: () => (email ? go(`mailto:${email}`) : setAddEmail(true)) },
     place: {
-      label: t('nlink.location_label'),
+      label: located ? t('nlink.location_label') : t('place.add_location'),
       emoji: '\u{1F4CD}',
       muted: !located,
       onClick: () => (located ? go(mapsUrl(place, Capacitor.getPlatform(), t.locale)) : setAddPlace(newLocation())),
