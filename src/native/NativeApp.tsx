@@ -484,6 +484,7 @@ function Welcome() {
       language={language}
       onLanguage={choose}
       enabled={phoneScreens()}
+      signOff
       blocked={(userId !== null && twoStep !== 'clear') || panel !== null}
     />
   )
