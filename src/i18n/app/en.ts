@@ -628,7 +628,6 @@ export const appEn = {
   'place.new_title': "New place",
   'place.name_where': "Where is it?",
   'place.details_placeholder': "Opening hours, the door code, what to order",
-  'place.fresh_hint': "Type a name. 📍 fills in roughly where you are, and you can change it. Fine-tune adds a phone number, a website and tags. A new place left empty is not kept.",
   'place.add_location': "Add where it is",
   'place.change_location': "Change",
   'place.locating': "Finding roughly where you are…",

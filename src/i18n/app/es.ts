@@ -576,7 +576,6 @@ export const appEs: Partial<Record<AppKey, string>> = {
   'place.new_title': "Nuevo lugar",
   'place.name_where': "¿Dónde está?",
   'place.details_placeholder': "Horario, código de la puerta, qué pedir",
-  'place.fresh_hint': "Escribe un nombre. 📍 rellena más o menos dónde estás, y puedes cambiarlo. Ajustar añade teléfono, web y etiquetas. Un lugar nuevo vacío no se guarda.",
   'place.add_location': "Añadir dónde está",
   'place.change_location': "Cambiar",
   'place.locating': "Buscando más o menos dónde estás…",

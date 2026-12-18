@@ -156,7 +156,6 @@ export function PlaceDetail({ id }: { id: string }) {
             placeholder={t('place.details_placeholder')}
             onChange={(e) => void patch(place.id, { details: e.target.value })}
           />
-          <p className="mt-2 text-sm text-slate-500">{t('place.fresh_hint')}</p>
         </div>
       ) : (
         place.details.trim() && <p className="whitespace-pre-wrap break-words text-sm text-slate-300">{place.details}</p>
