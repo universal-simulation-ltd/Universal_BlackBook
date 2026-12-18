@@ -10,6 +10,7 @@ import type { Contact } from '../lib/types'
 import { useBookStore } from '../stores/bookStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useT } from '../i18n'
+import { PersonPlacePicker, usePersonPlace } from './PlaceLinks'
 import { QuickActions, type QuickButton } from './QuickActions'
 import { TagSheet } from './TagSheet'
 import { TintSheet } from './Tint'
@@ -44,6 +45,10 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
   const email = contact.email.trim()
   const place: Location | undefined = contact.location ?? (contact.address?.trim() ? { street: contact.address.trim() } : undefined)
   const located = hasLocation(place)
+  // No address of their own: a linked place's, or link one (James, 2026-12-18).
+  const linked = usePersonPlace(contact.id)
+  const target = located ? place : linked.where
+  const [placePicking, setPlacePicking] = useState(false)
   const pinned = contact.pinnedAt !== undefined
   const say = (message: string) => {
     setStatus(message)
@@ -55,14 +60,14 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
   }
 
   const buttons: Record<ContactAction, QuickButton> = {
-    call: { label: phone ? t('action_call') : t('more.add_phone'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial}`) : onFineTune()) },
-    message: { label: phone ? t('action_message') : t('more.add_phone'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => (phone ? go(`sms:${dial}`) : onFineTune()) },
-    email: { label: email ? t('action_email') : t('more.add_email'), emoji: '\u{2709}\u{FE0F}', muted: !email, onClick: () => (email ? go(`mailto:${email}`) : onFineTune()) },
+    call: { label: phone ? t('action_call') : t('qa.add_short'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial}`) : onFineTune()) },
+    message: { label: phone ? t('action_message') : t('qa.add_short'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => (phone ? go(`sms:${dial}`) : onFineTune()) },
+    email: { label: email ? t('action_email') : t('qa.add_short'), emoji: '\u{2709}\u{FE0F}', muted: !email, onClick: () => (email ? go(`mailto:${email}`) : onFineTune()) },
     place: {
-      label: located ? t('nlink.location_label') : t('place.add_location'),
+      label: target ? t('nlink.location_label') : t('qa.add_short'),
       emoji: '\u{1F4CD}',
-      muted: !located,
-      onClick: () => (located ? go(mapsUrl(place!, Capacitor.getPlatform(), t.locale), true) : onFineTune()),
+      muted: !target,
+      onClick: () => (target ? go(mapsUrl(target, Capacitor.getPlatform(), t.locale), true) : linked.on ? setPlacePicking(true) : onFineTune()),
     },
     tags: { label: t('field.tags'), emoji: '\u{1F3F7}\u{FE0F}', onClick: () => setSheet('tags') },
     share: {
@@ -94,6 +99,7 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
           onClose={() => setSheet(null)}
         />
       )}
+      {placePicking && <PersonPlacePicker contactId={contact.id} name={contact.name || t('c.unnamed')} onClose={() => setPlacePicking(false)} />}
     </>
   )
 }

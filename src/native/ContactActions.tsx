@@ -33,6 +33,7 @@ import { Sheet, SheetRow } from './layers'
 import type { Contact } from '../lib/types'
 import { formatBirthday } from '../lib/birthday'
 import { useT } from '../i18n'
+import { PersonPlacePicker, usePersonPlace } from '../components/PlaceLinks'
 import { useNativeNav } from './nav'
 
 /** The digits a dialler wants, from the number exactly as typed (see Contact.phone). */
@@ -106,15 +107,19 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
   // An address kept as one block (older contacts, imports) reads as the street.
   const place: Location | undefined = contact.location ?? (contact.address?.trim() ? { street: contact.address.trim() } : undefined)
   const located = hasLocation(place)
+  // No address of their own: a linked place's, or link one (James, 2026-12-18).
+  const linked = usePersonPlace(contact.id)
+  const target = located ? place : linked.where
+  const [placePicking, setPlacePicking] = useState(false)
   const buttons: Record<ContactAction, QuickButton> = {
-    call: { label: phone ? t('action_call') : t('more.add_phone'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial(phone)}`) : setNoPhone('menu')) },
-    message: { label: phone ? t('action_message') : t('more.add_phone'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => void message() },
-    email: { label: email ? t('action_email') : t('more.add_email'), emoji: '\u{2709}\u{FE0F}', muted: !email, onClick: () => (email ? go(`mailto:${email}`) : setAddEmail(true)) },
+    call: { label: phone ? t('action_call') : t('qa.add_short'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial(phone)}`) : setNoPhone('menu')) },
+    message: { label: phone ? t('action_message') : t('qa.add_short'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => void message() },
+    email: { label: email ? t('action_email') : t('qa.add_short'), emoji: '\u{2709}\u{FE0F}', muted: !email, onClick: () => (email ? go(`mailto:${email}`) : setAddEmail(true)) },
     place: {
-      label: located ? t('nlink.location_label') : t('place.add_location'),
+      label: target ? t('nlink.location_label') : t('qa.add_short'),
       emoji: '\u{1F4CD}',
-      muted: !located,
-      onClick: () => (located ? go(mapsUrl(place, Capacitor.getPlatform(), t.locale)) : setAddPlace(newLocation())),
+      muted: !target,
+      onClick: () => (target ? go(mapsUrl(target, Capacitor.getPlatform(), t.locale)) : linked.on ? setPlacePicking(true) : setAddPlace(newLocation())),
     },
     tags: { label: t('field.tags'), emoji: '\u{1F3F7}\u{FE0F}', onClick: () => setTagging(true) },
     share: { label: t('action_share'), emoji: '\u{1F4E4}', onClick: () => void share() },
@@ -227,6 +232,7 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
           />
         </Sheet>
       )}
+      {placePicking && <PersonPlacePicker contactId={contact.id} name={contact.name || t('c.unnamed')} onClose={() => setPlacePicking(false)} />}
     </>
   )
 }

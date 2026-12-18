@@ -29,6 +29,8 @@ export function LinkPicker({
   onClose,
   searchLabel,
   emptyText,
+  onNew,
+  newLabel,
 }: {
   title: string
   backLabel?: string
@@ -38,6 +40,9 @@ export function LinkPicker({
   onClose: () => void
   searchLabel: string
   emptyText: string
+  /** A "+ New …" row above the list, given what was typed in the search. */
+  onNew?: (typed: string) => void
+  newLabel?: string
 }) {
   const t = useT()
   const [q, setQ] = useState('')
@@ -60,8 +65,23 @@ export function LinkPicker({
           autoFocus={autoFocusOK()}
         />
       </span>
+      {onNew && newLabel && (
+        <button
+          type="button"
+          onClick={() => onNew(q.trim())}
+          className="mb-1 flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-orange-300 hover:bg-slate-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+        >
+          <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center text-lg leading-none">+</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold">{newLabel}</span>
+            {q.trim() && <span className="block truncate text-xs text-slate-400">{q.trim()}</span>}
+          </span>
+        </button>
+      )}
       {shown.length === 0 ? (
-        <p className="py-6 text-center text-sm text-slate-400">{emptyText}</p>
+        onNew ? null : (
+          <p className="py-6 text-center text-sm text-slate-400">{emptyText}</p>
+        )
       ) : (
         <ul className="space-y-1">
           {shown.map((x) => {

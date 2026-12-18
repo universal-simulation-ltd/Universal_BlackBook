@@ -577,7 +577,6 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'place.name_where': "Nerede?",
   'place.details_placeholder': "Çalışma saatleri, kapı kodu, ne sipariş edilir",
   'place.add_location': "Nerede olduğunu ekle",
-  'place.add_website': "Web sitesi ekle",
   'place.change_location': "Değiştir",
   'place.locating': "Yaklaşık konumunuz bulunuyor…",
   'place.located_rough': "Yaklaşık konumunuzla dolduruldu. Doğru olmayanı değiştirin.",

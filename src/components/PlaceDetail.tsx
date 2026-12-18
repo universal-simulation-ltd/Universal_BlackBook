@@ -203,9 +203,9 @@ function PlaceQuickActions({ place, onLocate, onSheet }: { place: Place; onLocat
   }
   const text = () => [place.name, ...(located ? locationLines(place.location!, t.locale) : []), place.phone, place.website].map((v) => v.trim()).filter(Boolean).join('\n')
   const buttons: Record<PlaceAction, QuickButton> = {
-    place: { emoji: '\u{1F4CD}', label: located ? t('place.directions') : t('place.add_location'), muted: !located, onClick: () => (maps ? go(maps, true) : onLocate()) },
-    call: { emoji: '\u{1F4DE}', label: tel ? t('place.call') : t('more.add_phone'), muted: !tel, onClick: () => (tel ? go(`tel:${tel}`, false) : edit(place.id)) },
-    web: { emoji: '\u{1F310}', label: web ? t('place.website_open') : t('place.add_website'), muted: !web, onClick: () => (web ? go(web, true) : edit(place.id)) },
+    place: { emoji: '\u{1F4CD}', label: located ? t('place.directions') : t('qa.add_short'), muted: !located, onClick: () => (maps ? go(maps, true) : onLocate()) },
+    call: { emoji: '\u{1F4DE}', label: tel ? t('place.call') : t('qa.add_short'), muted: !tel, onClick: () => (tel ? go(`tel:${tel}`, false) : edit(place.id)) },
+    web: { emoji: '\u{1F310}', label: web ? t('place.website_open') : t('qa.add_short'), muted: !web, onClick: () => (web ? go(web, true) : edit(place.id)) },
     pin: {
       emoji: '\u{1F4CC}',
       label: place.pinnedAt ? t('todo.unpin') : t('todo.pin'),

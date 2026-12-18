@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { placeWhere, type Place } from '../lib/places'
+import { hasLocation, type Location } from '../lib/geo'
 import { preview, type Note } from '../lib/notes'
 import { useBookStore } from '../stores/bookStore'
 import { useNoteStore } from '../stores/noteStore'
@@ -168,6 +169,48 @@ export function NotePlacePicker({ note, onClose }: { note: Note; onClose: () => 
       onClose={onClose}
       searchLabel={t('plink.search_places')}
       emptyText={places.length ? t('plink.no_places') : t('place.none')}
+    />
+  )
+}
+
+/**
+ * A person's 📍 when they have no address of their own (James, 2026-12-18:
+ * "add a location should be linking it to a place or create new"): the first
+ * linked place that has a location, if any. Null while the Places tab is off.
+ */
+export function usePersonPlace(contactId: string): { on: boolean; where: Location | undefined } {
+  const placesOn = useSettingsStore((s) => s.places)
+  const places = usePlaceStore((s) => s.places)
+  if (!placesOn) return { on: false, where: undefined }
+  const p = places.find((x) => x.contactIds?.includes(contactId) && hasLocation(x.location))
+  return { on: true, where: p?.location }
+}
+
+/** "Link to a place" from a person: tick places, or make a new one linked to them. */
+export function PersonPlacePicker({ contactId, name, onClose }: { contactId: string; name: string; onClose: () => void }) {
+  const t = useT()
+  const places = usePlaceStore((s) => s.places)
+  const setContact = usePlaceStore((s) => s.setContact)
+  return (
+    <LinkPicker
+      title={t('plink.place')}
+      backLabel={name}
+      items={places.map((p) => ({ id: p.id, title: p.name || t('c.unnamed'), sub: placeWhere(p, t.locale) }))}
+      linked={new Set(places.filter((p) => p.contactIds?.includes(contactId)).map((p) => p.id))}
+      onToggle={(id, on) => void setContact(id, contactId, on)}
+      onClose={onClose}
+      searchLabel={t('plink.search_places')}
+      emptyText={places.length ? t('plink.no_places') : t('place.none')}
+      newLabel={t('place.new_title')}
+      onNew={(typed) => {
+        onClose()
+        void (async () => {
+          const id = await usePlaceStore.getState().create(typed)
+          await usePlaceStore.getState().setContact(id, contactId, true)
+          useBookStore.getState().view(null)
+          openPlace(id)
+        })()
+      }}
     />
   )
 }

@@ -577,7 +577,6 @@ export const appDe: Partial<Record<AppKey, string>> = {
   'place.name_where': "Wo ist es?",
   'place.details_placeholder': "Öffnungszeiten, Türcode, was man bestellt",
   'place.add_location': "Ort angeben",
-  'place.add_website': "Website hinzufügen",
   'place.change_location': "Ändern",
   'place.locating': "Ungefähren Standort wird ermittelt …",
   'place.located_rough': "Mit deinem ungefähren Standort ausgefüllt. Ändere, was nicht stimmt.",
