@@ -21,7 +21,7 @@
 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { TAB_SWITCH, withShownOrder } from '../lib/tabs'
-import { requestSearch, toggleTabInOrder, useDefaultView, useTabReorder } from '@unisim/sdk'
+import { requestSearch, toggleTabInOrder, useDefaultView, useLanguage, useTabReorder, useTwoStepDue, useUniversal, useUser, WelcomeCard } from '@unisim/sdk'
 import { availableTabs, LockLink, SyncStatus, useContactPicker, type Tab } from '../appParts'
 import { CloudPanel } from '../components/CloudPanel'
 import { ContactForm } from '../components/ContactForm'
@@ -58,7 +58,9 @@ import { useNativeNav } from './nav'
 import { SignInContent } from './SignInScreen'
 import { BookTitle } from './Account'
 import { PhoneLinkified } from './PhoneLinks'
-import { TuneContent, TuneSubPage } from './TuneScreen'
+import { APP_LANGUAGES, TuneContent, TuneSubPage, useChooseLanguage } from './TuneScreen'
+import { phoneScreens } from './shell'
+import appIcon from './app-icon.png'
 import { DueReminders, useAllReminders } from '../components/Reminders'
 import { UndoBar, useUndo } from '../components/SwipeActions'
 import { NoteLayers } from '../components/NoteView'
@@ -444,8 +446,46 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
           </Sheet>
         )}
         <Toast />
+        <Welcome />
       </div>
     </PhoneKitContext.Provider>
+  )
+}
+
+/**
+ * The one-time welcome on a fresh install (SDK WelcomeCard, James 2026-12-18):
+ * the book's own icon, what it keeps, and its languages (Tune's list and
+ * Tune's way of choosing, so the two agree). Phone screens only: `phoneScreens()`
+ * is the app, and `?app` in `npm run dev`; never the website. The store
+ * captures seed storage before the app loads, so they are not a fresh install.
+ *
+ * The PIN lock needs no hold: App.tsx shows LockScreen instead of this whole
+ * file. Held back while a two-step code is owed (the SDK's TwoStepPrompt is
+ * up) and while a panel (the online copy after a sign-in, Lock, Import…) is
+ * open; it shows once they have gone.
+ */
+function Welcome() {
+  const t = useT()
+  const { supabase } = useUniversal()
+  const { user } = useUser()
+  const userId = user?.id ?? null
+  const twoStep = useTwoStepDue(supabase, userId)
+  const panel = usePanelStore((s) => s.panel)
+  const { language } = useLanguage()
+  const choose = useChooseLanguage()
+  return (
+    <WelcomeCard
+      icon={appIcon}
+      title={t('welcome_title')}
+      body={t('welcome_body')}
+      // The ribbon's reds (scripts/app-icon.mjs): white text 8.87:1 and 7.50:1.
+      colors={['#8f1d22', '#a51d24']}
+      languages={APP_LANGUAGES}
+      language={language}
+      onLanguage={choose}
+      enabled={phoneScreens()}
+      blocked={(userId !== null && twoStep !== 'clear') || panel !== null}
+    />
   )
 }
 

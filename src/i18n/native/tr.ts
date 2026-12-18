@@ -123,4 +123,8 @@ export const tr: Dict = {
   tab_bin_hint: "Gizlemek için buraya bırak",
   tab_bin_drop: "Gizlemek için bırak",
   tab_binned: "{tab} sekmesi gizlendi. Ayarla’dan geri getirebilirsin.",
+
+  // The one-time welcome on a fresh install (SDK WelcomeCard, NativeApp).
+  welcome_title: "BlackBook'a hoş geldin",
+  welcome_body: "Kişilerin, yerlerin, yapılacakların ve rutinlerin telefonunda tek bir özel defterde. Kişileri kendi etiketlerinle düzenle, her doğum gününün yaklaştığını gör ve her ismin altına bir not ekle. Başlamak için aşağıdan bir sekme seç.",
 }

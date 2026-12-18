@@ -123,4 +123,8 @@ export const ptBR: Dict = {
   tab_bin_hint: "Solte aqui para ocultar",
   tab_bin_drop: "Solte para ocultar",
   tab_binned: "Aba {tab} oculta. Mostre de novo em Ajustar.",
+
+  // The one-time welcome on a fresh install (SDK WelcomeCard, NativeApp).
+  welcome_title: "Boas-vindas ao BlackBook",
+  welcome_body: "Suas pessoas, lugares, tarefas e rotinas em uma agenda privada no seu celular. Marque as pessoas do seu jeito, veja cada aniversário chegando e guarde uma nota embaixo de cada nome. Escolha uma aba abaixo para começar.",
 }

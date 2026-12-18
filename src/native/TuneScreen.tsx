@@ -10,7 +10,8 @@ import { useState, type ReactNode } from 'react'
 import {
   ChipGroup,
   LANGUAGE_LABELS,
-  SUPPORTED_LANGUAGES,
+  offeredLanguages,
+  resetWelcome,
   useGlobalPreferences,
   useLanguage,
   useResetAppDefaults,
@@ -35,7 +36,30 @@ import { useT, type Key } from '../i18n'
 import { IconChevron } from './icons'
 import { useNativeNav } from './nav'
 
-type Language = (typeof SUPPORTED_LANGUAGES)[number]
+type Language = ReturnType<typeof offeredLanguages>[number]
+
+/**
+ * The languages BlackBook offers: Tune's list and the welcome card's, so the
+ * two always agree. The SDK's offered ones (no Indonesian, which is Ergo's).
+ */
+export const APP_LANGUAGES: readonly Language[] = offeredLanguages()
+
+/**
+ * Choose a language the way Tune does: this app's own once the suite's
+ * preferences are split, else the suite's (clearing any app override). The
+ * welcome card's language line uses it too.
+ */
+export function useChooseLanguage(): (lang: Language | null) => void {
+  const { appLanguage, setGlobalLanguage, setAppLanguage } = useLanguage()
+  const { split } = useGlobalPreferences()
+  return (v) => {
+    if (split) setAppLanguage(v)
+    else if (v) {
+      setGlobalLanguage(v)
+      if (appLanguage) setAppLanguage(null)
+    }
+  }
+}
 
 export function TuneContent() {
   const t = useT()
@@ -103,6 +127,8 @@ export function TuneContent() {
           className="min-h-[44px] rounded-xl px-4 text-[15px] font-semibold text-orange-400"
           onClick={() => {
             reset()
+            // The welcome card comes back once, on the next launch.
+            resetWelcome()
             nav.say(t('tune_reset_done'))
           }}
         >
@@ -231,8 +257,9 @@ function Appearance() {
  */
 function LanguageRow() {
   const t = useT()
-  const { globalLanguage, appLanguage, setGlobalLanguage, setAppLanguage } = useLanguage()
+  const { globalLanguage, appLanguage } = useLanguage()
   const { split } = useGlobalPreferences()
+  const choose = useChooseLanguage()
   const value = split ? (appLanguage ?? '') : (appLanguage ?? globalLanguage)
   return (
     <label className="block">
@@ -242,17 +269,10 @@ function LanguageRow() {
         <select
           className={`${fieldInput} appearance-none text-[16px]`}
           value={value}
-        onChange={(e) => {
-          const v = e.target.value
-          if (split) setAppLanguage(v ? (v as Language) : null)
-          else {
-            setGlobalLanguage(v as Language)
-            if (appLanguage) setAppLanguage(null)
-          }
-        }}
+        onChange={(e) => choose(e.target.value ? (e.target.value as Language) : null)}
       >
         {split && <option value="">{t('language_follow', { value: LANGUAGE_LABELS[globalLanguage] ?? globalLanguage })}</option>}
-        {SUPPORTED_LANGUAGES.map((code) => (
+        {APP_LANGUAGES.map((code) => (
           <option key={code} value={code}>
             {LANGUAGE_LABELS[code] ?? code}
           </option>

@@ -123,4 +123,8 @@ export const es: Dict = {
   tab_bin_hint: "Suelta aquí para ocultar",
   tab_bin_drop: "Suelta para ocultar",
   tab_binned: "Pestaña {tab} oculta. Vuelve a mostrarla en Ajustes.",
+
+  // The one-time welcome on a fresh install (SDK WelcomeCard, NativeApp).
+  welcome_title: "Te damos la bienvenida a BlackBook",
+  welcome_body: "Tus personas, lugares, tareas y rutinas en una agenda privada en tu móvil. Etiqueta a la gente a tu manera, ve venir cada cumpleaños y guarda una nota bajo cada nombre. Elige una pestaña abajo para empezar.",
 }

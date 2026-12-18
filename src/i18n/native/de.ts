@@ -123,4 +123,8 @@ export const de: Dict = {
   tab_bin_hint: "Hier ablegen zum Ausblenden",
   tab_bin_drop: "Loslassen zum Ausblenden",
   tab_binned: "Tab {tab} ausgeblendet. Unter Anpassen wieder einblenden.",
+
+  // The one-time welcome on a fresh install (SDK WelcomeCard, NativeApp).
+  welcome_title: "Willkommen bei BlackBook",
+  welcome_body: "Deine Personen, Orte, Aufgaben und Routinen in einem privaten Buch auf deinem Handy. Vergib eigene Tags, sieh jeden Geburtstag kommen und halte unter jedem Namen eine Notiz fest. Wähle unten einen Tab, um loszulegen.",
 }
