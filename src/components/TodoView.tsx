@@ -2456,14 +2456,10 @@ function ItemRow({ todo, item, compact, onRemoved }: { todo: Todo; item: TodoIte
         >
           <span className={`min-w-0 break-words ${on ? 'text-slate-500 line-through decoration-slate-500' : 'text-slate-200'}`}>{item.title}</span>
         </button>
-        {/* Photos on this line: a faint camera to add one (on hover with a
-            mouse), the camera and a count once it has some. */}
-        <PhotoMark
-          owner={photoOwner('item', todo.id, item.id)}
-          name={item.title}
-          addable
-          hoverOnly
-        />
+        {/* Photos on this line: the camera and a count, only once it has
+            some. No camera to add one here (James, 2026-12-18: the add-photo
+            shortcut on a sub-task in the list is gone). */}
+        <PhotoMark owner={photoOwner('item', todo.id, item.id)} name={item.title} />
       </div>
     </li>
   )
