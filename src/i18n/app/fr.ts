@@ -673,8 +673,6 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'lock.off_done': "Verrou par PIN désactivé. BlackBook s’ouvre sans PIN sur cet appareil.",
   'pref.opens_on_note': "L’onglet que BlackBook affiche au démarrage. Toucher deux fois un onglet le choisit aussi.",
   'view.name_placeholder': "Qui est-ce ?",
-  'view.fresh_phone': "Tape un nom, puis ajoute un numéro ou un e-mail avec les boutons en bas. Peaufiner ajoute des étiquettes, un anniversaire et le reste. Une nouvelle personne laissée vide n’est pas gardée.",
-  'view.fresh_web': "Tape un nom. Peaufiner ajoute un e-mail, un numéro, des étiquettes, un anniversaire et le reste. Une nouvelle personne laissée vide n’est pas gardée.",
   'more.label': "Plus",
   'more.email': "Envoyer un e-mail",
   'more.add_email': "Ajouter une adresse e-mail",

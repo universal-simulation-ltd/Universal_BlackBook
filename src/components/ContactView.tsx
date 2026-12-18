@@ -475,11 +475,8 @@ export function ContactView({ id }: { id: string }) {
 
       <ReminderList reminders={contact.reminders} onChange={(next) => void patchContact(contact.id, { reminders: next })} />
 
-      {isFresh ? (
-        <p className="text-sm text-slate-500">{kit ? t('view.fresh_phone') : t('view.fresh_web')}</p>
-      ) : (
-        bare && <p className="text-sm text-slate-500">{t('view.bare')}</p>
-      )}
+      {/* No explainer under a new person's form (James, 2026-12-18). */}
+      {!isFresh && bare && <p className="text-sm text-slate-500">{t('view.bare')}</p>}
     </div>
   )
 

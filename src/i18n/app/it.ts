@@ -673,8 +673,6 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'lock.off_done': "Blocco con PIN disattivato. BlackBook si apre senza PIN su questo dispositivo.",
   'pref.opens_on_note': "La scheda che BlackBook mostra all’avvio. Toccare due volte una scheda la sceglie anche.",
   'view.name_placeholder': "Chi è?",
-  'view.fresh_phone': "Scrivi un nome, poi aggiungi un numero o un’email con i pulsanti in basso. Perfeziona aggiunge tag, un compleanno e il resto. Una nuova persona lasciata vuota non viene tenuta.",
-  'view.fresh_web': "Scrivi un nome. Perfeziona aggiunge email, numero, tag, compleanno e il resto. Una nuova persona lasciata vuota non viene tenuta.",
   'more.label': "Altro",
   'more.email': "Invia email",
   'more.add_email': "Aggiungi indirizzo email",

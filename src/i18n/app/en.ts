@@ -736,8 +736,6 @@ export const appEn = {
   'lock.off_done': "PIN lock turned off. BlackBook opens without a PIN on this device.",
   'pref.opens_on_note': "The tab BlackBook shows when it starts. Double-tapping a tab chooses it too.",
   'view.name_placeholder': "Who is it?",
-  'view.fresh_phone': "Type a name, then add a number or an email from the buttons at the bottom. Fine-tune adds tags, a birthday and the rest. A new person left empty is not kept.",
-  'view.fresh_web': "Type a name. Fine-tune adds an email, a number, tags, a birthday and the rest. A new person left empty is not kept.",
   'more.label': "More",
   'more.email': "Email",
   'more.add_email': "Add email address",
