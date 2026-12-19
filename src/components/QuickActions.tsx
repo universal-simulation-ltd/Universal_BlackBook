@@ -210,7 +210,9 @@ export function QuickActions<K extends string>({
                 {footer ? (
                   <>
                     <PlusIcon />
-                    <span aria-hidden>{t('qa.add_short')}</span>
+                    {/* "Replace", not "Add" (James, 2026-12-19): picking one here
+                        puts it in this place. */}
+                    <span aria-hidden>{t('qa.replace_short')}</span>
                   </>
                 ) : (
                   <span aria-hidden>+</span>

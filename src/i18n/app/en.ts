@@ -726,6 +726,7 @@ export const appEn = {
   'notes.copied': "Copied",
   'qa.add': "Add a button",
   'qa.add_short': "Add",
+  'qa.replace_short': "Replace",
   'qa.more_short': "More",
   'qa.copy_delete': "Copy and delete",
   'qa.copied_deleted': "Copied and deleted “{title}”.",

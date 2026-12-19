@@ -663,6 +663,7 @@ export const appPtPT: Partial<Record<AppKey, string>> = {
   'notes.copied': "Copiado",
   'qa.add': "Adicionar um botão",
   'qa.add_short': "Adicionar",
+  'qa.replace_short': "Substituir",
   'qa.more_short': "Mais",
   'qa.copy_delete': "Copiar e eliminar",
   'qa.copied_deleted': "“{title}” copiado e eliminado.",
