@@ -66,7 +66,8 @@ export type Slots<K extends string> = (K | null)[]
 export function normaliseActions<K extends string>(raw: unknown, all: readonly K[], fallback: readonly K[], oldDefaults: readonly (readonly (K | null)[])[] = []): Slots<K> {
   // An earlier default, never rearranged, is read as unset: today's default
   // is what that person would have had.
-  if (Array.isArray(raw) && oldDefaults.some((d) => raw.length === d.length && raw.every((k, i) => k === d[i]))) raw = undefined
+  const stored: unknown[] | null = Array.isArray(raw) ? raw : null
+  if (stored && oldDefaults.some((d) => stored.length === d.length && stored.every((k, i) => k === d[i]))) raw = undefined
   const list: Slots<K> = Array.isArray(raw) ? [] : [...fallback]
   if (Array.isArray(raw)) {
     for (const x of raw) {
