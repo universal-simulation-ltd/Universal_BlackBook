@@ -20,6 +20,7 @@ import { toRecipients } from '../lib/emailList'
 import { isList, keptOffContacts, listIdsOf } from '../lib/lists'
 import type { Contact, Tag } from '../lib/types'
 import { useBookStore } from '../stores/bookStore'
+import { useLinkedToPlace } from './PlaceLinks'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useSyncStore } from '../stores/syncStore'
 import { Modal } from './Modal'
@@ -1257,6 +1258,8 @@ export function ContactRow({
   select?: { checked: boolean; onChange: () => void; label: string }
 }) {
   const t = useT()
+  // A place linked to them shows 📍 too (PlaceLinks.useLinkedToPlace).
+  const linkedPlace = useLinkedToPlace(contact.id)
   const name = contact.name || t('c.this_contact')
   // A dangling id renders as nothing rather than as an "undefined" chip. They
   // shouldn't exist — removeTag strips them — but an imported or hand-edited
@@ -1331,7 +1334,7 @@ export function ContactRow({
               marks={[
                 { emoji: '\u{1F4DE}', label: t('field.phone'), on: Boolean(contact.phone.trim()) },
                 { emoji: '\u{2709}\u{FE0F}', label: t('field.email'), on: Boolean(contact.email.trim()) },
-                { emoji: '\u{1F4CD}', label: t('nlink.location_label'), on: hasLocation(contact.location) || Boolean(contact.address?.trim()) },
+                { emoji: '\u{1F4CD}', label: t('nlink.location_label'), on: hasLocation(contact.location) || Boolean(contact.address?.trim()) || linkedPlace },
                 { emoji: '\u{1F514}', label: t('rem.section'), on: (contact.reminders?.length ?? 0) > 0 },
               ]}
             />
