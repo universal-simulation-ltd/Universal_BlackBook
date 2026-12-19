@@ -112,11 +112,12 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
   const target = located ? place : linked.where
   const [placePicking, setPlacePicking] = useState(false)
   const buttons: Record<ContactAction, QuickButton> = {
-    call: { label: phone ? t('action_call') : t('qa.add_short'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial(phone)}`) : setNoPhone('menu')) },
-    message: { label: phone ? t('action_message') : t('qa.add_short'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => void message() },
-    email: { label: email ? t('action_email') : t('qa.add_short'), emoji: '\u{2709}\u{FE0F}', muted: !email, onClick: () => (email ? go(`mailto:${email}`) : setAddEmail(true)) },
+    call: { label: phone ? t('action_call') : t('qa.add_short'), listLabel: t('action_call'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial(phone)}`) : setNoPhone('menu')) },
+    message: { label: phone ? t('action_message') : t('qa.add_short'), listLabel: t('action_message'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => void message() },
+    email: { label: email ? t('action_email') : t('qa.add_short'), listLabel: t('action_email'), emoji: '\u{2709}\u{FE0F}', muted: !email, onClick: () => (email ? go(`mailto:${email}`) : setAddEmail(true)) },
     place: {
       label: target ? t('nlink.location_label') : t('qa.add_short'),
+      listLabel: t('nlink.location_label'),
       emoji: '\u{1F4CD}',
       muted: !target,
       onClick: () => (target ? go(mapsUrl(target, Capacitor.getPlatform(), t.locale)) : linked.on ? setPlacePicking(true) : setAddPlace(newLocation())),

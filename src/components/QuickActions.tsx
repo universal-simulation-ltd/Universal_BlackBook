@@ -8,6 +8,10 @@ import { IconBin } from '../native/icons'
 
 export interface QuickButton {
   label: string
+  /** Its name in the "…" list when the label is just "Add" (James,
+   *  2026-12-19: "In the ... list, it should say location instead of add").
+   *  Unset: the label. */
+  listLabel?: string
   emoji: string
   /** Two glyphs (Copy and delete's 📋🗑️): drawn smaller to fit the place. */
   small?: boolean
@@ -280,7 +284,7 @@ export function QuickActions<K extends string>({
               </option>
               {hidden.map((k) => (
                 <option key={k} value={k}>
-                  {buttons[k].label}
+                  {buttons[k].listLabel ?? buttons[k].label}
                 </option>
               ))}
             </select>

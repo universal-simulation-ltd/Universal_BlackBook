@@ -60,11 +60,12 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
   }
 
   const buttons: Record<ContactAction, QuickButton> = {
-    call: { label: phone ? t('action_call') : t('qa.add_short'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial}`) : onFineTune()) },
-    message: { label: phone ? t('action_message') : t('qa.add_short'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => (phone ? go(`sms:${dial}`) : onFineTune()) },
-    email: { label: email ? t('action_email') : t('qa.add_short'), emoji: '\u{2709}\u{FE0F}', muted: !email, onClick: () => (email ? go(`mailto:${email}`) : onFineTune()) },
+    call: { label: phone ? t('action_call') : t('qa.add_short'), listLabel: t('action_call'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial}`) : onFineTune()) },
+    message: { label: phone ? t('action_message') : t('qa.add_short'), listLabel: t('action_message'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => (phone ? go(`sms:${dial}`) : onFineTune()) },
+    email: { label: email ? t('action_email') : t('qa.add_short'), listLabel: t('action_email'), emoji: '\u{2709}\u{FE0F}', muted: !email, onClick: () => (email ? go(`mailto:${email}`) : onFineTune()) },
     place: {
       label: target ? t('nlink.location_label') : t('qa.add_short'),
+      listLabel: t('nlink.location_label'),
       emoji: '\u{1F4CD}',
       muted: !target,
       onClick: () => (target ? go(mapsUrl(target, Capacitor.getPlatform(), t.locale), true) : linked.on ? setPlacePicking(true) : onFineTune()),
