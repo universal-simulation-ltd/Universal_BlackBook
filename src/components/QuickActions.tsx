@@ -8,7 +8,7 @@ import { IconBin } from '../native/icons'
 
 export interface QuickButton {
   label: string
-  /** Its name in the "…" list when the label is just "Add" (James,
+  /** Its name in the "+" and "…" lists when the label is just "Add" (James,
    *  2026-12-19: "In the ... list, it should say location instead of add").
    *  Unset: the label. */
   listLabel?: string
@@ -34,9 +34,7 @@ export interface QuickButton {
  * + as well as opposed to a + hiding another action if dropped", "tap and
  * hold to drag a + also"). The bin that rises in the middle of the screen puts
  * a button back among the rest, leaving a "+" where it was. A tap on a "+"
- * picks one of the rest from a list. [Since 2026-12-19 no "+" is drawn:
- * the row is the buttons kept, then "…" (James: "remove the plus symbol, add
- * quick action buttons. We have the ... one."), see `shown` below.] The website has it across the top; the
+ * picks one of the rest from a list. The website has it across the top; the
  * phone app pins it to the bottom of the screen, in thumb reach (James,
  * 2026-11-26), in the page's footer.
  */
@@ -66,13 +64,7 @@ export function QuickActions<K extends string>({
   const [drag, setDrag] = useState<{ at: number; order: Slots<K>; bin?: boolean } | null>(null)
   // Just let go: the lift's click must not open a "+"'s list.
   const [settling, setSettling] = useState(false)
-  // No "+" is drawn any more (James, 2026-12-19: "remove the plus symbol, add
-  // quick action buttons. We have the ... one."): the row is the buttons the
-  // person keeps, then "…". Empty places stay in the stored order (four places,
-  // lib/quickActions.ts) but are never shown, and a drag works on the buttons
-  // alone, so a dropped row is stored with its gaps at the end.
-  const placed = order.filter((k): k is K => k !== null)
-  const shown: Slots<K> = drag?.order ?? placed
+  const shown = drag?.order ?? order
   const heldIsButton = drag !== null && drag.order[drag.at] !== null
   const hidden = hiddenActions(all, order)
 
@@ -102,7 +94,7 @@ export function QuickActions<K extends string>({
       timer: setTimeout(() => {
         h.active = true
         navigator.vibrate?.(12)
-        setDrag({ at, order: orderRef.current.filter((k) => k !== null) })
+        setDrag({ at, order: orderRef.current })
       }, 450),
     }
     if (hold.current) clearTimeout(hold.current.timer)
@@ -162,9 +154,8 @@ export function QuickActions<K extends string>({
       setSettling(true)
       setTimeout(() => setSettling(false), 500)
       if (!d) return
-      const before = orderRef.current.filter((k) => k !== null)
-      if (d.bin) changeRef.current(d.order.filter((_, i) => i !== d.at))
-      else if (d.order.join() !== before.join()) changeRef.current(d.order)
+      if (d.bin) changeRef.current(d.order.map((k, i) => (i === d.at ? null : k)))
+      else if (d.order.join() !== orderRef.current.join()) changeRef.current(d.order)
     }
     document.addEventListener('touchmove', move, { passive: false, capture: true })
     document.addEventListener('touchend', end, true)
@@ -180,6 +171,7 @@ export function QuickActions<K extends string>({
   // native.css ▸ .bb-tab), so opening a to-do, note, place or person keeps
   // the bottom bar the same size (James, 2026-12-09). On a page body, 56px.
   const box = `flex ${footer ? 'min-h-[48px]' : 'min-h-[56px]'} items-center justify-center rounded-2xl border border-slate-800 bg-slate-900 leading-none transition-colors hover:border-slate-700 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`
+  const plus = `${box} relative border-dashed text-[26px] text-slate-500`
   // The phone's footer draws each place as a tab of the tab bar (James,
   // 2026-12-09: "try icon and label and make the quick actions more in keeping
   // with navigation tab designs"): native.css ▸ .bb-tab, the emoji as its
@@ -192,16 +184,61 @@ export function QuickActions<K extends string>({
       {/* data-swipe-x: a drag that starts here is a button being moved, so
           the page's own pull down (the SDK's phone kit) leaves it alone —
           without it the whole page slid down after the finger. */}
-      <div
-        ref={rowRef}
-        className={footer ? 'grid' : 'mb-5 grid gap-2'}
-        style={{ gridTemplateColumns: `repeat(${Math.max(1, shown.length + (hidden.length > 0 ? 1 : 0))}, minmax(0, 1fr))` }}
-        role="group"
-        aria-label={label}
-        data-swipe-x
-      >
+      <div ref={rowRef} className={footer ? 'grid grid-cols-4' : 'mb-5 grid grid-cols-4 gap-2'} role="group" aria-label={label} data-swipe-x>
         {shown.map((key, i) => {
-          if (key === null) return null
+          if (key === null) {
+            const held = drag?.at === i
+            // Keyed by which "+" it is, not by place: a held "+" is moved, never
+            // remounted, or the finger's touch would be lost with the old node.
+            const nth = shown.slice(0, i).filter((k) => k === null).length
+            // A real <select> over the "+": the phone's own list to pick from.
+            // Shut while anything is held, and for a moment after.
+            const picking = hidden.length > 0 && !drag && !settling
+            return (
+              <label
+                key={`plus-${nth}`}
+                data-slot
+                onTouchStart={startHold(i)}
+                onContextMenu={(e) => kit && e.preventDefault()}
+                style={{ WebkitTouchCallout: 'none' }}
+                className={
+                  footer
+                    ? tab(held, picking ? 'cursor-pointer' : '')
+                    : `${plus} select-none ${picking ? 'cursor-pointer' : ''} ${held ? 'scale-110 border-orange-500 shadow-lg' : ''}`
+                }
+              >
+                {footer ? (
+                  <>
+                    <PlusIcon />
+                    <span aria-hidden>{t('qa.add_short')}</span>
+                  </>
+                ) : (
+                  <span aria-hidden>+</span>
+                )}
+                {hidden.length > 0 && (
+                  <select
+                    aria-label={t('qa.add')}
+                    value=""
+                    disabled={!picking}
+                    onChange={(e) => {
+                      const pick = e.target.value as K
+                      if (pick) onChange(order.map((k, at) => (at === i ? pick : k)))
+                    }}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  >
+                    <option value="" disabled>
+                      {t('qa.add')}
+                    </option>
+                    {hidden.map((k) => (
+                      <option key={k} value={k}>
+                        {buttons[k].listLabel ?? buttons[k].label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </label>
+            )
+          }
           const b = buttons[key]
           return (
             <button
@@ -307,6 +344,15 @@ export function QuickActions<K extends string>({
           document.body,
         )}
     </>
+  )
+}
+
+/** The footer's "+", a line icon the tab bar's size (native/icons.tsx). */
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
   )
 }
 
