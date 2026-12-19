@@ -18,43 +18,55 @@ import {
 } from './quickActions'
 
 describe('quick buttons', () => {
-  it('start with two, so the third place is a +', () => {
+  it('start with three, so the fourth place is a + (2026-12-19)', () => {
+    expect(QUICK_SLOTS).toBe(4)
     expect(normaliseQuickActions(undefined)).toEqual([...DEFAULT_QUICK_ACTIONS, null])
     expect(normaliseContactActions(undefined)).toEqual([...DEFAULT_CONTACT_ACTIONS, null])
     expect(DEFAULT_QUICK_ACTIONS.length).toBe(QUICK_SLOTS - 1)
     expect(DEFAULT_CONTACT_ACTIONS.length).toBe(QUICK_SLOTS - 1)
+    // People: phone, email, location, then the + (James, 2026-12-19).
+    expect(DEFAULT_CONTACT_ACTIONS).toEqual(['call', 'email', 'place'])
     expect(DEFAULT_QUICK_ACTIONS).not.toEqual(DEFAULT_CONTACT_ACTIONS)
-    expect(hiddenActions(NOTE_ACTIONS, normaliseQuickActions(undefined))).toEqual(['tags', 'place', 'places', 'copy', 'copyDelete', 'share', 'photo', 'colour'])
-    expect(hiddenActions(CONTACT_ACTIONS, normaliseContactActions(undefined))).toEqual(['email', 'place', 'tags', 'share', 'remind', 'copy', 'pin', 'colour'])
+    expect(hiddenActions(NOTE_ACTIONS, normaliseQuickActions(undefined))).toEqual(['tags', 'places', 'copy', 'copyDelete', 'share', 'photo', 'colour'])
+    expect(hiddenActions(CONTACT_ACTIONS, normaliseContactActions(undefined))).toEqual(['message', 'tags', 'share', 'remind', 'copy', 'pin', 'colour'])
   })
 
-  it('give to-dos and places the same row: two buttons, a +, the rest under the "…"', () => {
+  it('give to-dos and places the same row: three buttons, a +, the rest under the "…"', () => {
     expect(normaliseTodoActions(undefined)).toEqual([...DEFAULT_TODO_ACTIONS, null])
     expect(normalisePlaceActions(undefined)).toEqual([...DEFAULT_PLACE_ACTIONS, null])
-    expect(DEFAULT_TODO_ACTIONS).toEqual(['done', 'snooze'])
-    expect(DEFAULT_PLACE_ACTIONS).toEqual(['place', 'call'])
+    expect(DEFAULT_TODO_ACTIONS).toEqual(['done', 'snooze', 'due'])
+    expect(DEFAULT_PLACE_ACTIONS).toEqual(['place', 'call', 'web'])
     expect(hiddenActions(TODO_ACTIONS, normaliseTodoActions(undefined))).toContain('photo')
     expect(hiddenActions(PLACE_ACTIONS, normalisePlaceActions(undefined))).toContain('photo')
-    expect(normaliseTodoActions(['photo', 'nope', 'done'])).toEqual(['photo', 'done', null])
-    expect(normalisePlaceActions([null, 'web', null])).toEqual([null, 'web', null])
+    expect(normaliseTodoActions(['photo', 'nope', 'done'])).toEqual(['photo', 'done', null, null])
+    expect(normalisePlaceActions([null, 'web', null])).toEqual([null, 'web', null, null])
   })
 
-  it('read the old four-place default, never rearranged, as the new default', () => {
+  it('read an earlier default, never rearranged, as the new default', () => {
     expect(normaliseQuickActions(['contacts', 'place', 'remind', null])).toEqual([...DEFAULT_QUICK_ACTIONS, null])
+    expect(normaliseQuickActions(['contacts', 'remind', null])).toEqual([...DEFAULT_QUICK_ACTIONS, null])
     expect(normaliseContactActions(['call', 'message', 'share', null])).toEqual([...DEFAULT_CONTACT_ACTIONS, null])
+    expect(normaliseContactActions(['call', 'message', null])).toEqual([...DEFAULT_CONTACT_ACTIONS, null])
+    expect(normaliseTodoActions(['done', 'snooze', null])).toEqual([...DEFAULT_TODO_ACTIONS, null])
+    expect(normalisePlaceActions(['place', 'call', null])).toEqual([...DEFAULT_PLACE_ACTIONS, null])
   })
 
-  it('keep what was stored, gaps where they were, dropping unknown and repeated buttons and any past the third', () => {
-    expect(normaliseQuickActions(['copy', 'gone', 'copy', 'place'])).toEqual(['copy', 'place', null])
-    expect(normaliseQuickActions([])).toEqual([null, null, null])
-    expect(normaliseQuickActions(['contacts', null, 'remind'])).toEqual(['contacts', null, 'remind'])
-    expect(normaliseQuickActions(['contacts', 'place', 'remind', 'copy', 'copyDelete'])).toEqual(['contacts', 'place', 'remind'])
-    expect(normaliseContactActions(['pin', 'contacts', 'call'])).toEqual(['pin', 'call', null])
+  it('keep a three-place row someone arranged, with a + added at the end', () => {
+    expect(normaliseContactActions(['message', 'call', null])).toEqual(['message', 'call', null, null])
+    expect(normaliseTodoActions(['done', 'photo', 'tags'])).toEqual(['done', 'photo', 'tags', null])
   })
 
-  it('keep every button of a full four-place row that fits, its gaps going first', () => {
-    expect(normaliseQuickActions(['copy', null, 'place', 'share'])).toEqual(['copy', 'place', 'share'])
-    expect(normaliseContactActions(['email', 'call', 'pin', 'tags'])).toEqual(['email', 'call', 'pin'])
+  it('keep what was stored, gaps where they were, dropping unknown and repeated buttons and any past the fourth', () => {
+    expect(normaliseQuickActions(['copy', 'gone', 'copy', 'place'])).toEqual(['copy', 'place', null, null])
+    expect(normaliseQuickActions([])).toEqual([null, null, null, null])
+    expect(normaliseQuickActions(['contacts', null, 'remind'])).toEqual(['contacts', null, 'remind', null])
+    expect(normaliseQuickActions(['contacts', 'place', 'remind', 'tags', 'share'])).toEqual(['contacts', 'place', 'remind', 'tags'])
+    expect(normaliseContactActions(['pin', 'contacts', 'call'])).toEqual(['pin', 'call', null, null])
+  })
+
+  it('keep every button of a full five-place row that fits, its gaps going first', () => {
+    expect(normaliseQuickActions(['copy', null, 'place', 'share', 'tags'])).toEqual(['copy', 'place', 'share', 'tags'])
+    expect(normaliseContactActions(['email', 'call', 'pin', 'tags', 'share'])).toEqual(['email', 'call', 'pin', 'tags'])
   })
 
   it('slide in among the buttons, and swap places with a +', () => {

@@ -184,7 +184,7 @@ export function QuickActions<K extends string>({
       {/* data-swipe-x: a drag that starts here is a button being moved, so
           the page's own pull down (the SDK's phone kit) leaves it alone —
           without it the whole page slid down after the finger. */}
-      <div ref={rowRef} className={footer ? 'grid grid-cols-4' : 'mb-5 grid grid-cols-4 gap-2'} role="group" aria-label={label} data-swipe-x>
+      <div ref={rowRef} className={footer ? 'grid grid-cols-5' : 'mb-5 grid grid-cols-5 gap-2'} role="group" aria-label={label} data-swipe-x>
         {shown.map((key, i) => {
           if (key === null) {
             const held = drag?.at === i

@@ -16,7 +16,12 @@
 // start — then a fixed "…" that runs any of the rest once without placing it
 // (components/QuickActions). The "…" is not a slot: it is never stored, moved
 // or binned.
-export const QUICK_SLOTS = 3
+// 2026-12-19 (James): "add an additional quick action button. So there's 5 at
+// the bottom with a choice of 4 and then the more option. In people, have the
+// default as the phone number, email, location, then the plus and then the
+// ...". Four places of the person's own, then "…": three buttons and a "+" to
+// start on every row.
+export const QUICK_SLOTS = 4
 
 // 'tags' (2026-11-05) is offered by a "+", never placed by default, so a row
 // someone has already arranged is left exactly as it was.
@@ -27,11 +32,11 @@ export const QUICK_SLOTS = 3
 // every row, never placed by default.
 export const NOTE_ACTIONS = ['contacts', 'tags', 'place', 'places', 'remind', 'copy', 'copyDelete', 'share', 'photo', 'colour'] as const
 export type QuickAction = (typeof NOTE_ACTIONS)[number]
-export const DEFAULT_QUICK_ACTIONS: readonly QuickAction[] = ['contacts', 'remind']
+export const DEFAULT_QUICK_ACTIONS: readonly QuickAction[] = ['contacts', 'remind', 'place']
 
 export const CONTACT_ACTIONS = ['call', 'message', 'email', 'place', 'tags', 'share', 'remind', 'copy', 'pin', 'colour'] as const
 export type ContactAction = (typeof CONTACT_ACTIONS)[number]
-export const DEFAULT_CONTACT_ACTIONS: readonly ContactAction[] = ['call', 'message']
+export const DEFAULT_CONTACT_ACTIONS: readonly ContactAction[] = ['call', 'email', 'place']
 
 // To-dos and places get the same row (James, 2026-11-30: "With all the quick
 // actions it should be 2 pre-defined (changeable), One + for them to choose
@@ -39,12 +44,12 @@ export const DEFAULT_CONTACT_ACTIONS: readonly ContactAction[] = ['call', 'messa
 // 'items' adds sub-tasks: a plain to-do becomes a group (James, 2026-12-17).
 export const TODO_ACTIONS = ['done', 'snooze', 'due', 'priority', 'items', 'pin', 'photo', 'tags', 'colour', 'copy', 'share'] as const
 export type TodoAction = (typeof TODO_ACTIONS)[number]
-export const DEFAULT_TODO_ACTIONS: readonly TodoAction[] = ['done', 'snooze']
+export const DEFAULT_TODO_ACTIONS: readonly TodoAction[] = ['done', 'snooze', 'due']
 
 // 'place' is directions (or, with no address yet, roughly where you are).
 export const PLACE_ACTIONS = ['place', 'call', 'web', 'pin', 'photo', 'tags', 'colour', 'share', 'copy'] as const
 export type PlaceAction = (typeof PLACE_ACTIONS)[number]
-export const DEFAULT_PLACE_ACTIONS: readonly PlaceAction[] = ['place', 'call']
+export const DEFAULT_PLACE_ACTIONS: readonly PlaceAction[] = ['place', 'call', 'web']
 
 /**
  * A row is its four places in order, a button or `null` for a "+" (James,
@@ -58,10 +63,10 @@ export type Slots<K extends string> = (K | null)[]
  * four places exactly. Unset is the default. An unknown or repeated button is
  * dropped, not left as a gap.
  */
-export function normaliseActions<K extends string>(raw: unknown, all: readonly K[], fallback: readonly K[], oldDefault?: readonly (K | null)[]): Slots<K> {
-  // The four-place default, never rearranged, is read as unset: the new
-  // default (two buttons and a "+") is what that person would have had.
-  if (Array.isArray(raw) && oldDefault && raw.length === oldDefault.length && raw.every((k, i) => k === oldDefault[i])) raw = undefined
+export function normaliseActions<K extends string>(raw: unknown, all: readonly K[], fallback: readonly K[], oldDefaults: readonly (readonly (K | null)[])[] = []): Slots<K> {
+  // An earlier default, never rearranged, is read as unset: today's default
+  // is what that person would have had.
+  if (Array.isArray(raw) && oldDefaults.some((d) => raw.length === d.length && raw.every((k, i) => k === d[i]))) raw = undefined
   const list: Slots<K> = Array.isArray(raw) ? [] : [...fallback]
   if (Array.isArray(raw)) {
     for (const x of raw) {
@@ -85,12 +90,18 @@ export function normaliseActions<K extends string>(raw: unknown, all: readonly K
  */
 export function normaliseQuickActions(raw: unknown): Slots<QuickAction> {
   const over = Array.isArray(raw) && raw.filter((k) => k !== null).length > QUICK_SLOTS && raw.includes('copyDelete')
-  return normaliseActions(over ? (raw as unknown[]).filter((k) => k !== 'copy') : raw, NOTE_ACTIONS, DEFAULT_QUICK_ACTIONS, ['contacts', 'place', 'remind', null])
+  return normaliseActions(over ? (raw as unknown[]).filter((k) => k !== 'copy') : raw, NOTE_ACTIONS, DEFAULT_QUICK_ACTIONS, [
+    ['contacts', 'place', 'remind', null],
+    ['contacts', 'remind', null],
+  ])
 }
 export const normaliseContactActions = (raw: unknown) =>
-  normaliseActions(raw, CONTACT_ACTIONS, DEFAULT_CONTACT_ACTIONS, ['call', 'message', 'share', null])
-export const normaliseTodoActions = (raw: unknown) => normaliseActions(raw, TODO_ACTIONS, DEFAULT_TODO_ACTIONS)
-export const normalisePlaceActions = (raw: unknown) => normaliseActions(raw, PLACE_ACTIONS, DEFAULT_PLACE_ACTIONS)
+  normaliseActions(raw, CONTACT_ACTIONS, DEFAULT_CONTACT_ACTIONS, [
+    ['call', 'message', 'share', null],
+    ['call', 'message', null],
+  ])
+export const normaliseTodoActions = (raw: unknown) => normaliseActions(raw, TODO_ACTIONS, DEFAULT_TODO_ACTIONS, [['done', 'snooze', null]])
+export const normalisePlaceActions = (raw: unknown) => normaliseActions(raw, PLACE_ACTIONS, DEFAULT_PLACE_ACTIONS, [['place', 'call', null]])
 
 /**
  * The held place (a button, or a "+": James, 2026-10-27 "tap and hold to drag
