@@ -489,7 +489,6 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'dinner.menu_sub': "Remplit chaque nouveau soir",
   'dinner.menu_empty': "Rien de prévu",
   'dinner.more': "Planifier plus loin",
-  'dinner.ahead': "Plus loin",
   'routine.add_into': "Ajouter directement comme routine :",
   'routine.today': "Aujourd'hui",
   'routine.week': "Cette semaine",

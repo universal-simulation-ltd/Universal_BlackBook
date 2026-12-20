@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ActionChip } from './SuiteChips'
 import { phoneScreens } from '../native/shell'
 import { useDinnerStore } from '../stores/dinnerStore'
@@ -155,6 +155,29 @@ function DinnerField({ value, label, placeholder, muted = false, bare = false, o
     setEditing(false)
     if (draft.trim() !== value.trim()) onCommit(draft)
   }
+  // ⚠️ A box can go while it is still being typed in, with no blur: another
+  // tab, the View chip, the menu folded, the app sent to the back with the
+  // keyboard up (iOS keeps a box focused when a button is tapped). What was
+  // typed is kept then too.
+  const live = useRef({ draft, value, editing, onCommit })
+  live.current = { draft, value, editing, onCommit }
+  useEffect(() => {
+    const flush = () => {
+      const { draft: d, value: v, editing: e, onCommit: save } = live.current
+      if (e && d.trim() !== v.trim()) {
+        live.current.value = d
+        save(d)
+      }
+    }
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      flush()
+    }
+  }, [])
   return (
     <input
       type="text"

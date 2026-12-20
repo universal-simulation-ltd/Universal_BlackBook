@@ -539,7 +539,6 @@ export const appEn = {
   'dinner.menu_sub': "Fills in each new night",
   'dinner.menu_empty': "Nothing planned",
   'dinner.more': "Plan further ahead",
-  'dinner.ahead': "Further ahead",
   'routine.add_into': "Add directly into routine:",
   'routine.today': "Today",
   'routine.week': "This week",

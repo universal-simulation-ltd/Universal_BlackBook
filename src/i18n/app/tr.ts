@@ -489,7 +489,6 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'dinner.menu_sub': "Her yeni akşamı doldurur",
   'dinner.menu_empty': "Plan yok",
   'dinner.more': "Daha ileriyi planla",
-  'dinner.ahead': "Daha ileride",
   'routine.add_into': "Doğrudan rutine ekle:",
   'routine.today': "Bugün",
   'routine.week': "Bu hafta",

@@ -94,3 +94,13 @@ describe('bookkeeping-only differences', () => {
     expect(r.merged[0].updatedAt).toBe(7)
   })
 })
+
+describe('mergeVault, dinners', () => {
+  it('carries dinners, and a dinner edited on both sides keeps the newer without asking', () => {
+    const was = { id: 'menu:1', text: 'Pasta', updatedAt: 1 }
+    const base = baseOf({ contacts: [], tags: [], dinners: [was] })
+    const r = mergeVault(base, { contacts: [], tags: [], dinners: [{ ...was, text: 'Curry', updatedAt: 3 }] }, { contacts: [], tags: [], dinners: [{ ...was, text: 'Soup', updatedAt: 2 }, { id: 'night:2026-12-25', text: 'Turkey', updatedAt: 2 }] })
+    expect(r.conflicts).toEqual([])
+    expect(r.merged.dinners).toEqual([{ id: 'menu:1', text: 'Curry', updatedAt: 3 }, { id: 'night:2026-12-25', text: 'Turkey', updatedAt: 2 }])
+  })
+})

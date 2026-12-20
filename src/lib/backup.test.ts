@@ -124,6 +124,19 @@ describe('backup file', () => {
   })
 })
 
+describe('backup file, dinners', () => {
+  it('round-trips dinners, and an older file without them says nothing about them', async () => {
+    const dinners = [{ id: 'menu:5', text: 'Fish and chips', updatedAt: T0 }, { id: 'night:2026-12-25', text: 'Turkey', updatedAt: T0 }]
+    const opened = await openBackup((await packBackup({ ...source(), dinners })).text)
+    expect(opened.ok && opened.data.dinners).toEqual(dinners)
+    const older = await openBackup((await packBackup(source())).text)
+    expect(older.ok && older.data.dinners).toBe(null)
+    if (!opened.ok) return
+    const merged = mergeBackup({ contacts: [], tags: [], todos: [], pages: [], dinners: [{ id: 'menu:5', text: 'Pizza', updatedAt: T0 + 1 }] }, opened.data)
+    expect(merged.dinners).toEqual([{ id: 'menu:5', text: 'Fish and chips', updatedAt: T0 }, { id: 'night:2026-12-25', text: 'Turkey', updatedAt: T0 }].map((d) => (d.id === 'menu:5' ? { ...d, text: 'Pizza', updatedAt: T0 + 1 } : d)))
+  })
+})
+
 describe('parseBackup (untrusted data)', () => {
   it('drops junk records, bad ids, unknown tags, over-long fields and bad dates', () => {
     const data = parseBackup({
