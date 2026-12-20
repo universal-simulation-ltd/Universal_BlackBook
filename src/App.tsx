@@ -47,6 +47,7 @@ import { useSyncStore } from './stores/syncStore'
 import { useTodoStore } from './stores/todoStore'
 import { usePlaceStore } from './stores/placeStore'
 import { useRoutineStore } from './stores/routineStore'
+import { useDinnerStore } from './stores/dinnerStore'
 import { useNoteStore } from './stores/noteStore'
 import { useGoTab, useSearchReset } from './stores/searchStore'
 import { usePanelStore } from './stores/panelStore'
@@ -175,6 +176,7 @@ export default function App() {
   const initNotes = useNoteStore((s) => s.init)
   const initPlaces = usePlaceStore((s) => s.init)
   const initRoutines = useRoutineStore((s) => s.init)
+  const initDinners = useDinnerStore((s) => s.init)
   const { canPick, picking, pick } = useContactPicker()
   const lockStatus = useLockStore((s) => s.status)
   const initLock = useLockStore((s) => s.init)
@@ -199,7 +201,9 @@ export default function App() {
     void initPlaces()
     // And the Routines tab's routines (2026-12-15).
     void initRoutines()
-  }, [initTodos, initNotes, initPlaces, initRoutines])
+    // And its Dinners (2026-12-20).
+    void initDinners()
+  }, [initTodos, initNotes, initPlaces, initRoutines, initDinners])
 
 
   // Stable, not an inline arrow: `openPanel` is a dependency of an effect in
@@ -623,8 +627,8 @@ const SIGNED_OUT_NOTE = 'blackbook:signed-out-wipe'
 async function leaveDevice(seen: boolean, unsaved: boolean): Promise<void> {
   const meta = await loadSyncMeta()
   if (!seen && !meta) return
-  await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init()])
-  const book = { contacts: useBookStore.getState().contacts, todos: useTodoStore.getState().todos, pages: useNoteStore.getState().notes, places: usePlaceStore.getState().places, routines: useRoutineStore.getState().routines }
+  await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init()])
+  const book = { contacts: useBookStore.getState().contacts, todos: useTodoStore.getState().todos, pages: useNoteStore.getState().notes, places: usePlaceStore.getState().places, routines: useRoutineStore.getState().routines, dinners: useDinnerStore.getState().dinners }
   if (!unsaved && allOnline(meta, book)) {
     try {
       sessionStorage.setItem(SIGNED_OUT_NOTE, '1')
@@ -638,7 +642,7 @@ async function leaveDevice(seen: boolean, unsaved: boolean): Promise<void> {
   if (!seen) return
   // As before this change: a shared machine must not keep the key.
   await forgetVault()
-  if (book.contacts.length > 0 || book.todos.length > 0 || book.pages.length > 0 || book.places.length > 0 || book.routines.length > 0) {
+  if (book.contacts.length > 0 || book.todos.length > 0 || book.pages.length > 0 || book.places.length > 0 || book.routines.length > 0 || book.dinners.length > 0) {
     useBookStore
       .getState()
       .setNotice(
@@ -683,6 +687,7 @@ function useCloudSync(openPanel: () => void) {
   const templates = useNoteStore((s) => s.templates)
   const places = usePlaceStore((s) => s.places)
   const routines = useRoutineStore((s) => s.routines)
+  const dinners = useDinnerStore((s) => s.dinners)
   // Tune this app goes up with the book (2026-10-30, lib/tuning.ts).
   const tunedAt = useSettingsStore((s) => s.tunedAt)
   const loaded = useBookStore((s) => s.loaded)
@@ -751,7 +756,7 @@ function useCloudSync(openPanel: () => void) {
   // Only a CHANGE of book marks it unsynced — not this effect re-running
   // because sync turned on or the page loaded, which would show "Syncing…"
   // over a book that is already up there.
-  const lastBook = useRef<{ contacts: unknown; tags: unknown; todos: unknown; pages: unknown; templates: unknown; places: unknown; routines: unknown; tunedAt: number } | null>(null)
+  const lastBook = useRef<{ contacts: unknown; tags: unknown; todos: unknown; pages: unknown; templates: unknown; places: unknown; routines: unknown; dinners: unknown; tunedAt: number } | null>(null)
   useEffect(() => {
     if (!loaded || state !== 'on') {
       lastBook.current = null
@@ -766,12 +771,13 @@ function useCloudSync(openPanel: () => void) {
         lastBook.current.templates !== templates ||
         lastBook.current.places !== places ||
         lastBook.current.routines !== routines ||
+        lastBook.current.dinners !== dinners ||
         lastBook.current.tunedAt !== tunedAt)
-    lastBook.current = { contacts, tags, todos, pages, templates, places, routines, tunedAt }
+    lastBook.current = { contacts, tags, todos, pages, templates, places, routines, dinners, tunedAt }
     if (changed) useSyncStore.getState().markDirty()
     const t = setTimeout(() => void push(supabase), AUTOSAVE_DELAY)
     return () => clearTimeout(t)
-  }, [contacts, tags, todos, pages, templates, places, routines, tunedAt, loaded, state, push, supabase])
+  }, [contacts, tags, todos, pages, templates, places, routines, dinners, tunedAt, loaded, state, push, supabase])
 
   // A save that failed for want of a network is tried again, rather than
   // sitting there until somebody opens the panel and taps Save now (owner's

@@ -19,6 +19,7 @@ import { toLockRecord, type LockRecord } from './lock'
 import { toTodos, type Todo } from './todos'
 import { toPlaces, type Place } from './places'
 import { toRoutines, type Routine } from './routines'
+import { toDinners, type Dinner } from './dinners'
 import { toNotes, type Note } from './notes'
 import { toReminders } from './reminders'
 import { isPattern } from './patterns'
@@ -253,6 +254,7 @@ export async function replaceAll(contacts: Contact[], tags: Tag[]): Promise<void
 //           reason as 'todos' — and, like it, part of the vault.
 //   'places' the Places tab's places (lib/places.ts, 2026-11-19), the same way.
 //   'routines' the Routines tab's routines (lib/routines.ts, 2026-12-15), the same way.
+//   'dinners' the Routines tab's Dinners, menu and nights (lib/dinners.ts, 2026-12-20), the same way.
 //   'templates' / 'tplseed'  the note templates (lib/templates.ts) and whether
 //           the example one has been given; templates are part of the vault.
 //   'seed'  whether this device has ever been given its two starting tags. A
@@ -359,6 +361,15 @@ export async function loadRoutines(): Promise<Routine[]> {
 
 export async function saveRoutines(routines: Routine[]): Promise<void> {
   await tx(SYNC, 'readwrite', (s) => s.put(routines, 'routines'))
+}
+
+/** The Routines tab's Dinners. Absent on a device that never had them: an empty list. */
+export async function loadDinners(): Promise<Dinner[]> {
+  return toDinners(await tx<unknown>(SYNC, 'readonly', (s) => s.get('dinners') as IDBRequest<unknown>))
+}
+
+export async function saveDinners(dinners: Dinner[]): Promise<void> {
+  await tx(SYNC, 'readwrite', (s) => s.put(dinners, 'dinners'))
 }
 
 /** The Notes tab's notes. Absent on a device that never had them: an empty list. */
@@ -496,6 +507,7 @@ export async function wipeDevice(): Promise<void> {
   await tx(SYNC, 'readwrite', (s) => s.delete('pages'))
   await tx(SYNC, 'readwrite', (s) => s.delete('places'))
   await tx(SYNC, 'readwrite', (s) => s.delete('routines'))
+  await tx(SYNC, 'readwrite', (s) => s.delete('dinners'))
   await tx(SYNC, 'readwrite', (s) => s.delete('templates'))
   await tx(SYNC, 'readwrite', (s) => s.delete('tplseed'))
   // The photos on to-dos, places and notes live in a database of their own

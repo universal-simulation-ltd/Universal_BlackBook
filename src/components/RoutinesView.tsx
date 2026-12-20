@@ -12,6 +12,9 @@ import { phoneScreens } from '../native/shell'
 import { daysLeft, dueMonth, isDone, isOverdue, compareRoutines, compareYearly, periodEnd, PERIODS, yearlyShownIn, type Period, type Routine } from '../lib/routines'
 import { ROUTINE_DONE_PREFIX, ROUTINE_FOLD_PREFIX, routineFoldId, setFolds, useFolds } from '../lib/folds'
 import { useRoutineStore } from '../stores/routineStore'
+import { OrderPicker } from './OrderPicker'
+import { useOrder } from './useOrder'
+import { DinnersView } from './DinnersView'
 import { useT, type Key } from '../i18n'
 import { btnDanger, BtnKey, btnPrimary, fieldInput, fieldWrap, label, PlusIcon, tabHeading } from './ui'
 
@@ -74,6 +77,33 @@ function useNow(): number {
  * for Done, left to delete (with Undo); hold to select.
  */
 export function RoutinesView() {
+  const t = useT()
+  // ⚠️ VIEW (James, 2026-12-20: "for the Routines tab, I'd like a View chip at
+  // the bottom, and then View by Commitments, which is what we have at the
+  // moment, and then Dinners"): To-do's Order by row, so a double tap makes
+  // one the default; on the phone it floats at the foot of the screen.
+  const state = useOrder<RoutineView>('routines-view', 'commitments', ROUTINE_VIEWS)
+  useEffect(() => {
+    useRoutineStore.setState({ view: state.order })
+  }, [state.order])
+  const picker = (
+    <OrderPicker
+      id="routines-view"
+      label={t('routine.view')}
+      options={[
+        { id: 'commitments', label: t('routine.view_commitments') },
+        { id: 'dinners', label: t('routine.view_dinners') },
+      ]}
+      state={state}
+    />
+  )
+  return state.order === 'dinners' ? <DinnersView viewPicker={picker} /> : <CommitmentsView viewPicker={picker} />
+}
+
+type RoutineView = 'commitments' | 'dinners'
+const ROUTINE_VIEWS = ['commitments', 'dinners'] as const
+
+function CommitmentsView({ viewPicker }: { viewPicker: ReactNode }) {
   const t = useT()
   const routines = useRoutineStore((s) => s.routines)
   const editing = useRoutineStore((s) => s.editing)
@@ -437,6 +467,8 @@ export function RoutinesView() {
           </div>
         )}
       </div>
+
+      {viewPicker}
 
       <ListSearch
         value={query}

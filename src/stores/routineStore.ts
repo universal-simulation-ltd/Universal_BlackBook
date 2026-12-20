@@ -15,6 +15,8 @@ interface RoutineState {
   editing: string | null
   /** The period a new routine's form starts on (the block its + was in). */
   newEvery: Period
+  /** The tab's View: Commitments (the routines) or Dinners. Not kept: RoutinesView's useOrder keeps the default. */
+  view: 'commitments' | 'dinners'
   init: () => Promise<void>
   edit: (id: string | null, every?: Period) => void
   add: (title: string, every: Period, due?: number) => Promise<string | null>
@@ -41,6 +43,7 @@ export const useRoutineStore = create<RoutineState>((set, get) => {
     loaded: false,
     editing: null,
     newEvery: 'day',
+    view: 'commitments',
 
     init: async () => {
       if (get().loaded) return

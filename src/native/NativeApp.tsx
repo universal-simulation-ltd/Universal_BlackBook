@@ -171,6 +171,7 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
   const createPlace = usePlaceStore((s) => s.create)
   const newNote = useNoteStore((s) => s.newNote)
   const editRoutine = useRoutineStore((s) => s.edit)
+  const routinesView = useRoutineStore((s) => s.view)
   // The top bar's + (James, 2026-10-23): on Contacts it opens a sheet of the
   // ways to add somebody, so "From my contacts" is no longer a button of its
   // own on the page; on Lists and To-do there is one way, so + just does it.
@@ -260,7 +261,7 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
                 <IconPlus />
               </button>
             )}
-            {current === 'routines' && (
+            {current === 'routines' && routinesView !== 'dinners' && (
               <button type="button" className="bb-iconbtn" aria-label={t('add_routine')} onClick={() => editRoutine('new', 'day')}>
                 <IconPlus />
               </button>
