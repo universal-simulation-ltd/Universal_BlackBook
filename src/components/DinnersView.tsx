@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Pair } from '@unisim/sdk'
 import { ActionChip } from './SuiteChips'
 import { phoneScreens } from '../native/shell'
 import { useDinnerStore } from '../stores/dinnerStore'
-import { DINNER_MORE, DINNER_NIGHTS, dinnerOn, menuId, nightsFrom } from '../lib/dinners'
+import { DINNER_MORE, DINNER_NIGHTS, dinnerOn, menuId, nightsFrom, rotaStart, weekOf } from '../lib/dinners'
 import { useT } from '../i18n'
 import { tabHeading } from './ui'
 
@@ -24,6 +25,8 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
   const init = useDinnerStore((s) => s.init)
   const setNight = useDinnerStore((s) => s.setNight)
   const setMenu = useDinnerStore((s) => s.setMenu)
+  const setTwoWeeks = useDinnerStore((s) => s.setTwoWeeks)
+  const swapWeeks = useDinnerStore((s) => s.swapWeeks)
   const backToMenu = useDinnerStore((s) => s.backToMenu)
   const phone = phoneScreens()
   useEffect(() => {
@@ -33,6 +36,12 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
   const [extra, setExtra] = useState(0)
   const nights = useMemo(() => nightsFrom(today, DINNER_NIGHTS + extra), [today, extra])
   const menuEmpty = !dinners.some((d) => d.id.startsWith('menu:') && d.text)
+  // A two-week menu (James, 2026-12-20: "Allow a week 1 and 2 to the routine
+  // so it flicks between eg beef steak one week and tuna steak the next"):
+  // the weeks take turns, this week's first.
+  const twoWeeks = rotaStart(dinners) !== null
+  const thisWeek = weekOf(dinners, new Date(today))
+  const menuWeeks: (1 | 2)[] = twoWeeks ? (thisWeek === 1 ? [1, 2] : [2, 1]) : [1]
   const [menuOpen, setMenuOpen] = useState(menuEmpty)
 
   const dayName = (at: Date, i: number) =>
@@ -71,7 +80,7 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
               <div className="flex items-baseline gap-2 px-0.5">
                 <span className={`text-sm font-semibold ${i === 0 ? 'text-amber-300' : 'text-slate-200'}`}>{dayName(at, i)}</span>
                 <span className="text-xs text-slate-500">{dateLine(at)}</span>
-                {fromMenu && <span className="ml-auto text-[11px] text-slate-500">{t('dinner.from_menu')}</span>}
+                {fromMenu && <span className="ml-auto text-[11px] text-slate-500">{twoWeeks ? t('dinner.from_week', { n: shown.week }) : t('dinner.from_menu')}</span>}
                 {shown.own && shown.menu && shown.text !== shown.menu && (
                   <button
                     type="button"
@@ -114,20 +123,44 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
           </button>
         </h2>
         {menuOpen && (
-          <ul className="mt-1 divide-y divide-slate-800/70">
-            {weekdays.map((d) => (
-              <li key={d.n} className="flex items-center gap-2 px-1 py-1">
-                <span className="w-24 shrink-0 text-sm text-slate-400">{d.name}</span>
-                <DinnerField
-                  value={dinners.find((x) => x.id === menuId(d.n))?.text ?? ''}
-                  label={`${t('dinner.menu')}: ${d.name}`}
-                  placeholder={t('dinner.menu_empty')}
-                  onCommit={(text) => void setMenu(d.n, text)}
-                  bare
-                />
-              </li>
+          <div className="mt-1 space-y-3">
+            <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
+              <Pair
+                label={t('dinner.menu')}
+                value={twoWeeks ? 'two' : 'one'}
+                onChange={(v) => void setTwoWeeks(v === 'two')}
+                options={[
+                  { value: 'one', label: t('dinner.one_week') },
+                  { value: 'two', label: t('dinner.two_weeks') },
+                ]}
+              />
+              {twoWeeks && <ActionChip onClick={() => void swapWeeks()}>{t('dinner.swap')}</ActionChip>}
+            </div>
+            {menuWeeks.map((week, i) => (
+              <div key={week}>
+                {twoWeeks && (
+                  <p className="px-1 text-xs font-semibold text-slate-300">
+                    {t('dinner.week_n', { n: week })}
+                    <span className="font-normal text-slate-500"> · {i === 0 ? t('dinner.this_week') : t('dinner.next_week')}</span>
+                  </p>
+                )}
+                <ul className="divide-y divide-slate-800/70">
+                  {weekdays.map((d) => (
+                    <li key={d.n} className="flex items-center gap-2 px-1 py-1">
+                      <span className="w-24 shrink-0 text-sm text-slate-400">{d.name}</span>
+                      <DinnerField
+                        value={dinners.find((x) => x.id === menuId(d.n, week))?.text ?? ''}
+                        label={twoWeeks ? `${t('dinner.week_n', { n: week })}: ${d.name}` : `${t('dinner.menu')}: ${d.name}`}
+                        placeholder={t('dinner.menu_empty')}
+                        onCommit={(text) => void setMenu(d.n, text, week)}
+                        bare
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </section>
     </div>

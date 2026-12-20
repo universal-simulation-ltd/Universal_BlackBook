@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dinnerOn, isoWeekday, mergeDinners, nightId, nightKey, nightsFrom, pruneDinners, toDinners, type Dinner } from './dinners'
+import { dinnerOn, isoWeekday, mergeDinners, nightId, nightKey, nightsFrom, pruneDinners, toDinners, weekOf, type Dinner } from './dinners'
 
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d)
 
@@ -18,8 +18,8 @@ describe('dinners', () => {
   it("shows a night's own plan, else the menu's, and an empty own plan wins", () => {
     const mon = at(2026, 12, 21)
     const menu: Dinner = { id: 'menu:1', text: 'Pasta', updatedAt: 1 }
-    expect(dinnerOn([menu], mon)).toEqual({ text: 'Pasta', own: false, menu: 'Pasta' })
-    expect(dinnerOn([menu, { id: nightId(mon), text: 'Curry', updatedAt: 2 }], mon)).toEqual({ text: 'Curry', own: true, menu: 'Pasta' })
+    expect(dinnerOn([menu], mon)).toEqual({ text: 'Pasta', own: false, menu: 'Pasta', week: 1 })
+    expect(dinnerOn([menu, { id: nightId(mon), text: 'Curry', updatedAt: 2 }], mon)).toEqual({ text: 'Curry', own: true, menu: 'Pasta', week: 1 })
     expect(dinnerOn([menu, { id: nightId(mon), text: '', updatedAt: 2 }], mon).text).toBe('')
     expect(dinnerOn([menu], at(2026, 12, 22)).text).toBe('')
   })
@@ -42,5 +42,33 @@ describe('dinners', () => {
   it('merges by id, the later edit winning', () => {
     const merged = mergeDinners([{ id: 'menu:1', text: 'A', updatedAt: 1 }], [{ id: 'menu:1', text: 'B', updatedAt: 2 }, { id: 'menu:2', text: 'C', updatedAt: 1 }])
     expect(merged).toEqual([{ id: 'menu:1', text: 'B', updatedAt: 2 }, { id: 'menu:2', text: 'C', updatedAt: 1 }])
+  })
+})
+
+describe('two-week menu', () => {
+  const rota = (monday: string): Dinner => ({ id: 'rota', text: monday, updatedAt: 1 })
+  const menus: Dinner[] = [{ id: 'menu:5', text: 'Beef steak', updatedAt: 1 }, { id: 'menu2:5', text: 'Tuna steak', updatedAt: 1 }]
+
+  it('is one week without a rota', () => {
+    expect(weekOf(menus, at(2026, 12, 25))).toBe(1)
+    expect(dinnerOn(menus, at(2027, 1, 1)).text).toBe('Beef steak')
+  })
+
+  it('takes turns week by week from its Week 1 Monday, before it too', () => {
+    const list = [...menus, rota('2026-12-14')]
+    expect([at(2026, 12, 18), at(2026, 12, 25), at(2027, 1, 1), at(2026, 12, 11)].map((d) => dinnerOn(list, d).text)).toEqual(['Beef steak', 'Tuna steak', 'Beef steak', 'Tuna steak'])
+    expect(weekOf(list, at(2026, 12, 14))).toBe(1)
+    expect(weekOf(list, at(2026, 12, 20))).toBe(1)
+    expect(weekOf(list, at(2026, 12, 21))).toBe(2)
+  })
+
+  it('holds across the spring clock change', () => {
+    const list = [...menus, rota('2027-03-22')]
+    expect(weekOf(list, at(2027, 3, 29))).toBe(2)
+    expect(weekOf(list, at(2027, 4, 5))).toBe(1)
+  })
+
+  it('keeps Week 2 and rota entries when reading a list', () => {
+    expect(toDinners([rota('2026-12-14'), { id: 'menu2:3', text: 'Soup', updatedAt: 1 }]).map((d) => d.id)).toEqual(['rota', 'menu2:3'])
   })
 })

@@ -7,6 +7,13 @@
  * One list of entries, each a line of text:
  *   `menu:1` … `menu:7`   the repeating menu, Monday (1) to Sunday (7);
  *                         empty or absent, that night has nothing planned
+ *   `menu2:1` … `menu2:7` Week 2's menu, when the menu runs over two weeks
+ *                         (James, 2026-12-20: "Allow a week 1 and 2 to the
+ *                         routine so it flicks between eg beef steak one week
+ *                         and tuna steak the next")
+ *   `rota`                present: the menu runs over two weeks; its text is
+ *                         the Monday (YYYY-MM-DD) of a Week 1, and the weeks
+ *                         take turns from there
  *   `night:YYYY-MM-DD`    one night's own plan, over the menu's; its text
  *                         empty means "nothing that night" even when the
  *                         menu has something
@@ -26,7 +33,8 @@ export const DINNER_NIGHTS = 10
 /** Each "Plan further ahead" shows this many more. */
 export const DINNER_MORE = 7
 
-const ID = /^(menu:[1-7]|night:\d{4}-\d{2}-\d{2})$/
+const ID = /^(menu:[1-7]|menu2:[1-7]|rota|night:\d{4}-\d{2}-\d{2})$/
+export const ROTA_ID = 'rota'
 
 /** A night's key in local time: 2026-12-20. */
 export function nightKey(at: Date): string {
@@ -46,15 +54,37 @@ export function nightsFrom(now: number, count: number): Date[] {
   return Array.from({ length: count }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i))
 }
 
-export const menuId = (weekday: number) => `menu:${weekday}`
+/** A menu night's id: Week 1's (`menu:`) or Week 2's (`menu2:`). */
+export const menuId = (weekday: number, week: 1 | 2 = 1) => `${week === 2 ? 'menu2' : 'menu'}:${weekday}`
 export const nightId = (at: Date) => `night:${nightKey(at)}`
 
-/** What a night shows: its own plan, else the menu's; and which it is. */
-export function dinnerOn(dinners: Dinner[], at: Date): { text: string; own: boolean; menu: string } {
+/** The Monday of a night's week, at local midnight. */
+export function mondayOf(at: Date): Date {
+  return new Date(at.getFullYear(), at.getMonth(), at.getDate() - (isoWeekday(at) - 1))
+}
+
+/** The Monday a two-week menu counts from, or null when it is one week. */
+export function rotaStart(dinners: Dinner[]): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dinners.find((d) => d.id === ROTA_ID)?.text ?? '')
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null
+}
+
+/** Which menu week a night falls in: 1, or 2 on alternate weeks of a two-week menu. */
+export function weekOf(dinners: Dinner[], at: Date): 1 | 2 {
+  const start = rotaStart(dinners)
+  if (!start) return 1
+  // Whole weeks between the two Mondays; rounded, so a clock change between them cannot tip it.
+  const weeks = Math.round((mondayOf(at).getTime() - mondayOf(start).getTime()) / (7 * 86_400_000))
+  return ((weeks % 2) + 2) % 2 === 0 ? 1 : 2
+}
+
+/** What a night shows: its own plan, else the menu's (its week's, on a two-week menu); and which it is. */
+export function dinnerOn(dinners: Dinner[], at: Date): { text: string; own: boolean; menu: string; week: 1 | 2 } {
   const byId = new Map(dinners.map((d) => [d.id, d]))
-  const menu = byId.get(menuId(isoWeekday(at)))?.text ?? ''
+  const week = weekOf(dinners, at)
+  const menu = byId.get(menuId(isoWeekday(at), week))?.text ?? ''
   const own = byId.get(nightId(at))
-  return own ? { text: own.text, own: true, menu } : { text: menu, own: false, menu }
+  return own ? { text: own.text, own: true, menu, week } : { text: menu, own: false, menu, week }
 }
 
 function toDinner(raw: unknown): Dinner | null {
