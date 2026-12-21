@@ -618,13 +618,50 @@ export function TodoView() {
               </span>
               <span className="ml-auto text-xs tabular-nums text-slate-500">{ongoing.length}</span>
             </LongPressButton>
+            {/* The + beside the count, as the matrix's boxes have (James,
+                2026-12-21: "same for the ongoing box"): what is added is ongoing. */}
+            {blockAdd(ONGOING_ADD, t('todo.ongoing'), ONGOING_LOOK.text, ongoingShut ? () => setFolds([ONGOING_FOLD], false) : undefined)}
             {blockPin(ongoingPinned, ONGOING_LOOK.text, () => setSetting({ ongoingPinned: !ongoingPinned }))}
           </h2>
           {!ongoingShut && openList(ongoing, look, cls)}
+          {!ongoingShut && addingIn === ONGOING_ADD && (
+            <QuickAddLine
+              name={t('todo.ongoing')}
+              iconClass={ONGOING_LOOK.text}
+              web={web}
+              focus
+              onLeave={addLeft(ONGOING_ADD)}
+              onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], ongoing: true })}
+            />
+          )}
         </section>
       )}
       {dayShown && (dayList.length > 0 || emptyDay) && dayBlockBox(look, cls)}
     </>
+  )
+  /**
+   * Open (or put away) a block's add line; `unfold` opens a shut block first.
+   * Inside the tap, so iOS raises the keyboard.
+   */
+  const openAdd = (id: string, unfold?: () => void) => {
+    if (addingIn === id) return setAddingIn(null)
+    unfold?.()
+    flushSync(() => setAddingIn(id))
+  }
+  /** The + beside a block's count: opens its add line, at the foot of the block. */
+  const blockAdd = (id: string, name: string, lit: string, unfold?: () => void) => (
+    <button
+      type="button"
+      onClick={() => openAdd(id, unfold)}
+      aria-pressed={addingIn === id}
+      aria-label={`${t('c.add_new')}: ${name}`}
+      title={t('c.add_new')}
+      className={`-my-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-slate-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${lit}`}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
   )
   /** A block's pin: pinned, it shows at the top of every order, not only Deadline. */
   const blockPin = (pinned: boolean, lit: string, onToggle: () => void) => (
@@ -846,6 +883,16 @@ export function TodoView() {
       const note = b === 'unsorted' ? t('todo.unsorted_note') : mx.note(b)
       // Searching shows the results only (James, 2026-12-15): no empty boxes.
       if (query.trim() && items.length === 0) return null
+      // A + beside the count (James, 2026-12-21: "a [+] button next to the
+      // group number … to quickly add a task into that category"): it opens
+      // an add line at the foot of the box (a shut one opens first), and
+      // what is typed there goes straight into this box. The empty box's +
+      // and the phone's swipe on the title open the same line; left empty,
+      // it is put away again.
+      const addId = `block:${b}`
+      const adding = addingIn === addId
+      const unfold = shut ? () => setFolds([fold], false) : undefined
+      const addHere = () => openAdd(addId, unfold)
       return (
         <section
           key={b}
@@ -853,13 +900,13 @@ export function TodoView() {
           aria-label={`${name}, ${note}`}
           className={`rounded-2xl border p-2 ${web ? 'lg:pl-8' : ''} ${whole ? 'min-h-0 overflow-y-auto overscroll-contain' : ''} ${lk.box} ${over ? 'ring-2 ring-orange-400' : ''}`}
         >
-          {blockHead(`block:${b}`, name, lk.box,
-          <h2 className="px-0.5 pb-1">
+          {blockHead(addId, name, lk.box,
+          <h2 className="flex items-center gap-1 px-0.5 pb-1">
             <LongPressButton
               onClick={() => setFolds([fold], !shut)}
               onLong={() => foldAsDefault([kindOf(fold)], shut)}
               aria-expanded={!shut}
-              className="flex w-full flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+              className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 rounded-lg px-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
             >
               <svg viewBox="0 0 16 16" className={`h-3 w-3 shrink-0 self-center text-slate-500 transition-transform ${shut ? '' : 'rotate-90'}`} fill="currentColor" aria-hidden>
                 <path d="M6 3.5 10.5 8 6 12.5V3.5Z" />
@@ -871,17 +918,26 @@ export function TodoView() {
               <span className="text-xs text-slate-500">{note}</span>
               <span className="ml-auto text-xs tabular-nums text-slate-500">{items.length}</span>
             </LongPressButton>
-          </h2>, openListSearch)}
+            {blockAdd(addId, name, lk.text, unfold)}
+          </h2>, addHere)}
           {!shut && items.length > 0 && openList(items, two ? 'row' : look, two ? `${listClass('list')} ${ticks}` : cls)}
-          {/* No add line in the boxes (James, 2026-12-15): an empty box has a
-              +, which opens the search at the top. What is typed there adds
-              with Return, or straight into a box from the small matrix under
-              it (QuadrantPick). A box with to-dos needs no +: by then the
-              search is how you add. */}
-          {!shut && !whole && items.length === 0 && (
+          {!shut && adding && (
+            <QuickAddLine
+              name={name}
+              iconClass={lk.text}
+              web={web}
+              focus
+              onLeave={addLeft(addId)}
+              onAdd={(title) => void saveTodo({ title, details: '', tagIds: [], ...(b === 'unsorted' ? {} : quadrantMarks(b)) })}
+            />
+          )}
+          {/* An empty box keeps its big + too, opening the same add line. The
+              search at the top still adds as well, Return or straight into a
+              box from the small matrix under it (QuadrantPick). */}
+          {!shut && !whole && !adding && items.length === 0 && (
             <button
               type="button"
-              onClick={openListSearch}
+              onClick={addHere}
               aria-label={`${t('c.add_new')}: ${name}`}
               title={t('c.add_new')}
               className={`mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl border border-dashed border-slate-700 transition-colors hover:border-solid hover:border-orange-500 hover:bg-slate-800/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${lk.text}`}
@@ -1515,6 +1571,8 @@ const TODO_DEADLINE_LATEST_KEY = 'blackbook:todo-deadline-latest'
 const TODO_ORDERS = ['yours', 'tag', 'name', 'date', 'deadline', 'matrix'] as const
 type TodoOrder = (typeof TODO_ORDERS)[number]
 const UNTAGGED_GROUP = '~untagged'
+/** The Ongoing block's add line, as `addingIn` names it. */
+const ONGOING_ADD = 'block:ongoing'
 /** A drag's target when it is a matrix box rather than a to-do. */
 const QUADRANT_DROP = 'quadrant:'
 /** Order by ▸ Deadline's drop targets: Today, This week, This month. */
