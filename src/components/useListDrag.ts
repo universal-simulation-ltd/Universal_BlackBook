@@ -181,6 +181,19 @@ export function useListDrag(
     window.addEventListener('pointerup', onUp)
   }
 
-  return { drag, dragStart, gripDown }
+  /**
+   * Lift a row now, from where the finger went down, when something else's
+   * hold already ran its clock (a sub-task's hold, which also opens it for
+   * typing): moving then drags it, letting go unmoved is the hold.
+   */
+  const lift = (id: string, x0: number, y0: number) => {
+    if (st.current?.timer) clearTimeout(st.current.timer)
+    st.current = { id, x0, y0, active: true }
+    scroll0.current = window.scrollY
+    moved.current = false
+    setDrag({ id, dx: 0, dy: 0, target: null })
+  }
+
+  return { drag, dragStart, gripDown, lift }
 }
 

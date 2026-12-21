@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Button, GrowingTextarea, SelectCheckbox, SelectionBar, TOUCH_PHONE_QUERY, useDefaultView, useMediaQuery, useSelection, type UseDefaultView } from '@unisim/sdk'
 import { CycleDots, SwipeRow, type SwipeSide as Side } from '@unisim/sdk'
@@ -9,7 +9,7 @@ import { todayParts } from '../lib/birthday'
 import { isList } from '../lib/lists'
 import { addDays, dayBlock, DEADLINE_BOXES, deadlineBoxOf, groupByDeadline, periodLastDays, type DeadlineBox, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupByQuadrant, groupTodosByTag, isSorted, matrixBoxOf, quadrantMarks, quadrantOf, QUADRANTS, type MatrixBox, type Quadrant, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
 import { fold } from '../lib/filter'
-import { dropClass, useListDrag } from './useListDrag'
+import { dropClass, useListDrag, type Drag } from './useListDrag'
 import { DirectionSwitch, OrderPicker } from './OrderPicker'
 import { useOrder, useStoredFlag } from './useOrder'
 import { newId } from '../lib/id'
@@ -2262,8 +2262,10 @@ function TodoRow({
         <span
           aria-hidden
           onPointerDown={onGripDown}
+          // A card with sub-tasks keeps it on the name's line, by its count,
+          // clear of the sub-tasks' own grips (2026-12-21).
           className={`bb-grip absolute right-1 hidden w-7 cursor-grab items-center justify-center rounded-md text-slate-500 hover:bg-slate-800 hover:text-slate-200 sm:flex ${
-            row ? 'top-0 h-10' : 'top-1/2 h-10 -translate-y-1/2'
+            row ? 'top-0 h-10' : grouped ? 'top-0.5 h-10' : 'top-1/2 h-10 -translate-y-1/2'
           }`}
         >
           <svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor">
@@ -2284,14 +2286,44 @@ function TodoRow({
  */
 function GroupItems({ todo, indent = false, first }: { todo: Todo; indent?: boolean; first?: () => void }) {
   const putItemBack = useTodoStore((s) => s.putItemBack)
+  const moveItem = useTodoStore((s) => s.moveItem)
   // An item rubbed out in place goes at once, with Undo for a few seconds,
   // as a swiped-away to-do does.
   const undo = useUndo<{ item: TodoItem; at: number }>(({ item, at }) => putItemBack(todo.id, item, at))
+  // Hold and drag a sub-task into a new place (James, 2026-12-21). Its own
+  // attribute per group, so it lands only among its own group's items.
+  const attr = `item-${todo.id}`
+  // A hold let go unmoved opens that item for typing, inside the touch so
+  // iOS raises the keyboard: each row leaves its opener here.
+  const openers = useRef(new Map<string, () => void>())
+  const { drag, gripDown, lift } = useListDrag(
+    attr,
+    (id, targetId, after) => void moveItem(todo.id, id, targetId, after),
+    (id) => openers.current.get(id)?.(),
+  )
+  const items = todo.items!
   return (
     // A list row's items sit under its name, not under its tick box.
     <ul className={`space-y-0.5 pb-2 ${indent ? 'pl-9 pr-1.5' : 'px-1.5'} ${todo.doneAt ? 'opacity-60' : ''}`}>
-      {todo.items!.map((item, at) => (
-        <ItemRow key={item.id} todo={todo} item={item} compact={indent} onRemoved={() => undo.deleted({ item, at })} />
+      {items.map((item, at) => (
+        <ItemRow
+          key={item.id}
+          todo={todo}
+          item={item}
+          compact={indent}
+          onRemoved={() => undo.deleted({ item, at })}
+          drag={{
+            attr,
+            className: dropClass(drag, item.id),
+            lifted: drag?.id === item.id ? drag : null,
+            lift: (x, y) => lift(item.id, x, y),
+            grip: items.length > 1 ? gripDown(item.id) : undefined,
+            opener: (open) => (open ? openers.current.set(item.id, open) : openers.current.delete(item.id)),
+            // Alt+↑ / Alt+↓, the keyboard's drag.
+            up: at > 0 ? () => void moveItem(todo.id, item.id, items[at - 1].id, false) : undefined,
+            down: at < items.length - 1 ? () => void moveItem(todo.id, item.id, items[at + 1].id, true) : undefined,
+          }}
+        />
       ))}
       <AddItem todo={todo} compact={indent} first={first} />
       {undo.item && <UndoBar title={undo.item.item.title} onUndo={() => void undo.undo()} />}
@@ -2317,7 +2349,18 @@ const ITEM_HOLD_MS = 300
  * still down would leave its touchend nowhere to go, and iOS raises the
  * keyboard only for a focus inside a touch. That release ticks nothing.
  */
-function ItemRow({ todo, item, compact, onRemoved }: { todo: Todo; item: TodoItem; compact: boolean; onRemoved: () => void }) {
+type ItemDrag = {
+  attr: string
+  className: string
+  lifted: Drag | null
+  lift: (x: number, y: number) => void
+  grip?: (e: ReactPointerEvent) => void
+  opener: (open: (() => void) | null) => void
+  up?: () => void
+  down?: () => void
+}
+
+function ItemRow({ todo, item, compact, onRemoved, drag }: { todo: Todo; item: TodoItem; compact: boolean; onRemoved: () => void; drag: ItemDrag }) {
   const t = useT()
   const setItemDone = useTodoStore((s) => s.setItemDone)
   const renameItem = useTodoStore((s) => s.renameItem)
@@ -2340,6 +2383,14 @@ function ItemRow({ todo, item, compact, onRemoved }: { todo: Todo; item: TodoIte
     el.focus()
     el.setSelectionRange(el.value.length, el.value.length)
   }
+  // The group's drag calls this for a hold let go without moving.
+  const openRef = useRef(open)
+  openRef.current = open
+  const { opener } = drag
+  useEffect(() => {
+    opener(() => openRef.current())
+    return () => opener(null)
+  }, [opener])
   const finish = (save: boolean) => {
     if (done.current || text === null) return
     done.current = true
@@ -2389,8 +2440,12 @@ function ItemRow({ todo, item, compact, onRemoved }: { todo: Todo; item: TodoIte
     hold.current = null
     setHeld(false)
   }
+  const lifted = drag.lifted
   return (
     <li
+      {...{ [`data-${drag.attr}`]: item.id }}
+      className={`relative ${drag.className}`}
+      style={lifted ? { transform: `translate(${lifted.dx}px, ${lifted.dy}px)`, zIndex: 40 } : undefined}
       onTouchStart={(e) => {
         if (e.touches.length !== 1) return cancelHold()
         const p = e.touches[0]
@@ -2401,7 +2456,11 @@ function ItemRow({ todo, item, compact, onRemoved }: { todo: Todo; item: TodoIte
           // The card's lift and the row's swipe were waiting on this finger
           // too: they listen for a cancel on the document (useTodoDrag).
           document.dispatchEvent(new Event('touchcancel'))
-          setHeld(true)
+          // The finger is the item's drag now (2026-12-21): moving takes it
+          // to a new place, letting go unmoved opens it for typing (the
+          // drag's hold). The drag owns the rest of this touch.
+          hold.current = null
+          drag.lift(h.x, h.y)
         }, ITEM_HOLD_MS)
         hold.current = h
       }}
@@ -2435,11 +2494,22 @@ function ItemRow({ todo, item, compact, onRemoved }: { todo: Todo; item: TodoIte
           if (!hold.current?.fired) open()
         }}
         onKeyDown={(e) => {
+          if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            const move = e.key === 'ArrowUp' ? drag.up : drag.down
+            if (!move) return
+            e.preventDefault()
+            // The same item's words keep the focus in its new place, in this
+            // list (the to-do's page sits over the list, which has it too).
+            const list = e.currentTarget.closest('ul')
+            move()
+            requestAnimationFrame(() => (list?.querySelector(`li[data-${drag.attr}="${item.id}"] button + button`) as HTMLElement | null)?.focus())
+            return
+          }
           if (e.key !== 'F2') return
           e.preventDefault()
           open()
         }}
-        className={`flex ${height} w-full select-none items-center rounded-lg transition-colors [-webkit-touch-callout:none] hover:bg-slate-800 ${held ? 'bg-slate-800 ring-1 ring-orange-400' : ''}`}
+        className={`group/item flex ${height} w-full select-none items-center rounded-lg transition-colors [-webkit-touch-callout:none] hover:bg-slate-800 ${held || lifted ? 'bg-slate-800 ring-1 ring-orange-400' : ''}`}
       >
         <button
           type="button"
@@ -2464,6 +2534,21 @@ function ItemRow({ todo, item, compact, onRemoved }: { todo: Todo; item: TodoIte
             some. No camera to add one here (James, 2026-12-18: the add-photo
             shortcut on a sub-task in the list is gone). */}
         <PhotoMark owner={photoOwner('item', todo.id, item.id)} name={item.title} />
+        {/* The website's grip (mouse), shown on hover; a touch screen holds
+            the item instead, and the keyboard has Alt+↑ / Alt+↓. */}
+        {drag.grip && (
+          <span
+            aria-hidden
+            onPointerDown={drag.grip}
+            className={`hidden ${height} w-6 shrink-0 cursor-grab items-center justify-center rounded-md text-slate-500 opacity-0 transition-opacity hover:bg-slate-700 hover:text-slate-200 group-hover/item:opacity-100 sm:flex`}
+          >
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor">
+              <circle cx="5.5" cy="4" r="1.2" /><circle cx="10.5" cy="4" r="1.2" />
+              <circle cx="5.5" cy="8" r="1.2" /><circle cx="10.5" cy="8" r="1.2" />
+              <circle cx="5.5" cy="12" r="1.2" /><circle cx="10.5" cy="12" r="1.2" />
+            </svg>
+          </span>
+        )}
       </div>
     </li>
   )

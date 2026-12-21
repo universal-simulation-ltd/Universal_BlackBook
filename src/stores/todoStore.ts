@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { newId } from '../lib/id'
 import { loadTodos, saveTodos } from '../lib/store'
-import { moveTodo, renewDaily, withItemAdded, withItemBack, withItemDone, withItemRenamed, withQuadrant, type MatrixBox, type Todo, type TodoItem } from '../lib/todos'
+import { moveTodo, renewDaily, withItemAdded, withItemBack, withItemDone, withItemRenamed, withItemMoved, withQuadrant, type MatrixBox, type Todo, type TodoItem } from '../lib/todos'
 
 /** What the To-do form hands back. */
 export interface TodoDraft {
@@ -87,6 +87,8 @@ interface TodoState {
   rename: (id: string, title: string) => Promise<void>
   /** An item renamed in the list; blank takes it out (lib/todos.ts ▸ withItemRenamed). */
   renameItem: (id: string, itemId: string, title: string) => Promise<void>
+  /** An item dragged before or after another in its group (lib/todos.ts ▸ withItemMoved). */
+  moveItem: (id: string, itemId: string, targetId: string, after: boolean) => Promise<void>
   /** Undo for an item taken out: back where it was (lib/todos.ts ▸ withItemBack). */
   putItemBack: (id: string, item: TodoItem, at: number) => Promise<void>
   remove: (id: string) => Promise<void>
@@ -225,6 +227,13 @@ export const useTodoStore = create<TodoState>((set, get) => {
       const was = get().todos.find((t) => t.id === id)
       if (!was) return
       const now = withItemRenamed(was, itemId, title)
+      if (now !== was) await commit(get().todos.map((t) => (t.id === id ? now : t)))
+    },
+
+    moveItem: async (id, itemId, targetId, after) => {
+      const was = get().todos.find((t) => t.id === id)
+      if (!was) return
+      const now = withItemMoved(was, itemId, targetId, after)
       if (now !== was) await commit(get().todos.map((t) => (t.id === id ? now : t)))
     },
 

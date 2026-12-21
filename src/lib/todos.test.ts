@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dayBlock, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemRenamed, compareTodoName, groupTodosByTag, groupByQuadrant, matrixBoxOf, quadrantMarks, quadrantOf, withQuadrant, periodLastDays, deadlineBoxOf, groupByDeadline, type Todo } from './todos'
+import { addDays, dayBlock, compareDaily, compareOpen, compareSnoozed, daysUntil, renewDaily, isSnoozed, snoozeChoices, dueLabel, dueShort, groupProgress, matchesTodo, mergeTodos, moveTodo, toTodo, toTodos, withItemAdded, withItemBack, withItemDone, withItemMoved, withItemRenamed, compareTodoName, groupTodosByTag, groupByQuadrant, matrixBoxOf, quadrantMarks, quadrantOf, withQuadrant, periodLastDays, deadlineBoxOf, groupByDeadline, type Todo } from './todos'
 import { parseBackup } from './backup'
 
 const today = { year: 2026, month: 9, day: 27 }
@@ -169,6 +169,21 @@ describe('groups (2026-10-30)', () => {
     expect(empty.doneAt).toBeUndefined()
     // Back at the front, and never twice.
     expect(withItemBack(group, { id: 'a', title: 'Bread' }, 0, 50).items!.map((i) => i.id)).toEqual(['a', 'b'])
+  })
+
+  it('an item dragged before or after another moves there, ticks kept', () => {
+    const three = todo({ items: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B', doneAt: 5 }, { id: 'c', title: 'C' }] })
+    const ids = (t: Todo) => t.items!.map((i) => i.id)
+    expect(ids(withItemMoved(three, 'c', 'a', false, 10))).toEqual(['c', 'a', 'b'])
+    expect(ids(withItemMoved(three, 'a', 'c', true, 10))).toEqual(['b', 'c', 'a'])
+    expect(ids(withItemMoved(three, 'a', 'b', true, 10))).toEqual(['b', 'a', 'c'])
+    const moved = withItemMoved(three, 'b', 'a', false, 10)
+    expect(moved.items![0]).toEqual({ id: 'b', title: 'B', doneAt: 5 })
+    expect(moved.updatedAt).toBe(10)
+    // Where it already is, onto itself, or onto something gone: no change.
+    expect(withItemMoved(three, 'a', 'b', false, 10)).toBe(three)
+    expect(withItemMoved(three, 'a', 'a', true, 10)).toBe(three)
+    expect(withItemMoved(three, 'a', 'gone', true, 10)).toBe(three)
   })
 
   it('an item added from the list goes on the end, not done, and reopens a done group', () => {

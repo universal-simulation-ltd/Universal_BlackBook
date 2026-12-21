@@ -216,6 +216,21 @@ export function withItemBack(todo: Todo, item: TodoItem, at: number, now = Date.
   return settled(todo, items, now)
 }
 
+/**
+ * An item dragged to a new place in its group (James, 2026-12-21: "reorder the
+ * subtasks from the todo view"): before or after the item it was dropped on.
+ * Ticks and the group's own tick are untouched. Nowhere new changes nothing.
+ */
+export function withItemMoved(todo: Todo, itemId: string, targetId: string, after: boolean, now = Date.now()): Todo {
+  const items = todo.items ?? []
+  const moving = items.find((i) => i.id === itemId)
+  if (!moving || itemId === targetId || !items.some((i) => i.id === targetId)) return todo
+  const order = items.filter((i) => i.id !== itemId)
+  order.splice(order.findIndex((i) => i.id === targetId) + (after ? 1 : 0), 0, moving)
+  if (order.every((i, at) => i.id === items[at].id)) return todo
+  return { ...todo, items: order, updatedAt: now }
+}
+
 /** A calendar date, strictly. Anything else is dropped rather than shown wrong. */
 function toDue(v: unknown): string | undefined {
   if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return undefined
