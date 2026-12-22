@@ -142,6 +142,16 @@ export function TodoView() {
   const [addingIn, setAddingIn] = useState<string | null>(null)
   // The to-do whose first item's box the swipe's Add opened.
   const [firstFor, setFirstFor] = useState<string | null>(null)
+  const addFirst = (id: string) => {
+    // A box open elsewhere saves what was typed in it before this one opens.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    // Inside the tap, so iOS raises the keyboard. List and detail opens it in
+    // the pane, so that to-do is picked too.
+    flushSync(() => {
+      setPicked(id)
+      setFirstFor(id)
+    })
+  }
   // Delete, with Undo for a few seconds (James, 2026-10-25): the swipe and
   // the row's own Delete both come here; the form's Delete still asks.
   const undo = useUndo<Todo[]>(async (xs) => {
@@ -539,8 +549,7 @@ export function TodoView() {
               ? [
                   quietSwipe('add', t('todo.swipe_add'), t('todo.group_first', { title: x.title || t('c.untitled') }), () => {
                     setOpenRow(null)
-                    // Inside the tap, so iOS raises the keyboard.
-                    flushSync(() => setFirstFor(x.id))
+                    addFirst(x.id)
                   }),
                 ]
               : []),
@@ -561,13 +570,14 @@ export function TodoView() {
             onOpen={layout === 'detail' ? () => setPicked(x.id) : undefined}
             onTouchStart={draggable ? dragStart(x.id) : holdSelect(x.id)}
             onGripDown={draggable ? gripDown(x.id) : undefined}
+            onAddFirst={canAddFirst(x) ? () => addFirst(x.id) : undefined}
             extra={
               <RowActions
                 todo={x}
                 up={draggable && orderBy !== 'deadline' && i > 0 ? list[i - 1].id : null}
                 down={draggable && orderBy !== 'deadline' && i < list.length - 1 ? list[i + 1].id : null}
                 onDelete={() => removeWithUndo(x)}
-                onAddFirst={canAddFirst(x) ? () => flushSync(() => setFirstFor(x.id)) : undefined}
+                onAddFirst={canAddFirst(x) ? () => addFirst(x.id) : undefined}
                 // The website's tick box is reachable by itself.
                 onSelect={web ? undefined : () => openSel.start(x.id)}
                 onSnooze={() => setSnoozing([x.id])}
@@ -1287,7 +1297,7 @@ export function TodoView() {
             <div className="min-w-0">{orderedList('row', `${listClass('list')} ${ticks}`, true)}</div>
             {/* Stays in sight while the list scrolls under it. */}
             <aside className="bb-detail sticky top-4" aria-live="polite">
-              {current && <TodoDetail key={current.id} todo={current} byId={byId} today={today} onSnooze={() => setSnoozing([current.id])} />}
+              {current && <TodoDetail key={current.id} todo={current} byId={byId} today={today} onSnooze={() => setSnoozing([current.id])} firstOpen={firstFor === current.id} onFirstDone={() => setFirstFor((f) => (f === current.id ? null : f))} />}
             </aside>
           </div>
         ) : layout === 'lanes' && reorderable ? (
@@ -1950,14 +1960,16 @@ function LayoutIcon({ kind }: { kind: TodoLayout }) {
  * List and detail: the picked to-do in full beside the list — every line of
  * its details, its group's items to tick, and Edit for the form.
  */
-function TodoDetail({ todo, byId, today, onSnooze }: { todo: Todo; byId: Map<string, Tag>; today: ReturnType<typeof todayParts>; onSnooze: () => void }) {
+function TodoDetail({ todo, byId, today, onSnooze, firstOpen = false, onFirstDone }: { todo: Todo; byId: Map<string, Tag>; today: ReturnType<typeof todayParts>; onSnooze: () => void; firstOpen?: boolean; onFirstDone?: () => void }) {
   const t = useT()
   const setDone = useTodoStore((s) => s.setDone)
   const edit = useTodoStore((s) => s.edit)
   const chips = todo.tagIds.map((id) => byId.get(id)).filter((x): x is Tag => Boolean(x) && !isList(x!))
   const days = todo.due ? daysUntil(todo.due, today) : null
   const progress = groupProgress(todo)
-  const grouped = todo.items !== undefined
+  // Its first sub-task's box is open (the row's +): drawn as an empty group.
+  const shown = firstOpen && todo.items === undefined
+  const grouped = todo.items !== undefined || shown
   const title = todo.title || t('c.untitled')
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
@@ -2001,12 +2013,12 @@ function TodoDetail({ todo, byId, today, onSnooze }: { todo: Todo; byId: Map<str
       </div>
       {todo.details && <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-300">{todo.details}</p>}
       <PhotoStrip owner={photoOwner('todo', todo.id)} name={title} className="mt-4" />
-      {grouped && progress && (
+      {grouped && (
         <div className="mt-4 border-t border-slate-800 pt-3">
-          {progress.count > 0 && (
+          {progress && progress.count > 0 && (
             <p className="mb-1 px-2 text-xs font-medium tabular-nums text-slate-500">{t('todo.group_count', { done: progress.done, count: progress.count })}</p>
           )}
-          <GroupItems todo={todo} />
+          <GroupItems todo={shown ? { ...todo, items: [] } : todo} first={firstOpen ? () => onFirstDone?.() : undefined} />
         </div>
       )}
       {!todo.details && !grouped && <p className="mt-4 text-sm text-slate-500">{t('todo.detail_empty')}</p>}
@@ -2038,6 +2050,7 @@ function TodoRow({
   onOpen,
   onTouchStart,
   onGripDown,
+  onAddFirst,
   onStrike,
   firstOpen = false,
   onFirstDone,
@@ -2057,6 +2070,11 @@ function TodoRow({
   onOpen?: () => void
   onTouchStart?: (e: ReactTouchEvent) => void
   onGripDown?: (e: React.PointerEvent) => void
+  /**
+   * A + beside the grip that starts its sub-tasks (James, 2026-12-22). Only a
+   * to-do with none has it: a group has its own + under its items.
+   */
+  onAddFirst?: () => void
   /**
    * The phone app: a swipe to the right along it strikes it through, and
    * letting go past the end ticks it off (this is called). Absent where the
@@ -2093,7 +2111,8 @@ function TodoRow({
   const grouped = (todo.items !== undefined || shown) && !brief
   const [stored, setFolded] = useFolded(todo.id)
   // Nothing to fold away: no count, and the add row stays in sight.
-  const folded = stored && Boolean(progress?.count)
+  // Nor while its first items are being typed, whatever the default fold is.
+  const folded = stored && Boolean(progress?.count) && !firstOpen
   const edge = lifted ? 'border-orange-400 shadow-2xl' : 'border-slate-800'
   const row = look === 'row'
   // Its pastel (lib/tint.ts), on whatever draws the card: the box round a
@@ -2166,7 +2185,13 @@ function TodoRow({
   // A group's fold sits at the end of its name's line, as a button of its own
   // beside the card's (a button cannot hold one); the name's button leaves it
   // the room.
-  const foldRoom = grouped && progress?.count ? (onGripDown ? 'pr-[6.5rem]' : 'pr-[4.5rem]') : onGripDown ? 'pr-9' : row ? 'pr-2' : 'pr-3.5'
+  const plus = onAddFirst && !shown && !done
+  const foldRoom =
+    grouped && progress?.count
+      ? onGripDown ? 'pr-[6.5rem]' : 'pr-[4.5rem]'
+      : onGripDown
+        ? plus ? 'pr-9 sm:pr-[4.25rem]' : 'pr-9'
+        : `${row ? 'pr-2' : 'pr-3.5'} ${plus ? 'sm:pr-10' : ''}`
 
   return (
     // The tick box is a SIBLING of the card button, never inside it — a button
@@ -2313,7 +2338,27 @@ function TodoRow({
         </LongPressButton>
       )}
       {grouped && !folded && (
-        <GroupItems todo={shown ? { ...todo, items: [] } : todo} indent={row} first={shown ? () => onFirstDone?.() : undefined} />
+        <GroupItems todo={shown ? { ...todo, items: [] } : todo} indent={row} first={firstOpen ? () => onFirstDone?.() : undefined} />
+      )}
+      {plus && (
+        // Where the grip is, so not on a phone's width: the swipe has Add
+        // there. Out of the tab order, as RowActions has the same job by name.
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden
+          title={t('todo.add_subtasks')}
+          // Keeps a box open above from closing on the press, which would move
+          // this out from under the pointer; addFirst closes it.
+          onMouseDown={(e) => e.preventDefault()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onClick={onAddFirst}
+          className={`absolute ${onGripDown ? 'right-8' : 'right-1'} hidden h-10 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-800 hover:text-slate-200 sm:flex [&>svg]:h-4 [&>svg]:w-4 ${
+            row ? 'top-0' : 'top-1/2 -translate-y-1/2'
+          }`}
+        >
+          <PlusIcon />
+        </button>
       )}
       {/* The website's drag handle (mouse); a touch screen holds the row instead. */}
       {onGripDown && !done && (
@@ -2624,7 +2669,9 @@ function AddItem({ todo, compact = false, first }: { todo: Todo; compact?: boole
   const addItem = useTodoStore((s) => s.addItem)
   // first: an ordinary to-do's + opened this for its first item. It starts
   // open and focused (the + is flushed inside the tap, so iOS raises the
-  // keyboard), and closing it with nothing added hands the card back.
+  // keyboard), and closing it with nothing added hands the card back. It stays
+  // set until the box closes: Two lanes moves the card across at its first
+  // item, and the box drawn there has to open again.
   const [open, setOpen] = useState(Boolean(first))
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement | null>(null)
