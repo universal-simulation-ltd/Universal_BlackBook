@@ -12,8 +12,8 @@
 // ⚠️ The suite generator must skip this app's phone icons
 // (`ownNativeIcon: true` on BlackBook's mark in
 // backoffice/universal-platform/scripts/app-marks/marks.mjs), or its next run
-// puts the orange tile back. The website's favicon and the suite switcher keep
-// the suite mark. Universal_Jukebox/scripts/app-icon.mjs is the pattern.
+// puts the orange tile back. Since 2026-12-23 the web shows this icon too
+// (SVG_OUT below). Universal_Jukebox/scripts/app-icon.mjs is the pattern.
 //
 // What it writes:
 //   iOS      AppIcon (1024, opaque) and the launch splash (2732: the icon on
@@ -105,6 +105,15 @@ function svg({ wide = false, back = true, book = true, tone = OWN } = {}) {
   ${back ? ground : ''}
   ${book ? notebook : ''}
 </svg>`
+}
+
+// SVG_OUT=<file>: write the icon as one SVG (the 1024 square, every layer) and
+// stop. The suite's marks generator puts that file on every web surface
+// (James, 2026-12-23: the new icon everywhere). It lives at
+// backoffice/universal-platform/scripts/app-marks/own-icons/blackbook.svg.
+if (process.env.SVG_OUT) {
+  writeFileSync(process.env.SVG_OUT, svg() + '\n')
+  process.exit(0)
 }
 
 const browser = await chromium.launch()
