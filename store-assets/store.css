@@ -107,9 +107,9 @@
   background: radial-gradient(90% 90% at 12% 0%, #3a3431, #0f0d0c 75%); }
 .bb-fg-disc { position: absolute; left: 556px; top: 44px; width: 640px; height: 640px; border-radius: 50%; background: linear-gradient(160deg, #c9303a, #7f141c); }
 .bb-fg-phone { position: absolute; width: 0; height: 0; transform-origin: 0 0; }
-.bb-fg-name { position: absolute; left: 52px; top: 42px; display: flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
-.bb-fg-name img { width: 52px; height: 52px; border-radius: 23%; }
-.bb-fg-text { position: absolute; left: 52px; top: 112px; width: 440px; height: 340px; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+.bb-fg-name { position: absolute; left: 52px; top: 36px; display: flex; align-items: center; gap: 16px; font-size: 41px; font-weight: 800; letter-spacing: -0.025em; white-space: nowrap; }
+.bb-fg-name img { width: 70px; height: 70px; border-radius: 23%; }
+.bb-fg-text { position: absolute; left: 52px; top: 122px; width: 440px; height: 340px; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
 .bb-fg-head { font-size: 64px; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em; }
 .bb-fg-head .l { display: block; white-space: nowrap; }
 .bb-fg-head .accent { color: #ff7a7f; font-style: normal; }
