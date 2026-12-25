@@ -66,21 +66,28 @@ Les choix sur l’apparence et le comportement de l’application sur cet appare
 
 Tout ce qui entre dans BlackBook passe par **Importer** : Réglages, puis Importer dans l’application pour téléphone, ou Actions, puis Avancé, puis Importer sur le site web. Cinq choix y sont proposés :
 
-- **Personnes**, depuis un fichier CSV et, dans l’application pour téléphone, depuis les contacts de votre téléphone.
+- **Personnes**, depuis un fichier CSV ou vCard et, dans l’application pour téléphone, depuis les contacts de votre téléphone.
 - **Personnes depuis OneNote**, une personne pour chaque page. Voir Rapatrier vos notes de OneNote.
 - **Notes**, depuis des fichiers Word, des pages web (.html, .htm, .mht), du texte brut ou du Markdown. Voir Rapatrier vos notes de OneNote.
 - **Tâches**, depuis une liste dans un fichier texte, Markdown, tableur ou agenda (voir plus bas).
 - **Restaurer une sauvegarde BlackBook**, qui ouvre un fichier de sauvegarde que vous avez enregistré (voir Votre fichier de sauvegarde).
 
-Tout ce qui sort se trouve dans **Sauvegarde et export** : Réglages, puis Sauvegarde et export dans l’application pour téléphone, ou Actions, puis Avancé, puis Sauvegarde et export sur le site web. Vous y enregistrez un fichier de sauvegarde et exportez un CSV.
+Tout ce qui sort se trouve dans **Sauvegarde et export** : Réglages, puis Sauvegarde et export dans l’application pour téléphone, ou Actions, puis Avancé, puis Sauvegarde et export sur le site web. Vous y enregistrez un fichier de sauvegarde.
 
 ## Exporter
 
-L’export enregistre tout votre carnet dans un fichier CSV portant la date du jour. Il comporte une colonne pour le nom, l’e-mail, les étiquettes, les notes, l’anniversaire, le téléphone, l’entreprise, et pour indiquer si l’anniversaire ou la fiche d’une personne est masqué : le réimporter restaure donc vos personnes tels que vous les aviez laissés. Le fichier s’ouvre dans n’importe quel tableur. Il laisse de côté vos tâches : pour une copie complète, enregistrez plutôt un fichier de sauvegarde (voir Votre fichier de sauvegarde).
+Pour emmener des personnes vers un autre programme, exportez-les depuis la liste elle-même. Avec les listes d’e-mails activées (Régler cette application), **Exporter en CSV** et **Exporter en vCard** se trouvent au-dessus de la liste et enregistrent les personnes affichées. En sélectionnant des personnes, **vCard** est aussi proposé, pour celles choisies seulement.
 
-## Importer un fichier CSV
+- Un fichier **CSV** s’ouvre dans n’importe quel tableur. Il comporte des colonnes pour le nom, l’e-mail, les étiquettes, les notes, l’anniversaire, le téléphone, l’entreprise, l’adresse, et pour indiquer si l’anniversaire ou la fiche d’une personne est masqué.
+- Un fichier **vCard** (.vcf) est ce que les téléphones et les messageries utilisent pour reprendre des contacts.
 
-Choisissez Importer, puis Personnes. Vous pouvez importer un fichier CSV exporté depuis BlackBook ou depuis un autre carnet d’adresses. Vous choisissez d’**ajouter** les personnes du fichier à votre carnet ou de **remplacer** votre carnet par elles.
+Aucun des deux ne contient vos tâches : pour une copie complète, enregistrez plutôt un fichier de sauvegarde (voir Votre fichier de sauvegarde).
+
+Dans l’ordre des anniversaires, **Ajouter au calendrier** enregistre un fichier d’agenda (.ics) où chaque anniversaire revient chaque année.
+
+## Importer un fichier CSV ou vCard
+
+Choisissez Importer, puis Personnes. Vous pouvez importer un fichier CSV ou vCard (.vcf) exporté depuis BlackBook ou depuis un autre carnet d’adresses. Vous choisissez d’**ajouter** les personnes du fichier à votre carnet ou de **remplacer** votre carnet par elles.
 
 BlackBook comprend les noms de colonnes utilisés par Google Contacts et Outlook. Par exemple :
 

@@ -66,21 +66,28 @@ As escolhas sobre o aspeto e o comportamento da aplicação neste dispositivo, c
 
 Tudo o que entra no BlackBook passa por **Importar**: Afinar, depois Importar na aplicação para telemóvel, ou Ações, depois Avançado, depois Importar no site. Há cinco opções:
 
-- **Pessoas**, a partir de um ficheiro CSV e, na aplicação para telemóvel, dos contactos do próprio telemóvel.
+- **Pessoas**, a partir de um ficheiro CSV ou vCard e, na aplicação para telemóvel, dos contactos do próprio telemóvel.
 - **Pessoas do OneNote**, uma pessoa por cada página. Consulte Traga as suas notas do OneNote.
 - **Notas**, a partir de ficheiros Word, páginas web (.html, .htm, .mht), texto simples ou Markdown. Consulte Traga as suas notas do OneNote.
 - **Tarefas**, a partir de uma lista num ficheiro de texto, Markdown, folha de cálculo ou calendário (mais abaixo).
 - **Restaurar uma cópia do BlackBook**, que abre um ficheiro de cópia de segurança que guardou (consulte O seu ficheiro de cópia de segurança).
 
-Tudo o que sai está em **Cópia e exportar**: Afinar, depois Cópia e exportar na aplicação para telemóvel, ou Ações, depois Avançado, depois Cópia e exportar no site. Aí guarda um ficheiro de cópia de segurança e exporta um CSV.
+Tudo o que sai está em **Cópia e exportar**: Afinar, depois Cópia e exportar na aplicação para telemóvel, ou Ações, depois Avançado, depois Cópia e exportar no site. Aí guarda um ficheiro de cópia de segurança.
 
 ## Exportar
 
-A exportação guarda toda a sua agenda num ficheiro CSV com a data de hoje no nome. Tem uma coluna para o nome, o email, as etiquetas, as notas, o aniversário, o telefone, a empresa e para indicar se o aniversário ou o cartão de uma pessoa está oculto, pelo que voltar a importá-lo repõe as suas pessoas tal como os deixou. O ficheiro abre em qualquer programa de folha de cálculo. Deixa de fora as suas tarefas: para uma cópia completa, guarde antes um ficheiro de cópia de segurança (consulte O seu ficheiro de cópia de segurança).
+Para levar pessoas para outro programa, exporte-as a partir da própria lista. Com as listas de email ativadas (Afinar esta aplicação), **Exportar CSV** e **Exportar vCard** ficam por cima da lista e guardam as pessoas que estão no ecrã. Ao selecionar pessoas, aparece também **vCard**, só para as escolhidas.
 
-## Importar um ficheiro CSV
+- Um ficheiro **CSV** abre em qualquer folha de cálculo. Tem colunas para o nome, o email, as etiquetas, as notas, o aniversário, o telefone, a empresa, a morada e para indicar se o aniversário ou o cartão de uma pessoa está oculto.
+- Um ficheiro **vCard** (.vcf) é o que os telemóveis e os programas de email usam para receber contactos.
 
-Escolha Importar, depois Pessoas. Pode importar um ficheiro CSV exportado do BlackBook ou de outra agenda. Escolhe se quer **acrescentar** as pessoas do ficheiro à sua agenda ou **substituir** a agenda por elas.
+Nenhum dos dois leva as suas tarefas: para uma cópia completa, guarde antes um ficheiro de cópia de segurança (consulte O seu ficheiro de cópia de segurança).
+
+Na ordem de aniversários, **Adicionar ao calendário** guarda um ficheiro de calendário (.ics) com cada aniversário repetido todos os anos.
+
+## Importar um ficheiro CSV ou vCard
+
+Escolha Importar, depois Pessoas. Pode importar um ficheiro CSV ou vCard (.vcf) exportado do BlackBook ou de outra agenda. Escolhe se quer **acrescentar** as pessoas do ficheiro à sua agenda ou **substituir** a agenda por elas.
 
 O BlackBook entende os nomes de coluna usados pelo Google Contacts e pelo Outlook. Por exemplo:
 

@@ -31,6 +31,9 @@ export function AppSwitchesPreference() {
   const todoDigest = useSettingsStore((s) => s.todoDigest)
   const todoDigestAt = useSettingsStore((s) => s.todoDigestAt)
   const [notifyRefused, setNotifyRefused] = useState(false)
+  const birthdayNotify = useSettingsStore((s) => s.birthdayNotify)
+  const birthdayNotifyAt = useSettingsStore((s) => s.birthdayNotifyAt)
+  const [birthdayRefused, setBirthdayRefused] = useState(false)
 
   return (
     <>
@@ -112,6 +115,44 @@ export function AppSwitchesPreference() {
               type="time"
               value={todoDigestAt}
               onChange={(e) => e.target.value && set({ todoDigestAt: e.target.value })}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+            />
+          </label>
+        )}
+      </div>
+    )}
+    {/* A notification on each birthday, the phone app's (lib/birthdayAlerts.ts). */}
+    {phoneScreens() && (
+      <div className="py-1.5 text-sm text-slate-200">
+        <label className="flex items-start gap-3">
+          <Switch
+            className="order-last mt-0.5"
+            checked={birthdayNotify}
+            onChange={(on) => {
+              setBirthdayRefused(false)
+              set({ birthdayNotify: on })
+              if (on)
+                void askForNotifications().then((ok) => {
+                  if (!ok) {
+                    set({ birthdayNotify: false })
+                    setBirthdayRefused(true)
+                  }
+                })
+            }}
+          />
+          <span className="flex-1">
+            {t('pref.birthday_notify')}
+            <span className="mt-0.5 block text-xs text-slate-400">{t('pref.birthday_notify_note')}</span>
+            {birthdayRefused && <span className="mt-0.5 block text-xs text-rose-300">{t('pref.todo_digest_refused')}</span>}
+          </span>
+        </label>
+        {birthdayNotify && (
+          <label className="mt-2 flex items-center gap-3 text-xs text-slate-400">
+            <span className="flex-1">{t('pref.todo_digest_time')}</span>
+            <input
+              type="time"
+              value={birthdayNotifyAt}
+              onChange={(e) => e.target.value && set({ birthdayNotifyAt: e.target.value })}
               className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
             />
           </label>

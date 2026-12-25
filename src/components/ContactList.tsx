@@ -16,6 +16,8 @@ import {
 import { type SortKey, addedWhen, hiddenBirthdays, hiddenFromList, isSearching, lastAdded, pinnedContacts, runQuery, searchSeed, touchedAt } from '../lib/filter'
 import { copyText } from '../lib/clipboard'
 import { toCsv } from '../lib/csv'
+import { toVcf } from '../lib/vcard'
+import { birthdaysIcs, calendarPeople } from '../lib/birthdayCalendar'
 import { toRecipients } from '../lib/emailList'
 import { isList, keptOffContacts, listIdsOf } from '../lib/lists'
 import type { Contact, Tag } from '../lib/types'
@@ -628,6 +630,21 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
               {t('list.show_everyone')}
             </button>
           )}
+          {birthdays && !selecting && calendarPeople(contacts).length > 0 && (
+            <button
+              type="button"
+              className={btnSubtle}
+              title={t('bday.calendar_title')}
+              onClick={() =>
+                saveBlob(
+                  new Blob([birthdaysIcs(contacts, (name) => t('bday.ics_title', { name }))], { type: 'text/calendar;charset=utf-8' }),
+                  'birthdays.ics',
+                )
+              }
+            >
+              {t('bday.calendar')}
+            </button>
+          )}
           {emailLists && visible.length > 0 && !selecting && (
             <ListExport contacts={visible} tags={tags} tagIds={query.tagIds} />
           )}
@@ -674,6 +691,9 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
                 >
                   {t('sel.move')}
                 </Button>
+                <Button size="sm" onClick={() => saveVcf(ticked, tags)}>
+                  {t('sel.vcf')}
+                </Button>
                 {hideFlip(ticked) && (
                   <Button
                     size="sm"
@@ -707,6 +727,7 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
             setSelected(null)
           }}
           onTag={() => setBulk('tag')}
+          onVcf={() => saveVcf(picked, tags)}
           onMove={() => {
             moveTo.start(picked.map((c) => c.id))
             setSelected(null)
@@ -1039,6 +1060,7 @@ function SelectBar({
   onHide,
   onTag,
   onMove,
+  onVcf,
   onDelete,
   onDone,
 }: {
@@ -1049,6 +1071,7 @@ function SelectBar({
   onHide: (hidden: boolean) => void
   onTag: () => void
   onMove: () => void
+  onVcf: () => void
   onDelete: () => void
   onDone: () => void
 }) {
@@ -1061,6 +1084,9 @@ function SelectBar({
       </button>
       <button type="button" className={selectAct} onClick={onMove} disabled={none}>
         {t('sel.move')}
+      </button>
+      <button type="button" className={selectAct} onClick={onVcf} disabled={none}>
+        {t('sel.vcf')}
       </button>
       {hide && (
         <button type="button" className={selectAct} onClick={() => onHide(hide === 'hide')} disabled={none}>
@@ -1454,6 +1480,11 @@ export function ContactRow({
   )
 }
 
+function saveVcf(contacts: Contact[], tags: Tag[]) {
+  // saveBlob: a phone's web view ignores `a.download`.
+  saveBlob(new Blob([toVcf(contacts, tags)], { type: 'text/vcard;charset=utf-8' }), `blackbook-${new Date().toISOString().slice(0, 10)}.vcf`)
+}
+
 /**
  * "Copy emails" and "Export CSV" for exactly the people on screen (owner's
  * request, 2026-09-17), with App preferences ▸ Email lists on. Filter the list to a tag — an email list — and this is
@@ -1487,7 +1518,7 @@ export function ListExport({ contacts, tags, tagIds }: { contacts: Contact[]; ta
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       {said && (
         <span className="text-xs text-emerald-300" role="status">
           {said}
@@ -1508,6 +1539,9 @@ export function ListExport({ contacts, tags, tagIds }: { contacts: Contact[]; ta
       </button>
       <button type="button" className={btnSubtle} onClick={csv} title={t('export.csv_title')}>
         {t('export.csv')}
+      </button>
+      <button type="button" className={btnSubtle} onClick={() => saveVcf(contacts, tags)} title={t('export.vcf_title')}>
+        {t('export.vcf')}
       </button>
     </div>
   )

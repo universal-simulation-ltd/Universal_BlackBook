@@ -455,6 +455,24 @@ function positionalMap(rows: string[][]): Record<Column, number> {
     : { name: 0, email: 1, tags: 2, notes: 4, birthday: 5, phone: -1, hideBirthday: -1, hideFromList: -1, company: -1, address: -1 }
 }
 
+/** Tags named by a file, matched to the book's by folded name and made when new. */
+export function tagger(existing: Tag[]) {
+  const tags = [...existing]
+  const byFoldedName = new Map(tags.map((t) => [t.name.trim().toLowerCase(), t]))
+  const created: string[] = []
+  const ensureTag = (name: string): string => {
+    const key = name.trim().toLowerCase()
+    const found = byFoldedName.get(key)
+    if (found) return found.id
+    const tag: Tag = { id: newId(), name: name.trim(), colour: nextSwatch(tags.map((t) => t.colour)) }
+    tags.push(tag)
+    byFoldedName.set(key, tag)
+    created.push(tag.name)
+    return tag.id
+  }
+  return { tags, created, ensureTag }
+}
+
 /**
  * Turn a CSV into contacts, creating tags as needed.
  *
@@ -476,24 +494,7 @@ export function fromCsv(text: string, existing: Tag[]): ImportResult {
   const hasHeader = idx.name >= 0 || idx.email >= 0
   const at = hasHeader ? idx : positionalMap(rows)
 
-  const tags = [...existing]
-  const byFoldedName = new Map(tags.map((t) => [t.name.trim().toLowerCase(), t]))
-  const created: string[] = []
-
-  const ensureTag = (name: string): string => {
-    const key = name.trim().toLowerCase()
-    const found = byFoldedName.get(key)
-    if (found) return found.id
-    const tag: Tag = {
-      id: newId(),
-      name: name.trim(),
-      colour: nextSwatch(tags.map((t) => t.colour)),
-    }
-    tags.push(tag)
-    byFoldedName.set(key, tag)
-    created.push(tag.name)
-    return tag.id
-  }
+  const { tags, created, ensureTag } = tagger(existing)
 
   const cell = (row: string[], i: number) => (i >= 0 ? unguard((row[i] ?? '').trim()) : '')
 

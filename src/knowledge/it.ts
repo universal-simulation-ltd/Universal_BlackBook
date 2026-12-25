@@ -66,21 +66,28 @@ Le scelte sull’aspetto e sul comportamento dell’app su questo dispositivo, c
 
 Tutto ciò che entra in BlackBook passa da **Importa**: Regola, poi Importa nell’app per telefono, oppure Azioni, poi Avanzate, poi Importa sul sito web. Ci sono cinque scelte:
 
-- **Persone**, da un file CSV e, nell’app per telefono, dai contatti del telefono.
+- **Persone**, da un file CSV o vCard e, nell’app per telefono, dai contatti del telefono.
 - **Persone da OneNote**, una persona per ogni pagina. Vedi Porta le tue note da OneNote.
 - **Note**, da file Word, pagine web (.html, .htm, .mht), testo semplice o Markdown. Vedi Porta le tue note da OneNote.
 - **Cose da fare**, da un elenco in un file di testo, Markdown, foglio di calcolo o calendario (più sotto).
 - **Ripristina un backup di BlackBook**, che apre un file di backup che hai salvato (vedi Il tuo file di backup).
 
-Tutto ciò che esce è in **Backup ed esportazione**: Regola, poi Backup ed esportazione nell’app per telefono, oppure Azioni, poi Avanzate, poi Backup ed esportazione sul sito web. Lì salvi un file di backup ed esporti un CSV.
+Tutto ciò che esce è in **Backup ed esportazione**: Regola, poi Backup ed esportazione nell’app per telefono, oppure Azioni, poi Avanzate, poi Backup ed esportazione sul sito web. Lì salvi un file di backup.
 
 ## Esportare
 
-L’esportazione salva tutta la rubrica in un file CSV con la data di oggi nel nome. Ha una colonna per nome, email, etichette, note, compleanno, telefono, azienda e per indicare se il compleanno o la scheda di una persona sono nascosti, così reimportarlo ripristina le tue persone come li avevi lasciati. Il file si apre in qualsiasi foglio di calcolo. Esclude le tue attività: per una copia completa, salva invece un file di backup (vedi Il tuo file di backup).
+Per portare le persone in un altro programma, esportale dalla lista stessa. Con le liste email attive (Regola questa app), **Esporta CSV** ed **Esporta vCard** stanno sopra la lista e salvano le persone visibili. Selezionando delle persone c’è anche **vCard**, solo per quelle scelte.
 
-## Importare un file CSV
+- Un file **CSV** si apre in qualsiasi foglio di calcolo. Ha colonne per nome, email, etichette, note, compleanno, telefono, azienda, indirizzo e per indicare se il compleanno o la scheda di una persona sono nascosti.
+- Un file **vCard** (.vcf) è quello che telefoni e programmi di posta usano per acquisire contatti.
 
-Scegli Importa, poi Persone. Puoi importare un file CSV esportato da BlackBook o da un’altra rubrica. Scegli tu se **aggiungere** le persone del file alla tua rubrica o **sostituire** la rubrica con loro.
+Nessuno dei due include le tue attività: per una copia completa, salva invece un file di backup (vedi Il tuo file di backup).
+
+Nell’ordine per compleanni, **Aggiungi al calendario** salva un file di calendario (.ics) con ogni compleanno ripetuto ogni anno.
+
+## Importare un file CSV o vCard
+
+Scegli Importa, poi Persone. Puoi importare un file CSV o vCard (.vcf) esportato da BlackBook o da un’altra rubrica. Scegli tu se **aggiungere** le persone del file alla tua rubrica o **sostituire** la rubrica con loro.
 
 BlackBook riconosce i nomi di colonna usati da Google Contacts e Outlook. Per esempio:
 

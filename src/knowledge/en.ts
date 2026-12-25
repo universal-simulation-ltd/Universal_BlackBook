@@ -66,21 +66,28 @@ Choices about how the app looks and behaves on this device, such as which tabs a
 
 Everything coming into BlackBook goes through **Import**: Tune, then Import in the phone app, or Actions, then Advanced, then Import on the website. It offers five choices:
 
-- **People**, from a CSV file, and in the phone app from your phone's own contacts.
+- **People**, from a CSV or vCard file, and in the phone app from your phone's own contacts.
 - **People from OneNote**, a person for each page. See Bring your notes from OneNote.
 - **Notes**, from Word, web pages (.html, .htm, .mht), plain text or Markdown files. See Bring your notes from OneNote.
 - **To-dos**, from a list in a text, Markdown, spreadsheet or calendar file (below).
 - **Restore a BlackBook backup**, which opens a backup file you saved (see Your backup file).
 
-Everything going out is in **Backup & export**: Tune, then Backup & export in the phone app, or Actions, then Advanced, then Backup & export on the website. It saves a backup file and exports a CSV.
+Everything going out is in **Backup & export**: Tune, then Backup & export in the phone app, or Actions, then Advanced, then Backup & export on the website. It saves a backup file.
 
 ## Exporting
 
-Export saves your whole book as a CSV file named with today's date. It has one column each for name, email, tags, notes, birthday, phone, company, and whether a person's birthday or card is hidden, so importing it back restores your people as you left them. The file opens in any spreadsheet program. It leaves out your to-dos: for a complete copy, save a backup file instead (see Your backup file).
+To take people out to another program, export them from the list itself. With Email lists on (Tune this app), **Export CSV** and **Export vCard** sit above the list and save the people on screen. Selecting people also offers **vCard**, for just the ones you pick.
 
-## Importing a CSV file
+- A **CSV** file opens in any spreadsheet. It has columns for name, email, tags, notes, birthday, phone, company, address, and whether a person's birthday or card is hidden.
+- A **vCard** file (.vcf) is what phones and email programs use to take contacts in.
 
-Choose Import, then People. You can import a CSV file exported from BlackBook or from another address book. You choose whether to **add** the people in the file to your book or to **replace** your book with them.
+Both leave out your to-dos: for a complete copy, save a backup file instead (see Your backup file).
+
+In the birthdays order, **Add to calendar** saves a calendar file (.ics) with every birthday repeating each year.
+
+## Importing a CSV or vCard file
+
+Choose Import, then People. You can import a CSV or vCard (.vcf) file exported from BlackBook or from another address book. You choose whether to **add** the people in the file to your book or to **replace** your book with them.
 
 BlackBook understands the column names that Google Contacts and Outlook use. For example:
 

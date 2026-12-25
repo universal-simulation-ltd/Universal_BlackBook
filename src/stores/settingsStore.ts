@@ -1,4 +1,5 @@
 import { DIGEST_DEFAULT_AT, toDigestAt } from '../lib/todoDigest'
+import { BIRTHDAY_DEFAULT_AT } from '../lib/birthdayAlerts'
 import { normaliseOrderChips, type OrderChips } from '../lib/orderChips'
 import { create } from 'zustand'
 import { FORM_FIELDS, type FormField } from '../lib/formFields'
@@ -101,6 +102,12 @@ export interface Settings {
   todoDigest: boolean
   todoDigestAt: string
   /**
+   * A notification on each birthday (lib/birthdayAlerts.ts), at
+   * `birthdayNotifyAt`. Off to start, and this phone's alone.
+   */
+  birthdayNotify: boolean
+  birthdayNotifyAt: string
+  /**
    * The Today and Ongoing blocks show in Order by ▸ Deadline; pinned (each
    * block's own pin, James, 2026-12-14), at the top of every order. Off to start.
    */
@@ -139,7 +146,7 @@ const KEY = 'blackbook.settings'
 // To-do and Notes are ON by default, Email lists off (James, 2026-10-23: "have
 // all active as default except email lists"). Their tick boxes are worded as
 // opt-outs ("Hide the To-do tab"), so every box still starts unticked.
-const DEFAULTS: Settings = { emailLists: false, todos: true, notes: true, contacts: true, places: true, routines: true, shownFields: [], notifyDetails: false, tabOrder: [...TABS], fillLocation: false, noteActions: normaliseQuickActions(undefined), contactActions: normaliseContactActions(undefined), todoActions: normaliseTodoActions(undefined), placeActions: normalisePlaceActions(undefined), bookYours: false, shakeClear: false, prepareTomorrow: false, todoDigest: false, todoDigestAt: DIGEST_DEFAULT_AT, todayPinned: false, ongoingPinned: false, orderChips: {}, matrixNames: {}, look: null, tunedAt: 0 }
+const DEFAULTS: Settings = { emailLists: false, todos: true, notes: true, contacts: true, places: true, routines: true, shownFields: [], notifyDetails: false, tabOrder: [...TABS], fillLocation: false, noteActions: normaliseQuickActions(undefined), contactActions: normaliseContactActions(undefined), todoActions: normaliseTodoActions(undefined), placeActions: normalisePlaceActions(undefined), bookYours: false, shakeClear: false, prepareTomorrow: false, todoDigest: false, todoDigestAt: DIGEST_DEFAULT_AT, birthdayNotify: false, birthdayNotifyAt: BIRTHDAY_DEFAULT_AT, todayPinned: false, ongoingPinned: false, orderChips: {}, matrixNames: {}, look: null, tunedAt: 0 }
 /**
  * The stored shape's version. 1 (no `v`) wrote every switch whenever any one
  * changed, so a stored `false` for To-do or Notes cannot be told from "never
@@ -177,6 +184,8 @@ function load(): Settings {
       prepareTomorrow: raw.prepareTomorrow === true,
       todoDigest: raw.todoDigest === true,
       todoDigestAt: toDigestAt(raw.todoDigestAt),
+      birthdayNotify: raw.birthdayNotify === true,
+      birthdayNotifyAt: raw.birthdayNotifyAt ? toDigestAt(raw.birthdayNotifyAt) : BIRTHDAY_DEFAULT_AT,
       todayPinned: raw.todayPinned === true,
       ongoingPinned: raw.ongoingPinned === true,
       orderChips: normaliseOrderChips(raw.orderChips),
@@ -217,10 +226,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const tuned = patch.tunedAt === undefined && SYNCED_KEYS.some((k) => k in patch)
     set(tuned ? { ...patch, tunedAt: Date.now() } : patch)
     try {
-      const { emailLists, todos, notes, contacts, places, routines, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, todoActions, placeActions, bookYours, shakeClear, prepareTomorrow, todoDigest, todoDigestAt, todayPinned, ongoingPinned, orderChips, matrixNames, look, tunedAt } = get()
+      const { emailLists, todos, notes, contacts, places, routines, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, todoActions, placeActions, bookYours, shakeClear, prepareTomorrow, todoDigest, todoDigestAt, birthdayNotify, birthdayNotifyAt, todayPinned, ongoingPinned, orderChips, matrixNames, look, tunedAt } = get()
       localStorage.setItem(
         KEY,
-        JSON.stringify({ v: VERSION, emailLists, todos, notes, contacts, places, routines, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, todoActions, placeActions, bookYours, shakeClear, prepareTomorrow, todoDigest, todoDigestAt, todayPinned, ongoingPinned, orderChips, matrixNames, look, tunedAt }),
+        JSON.stringify({ v: VERSION, emailLists, todos, notes, contacts, places, routines, shownFields, notifyDetails, tabOrder, fillLocation, noteActions, contactActions, todoActions, placeActions, bookYours, shakeClear, prepareTomorrow, todoDigest, todoDigestAt, birthdayNotify, birthdayNotifyAt, todayPinned, ongoingPinned, orderChips, matrixNames, look, tunedAt }),
       )
     } catch {
       // See the note above: the switch still works until the app is closed.

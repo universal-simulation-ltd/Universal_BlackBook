@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { fromCsv } from '../lib/csv'
+import { fromVcf, isVcf } from '../lib/vcard'
 import {
   contactsAvailability,
   ContactsPermissionError,
@@ -84,7 +85,7 @@ export function ImportExport({ part, onClose, onBack }: { part: 'contacts' | 'ex
     setError(null)
     try {
       const text = await file.text()
-      const result = fromCsv(text, tags)
+      const result = isVcf(text) ? fromVcf(text, tags) : fromCsv(text, tags)
       if (result.contacts.length === 0) {
         setError(t('io.csv_none'))
         return
@@ -115,7 +116,9 @@ export function ImportExport({ part, onClose, onBack }: { part: 'contacts' | 'ex
       <div className="space-y-5">
         <section className="space-y-2">
           <h3 className="text-sm font-semibold text-slate-100">{t('io.import_title')}</h3>
-          <p className="text-sm text-slate-400">{t('io.import_body')}</p>
+          <p className="text-sm text-slate-400">
+            {t('io.import_body')} {t('io.vcf_also')}
+          </p>
           <div>
             <span className={label}>{t('io.mode')}</span>
             <div className="flex flex-wrap gap-2">
@@ -134,7 +137,7 @@ export function ImportExport({ part, onClose, onBack }: { part: 'contacts' | 'ex
           <input
             ref={fileRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,.vcf,text/csv,text/vcard,text/x-vcard"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0]

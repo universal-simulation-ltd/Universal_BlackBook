@@ -19,6 +19,7 @@ import { notificationId, upcoming } from '../lib/reminders'
 import type { ReminderEntry } from '../components/Reminders'
 import type { Translator } from '../i18n'
 import type { TodoDigest } from '../lib/todoDigest'
+import type { BirthdayAlert } from '../lib/birthdayAlerts'
 
 const AHEAD = { once: 1, monthly: 6, yearly: 2 } as const
 const MAX_PENDING = 60
@@ -43,7 +44,7 @@ export async function askForNotifications(): Promise<boolean> {
  * Cancel what is pending and schedule the next occurrences of every reminder.
  * `details` off (the default) keeps names off the lock screen.
  */
-export async function scheduleReminders(entries: ReminderEntry[], details: boolean, t: Translator, digests: TodoDigest[] = []): Promise<void> {
+export async function scheduleReminders(entries: ReminderEntry[], details: boolean, t: Translator, digests: TodoDigest[] = [], birthdays: BirthdayAlert[] = []): Promise<void> {
   if (!notificationsAvailable()) return
   try {
     const perm = await LocalNotifications.checkPermissions()
@@ -73,6 +74,17 @@ export async function scheduleReminders(entries: ReminderEntry[], details: boole
         body: t('notify.todo_digest', { today: t.plural('notify.todo_today', d.today), tomorrow: t.plural('notify.todo_tomorrow', d.tomorrow) }),
         extra: { kind: 'todos', id: '' },
       })),
+      // Names only with notification details on, as for reminders. One person
+      // opens their card; several open the app.
+      ...birthdays.map((b) => ({
+        when: b.when,
+        id: notificationId('birthday', b.when),
+        title: t('notify.birthday_title'),
+        body: details
+          ? t('notify.birthday_today', { names: new Intl.ListFormat(t.locale).format(b.people.map((p) => p.name)) })
+          : t('notify.birthday_generic'),
+        extra: b.people.length === 1 ? { kind: 'contact', id: b.people[0].id } : { kind: 'contacts', id: '' },
+      })),
     ]
       .sort((a, b) => a.when - b.when)
       .slice(0, MAX_PENDING)
@@ -85,11 +97,11 @@ export async function scheduleReminders(entries: ReminderEntry[], details: boole
 }
 
 /** A tap on a notification opens what it was about. */
-export function onNotificationTap(open: (kind: 'contact' | 'note' | 'todos', id: string) => void): () => void {
+export function onNotificationTap(open: (kind: 'contact' | 'note' | 'todos' | 'contacts', id: string) => void): () => void {
   if (!notificationsAvailable()) return () => {}
   const handle = LocalNotifications.addListener('localNotificationActionPerformed', (a) => {
     const extra = a.notification.extra as { kind?: string; id?: string } | undefined
-    if (extra?.kind === 'todos') open('todos', '')
+    if (extra?.kind === 'todos' || extra?.kind === 'contacts') open(extra.kind, '')
     else if (extra?.id && (extra.kind === 'contact' || extra.kind === 'note')) open(extra.kind, extra.id)
   })
   return () => void handle.then((h) => h.remove())

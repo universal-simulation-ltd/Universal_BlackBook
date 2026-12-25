@@ -66,21 +66,28 @@ Einstellungen dazu, wie die App auf diesem Gerät aussieht und sich verhält, et
 
 Alles, was in BlackBook hineinkommt, läuft über **Importieren**: in der App auf dem Telefon „Anpassen“, dann „Importieren“, auf der Website „Aktionen“, dann „Erweitert“, dann „Importieren“. Dort gibt es fünf Möglichkeiten:
 
-- **Personen** aus einer CSV-Datei und in der App auf dem Telefon aus den eigenen Kontakten deines Telefons.
+- **Personen** aus einer CSV- oder vCard-Datei und in der App auf dem Telefon aus den eigenen Kontakten deines Telefons.
 - **Personen aus OneNote**, eine Person für jede Seite. Siehe „Notizen aus OneNote übernehmen“.
 - **Notizen** aus Word-Dateien, Webseiten (.html, .htm, .mht), reinem Text oder Markdown. Siehe „Notizen aus OneNote übernehmen“.
 - **Aufgaben** aus einer Liste in einer Text-, Markdown-, Tabellen- oder Kalenderdatei (siehe unten).
 - **BlackBook-Sicherung wiederherstellen** öffnet eine Sicherungsdatei, die du gespeichert hast (siehe „Deine Sicherungsdatei“).
 
-Alles, was hinausgeht, findest du unter **Sicherung & Export**: in der App auf dem Telefon „Anpassen“, dann „Sicherung & Export“, auf der Website „Aktionen“, dann „Erweitert“, dann „Sicherung & Export“. Dort speicherst du eine Sicherungsdatei und exportierst eine CSV-Datei.
+Alles, was hinausgeht, findest du unter **Sicherung & Export**: in der App auf dem Telefon „Anpassen“, dann „Sicherung & Export“, auf der Website „Aktionen“, dann „Erweitert“, dann „Sicherung & Export“. Dort speicherst du eine Sicherungsdatei.
 
 ## Exportieren
 
-Der Export speichert dein gesamtes Adressbuch als CSV-Datei mit dem heutigen Datum im Namen. Sie enthält je eine Spalte für Name, E-Mail, Schlagwörter, Notizen, Geburtstag, Telefon, Firma sowie dafür, ob der Geburtstag oder die Karte einer Person ausgeblendet ist. Wenn du die Datei wieder importierst, sind deine Personen also so wie zuvor. Die Datei lässt sich in jedem Tabellenprogramm öffnen. Deine Aufgaben sind nicht enthalten: Für eine vollständige Kopie speichere stattdessen eine Sicherungsdatei (siehe „Deine Sicherungsdatei“).
+Um Personen in ein anderes Programm mitzunehmen, exportierst du sie direkt aus der Liste. Mit eingeschalteten E-Mail-Listen (Diese App anpassen) stehen **CSV exportieren** und **vCard exportieren** über der Liste und speichern die angezeigten Personen. Wenn du Personen auswählst, gibt es außerdem **vCard**, nur für die ausgewählten.
 
-## Eine CSV-Datei importieren
+- Eine **CSV**-Datei lässt sich in jedem Tabellenprogramm öffnen. Sie hat Spalten für Name, E-Mail, Schlagwörter, Notizen, Geburtstag, Telefon, Firma, Adresse sowie dafür, ob der Geburtstag oder die Karte einer Person ausgeblendet ist.
+- Eine **vCard**-Datei (.vcf) ist das, womit Telefone und E-Mail-Programme Kontakte übernehmen.
 
-Wähle „Importieren“, dann „Personen“. Du kannst eine CSV-Datei importieren, die aus BlackBook oder aus einem anderen Adressbuch exportiert wurde. Du wählst, ob die Personen aus der Datei deinem Adressbuch **hinzugefügt** werden oder ob sie dein Adressbuch **ersetzen**.
+Beide enthalten deine Aufgaben nicht: Für eine vollständige Kopie speichere stattdessen eine Sicherungsdatei (siehe „Deine Sicherungsdatei“).
+
+In der Sortierung nach Geburtstagen speichert **In den Kalender** eine Kalenderdatei (.ics), in der sich jeder Geburtstag jährlich wiederholt.
+
+## Eine CSV- oder vCard-Datei importieren
+
+Wähle „Importieren“, dann „Personen“. Du kannst eine CSV- oder vCard-Datei (.vcf) importieren, die aus BlackBook oder aus einem anderen Adressbuch exportiert wurde. Du wählst, ob die Personen aus der Datei deinem Adressbuch **hinzugefügt** werden oder ob sie dein Adressbuch **ersetzen**.
 
 BlackBook versteht die Spaltennamen, die Google Contacts und Outlook verwenden. Zum Beispiel:
 

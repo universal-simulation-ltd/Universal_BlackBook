@@ -67,6 +67,7 @@ import { NoteLayers } from '../components/NoteView'
 import { TemplateManager } from '../components/TemplateManager'
 import { onNotificationTap, scheduleReminders } from './notify'
 import { todoDigests } from '../lib/todoDigest'
+import { birthdayAlerts } from '../lib/birthdayAlerts'
 import './native.css'
 
 // ⚠️ The browser must not put the page's scroll back on a history step: the
@@ -186,9 +187,18 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
   const todoDigest = useSettingsStore((s) => s.todoDigest && s.todos)
   const todoDigestAt = useSettingsStore((s) => s.todoDigestAt)
   const allTodos = useTodoStore((s) => s.todos)
+  const birthdayNotify = useSettingsStore((s) => s.birthdayNotify)
+  const birthdayNotifyAt = useSettingsStore((s) => s.birthdayNotifyAt)
+  const allContacts = useBookStore((s) => s.contacts)
   useEffect(() => {
     const run = () =>
-      void scheduleReminders(reminders, notifyDetails, t, todoDigest ? todoDigests(allTodos, new Date(), todoDigestAt) : [])
+      void scheduleReminders(
+        reminders,
+        notifyDetails,
+        t,
+        todoDigest ? todoDigests(allTodos, new Date(), todoDigestAt) : [],
+        birthdayNotify ? birthdayAlerts(allContacts, new Date(), birthdayNotifyAt, t('c.unnamed')) : [],
+      )
     const timer = window.setTimeout(run, 800)
     const onVisible = () => document.visibilityState === 'visible' && run()
     document.addEventListener('visibilitychange', onVisible)
@@ -196,11 +206,11 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [reminders, notifyDetails, t, todoDigest, todoDigestAt, allTodos])
+  }, [reminders, notifyDetails, t, todoDigest, todoDigestAt, allTodos, birthdayNotify, birthdayNotifyAt, allContacts])
   const viewContact = useBookStore((s) => s.view)
   const openNote = useNoteStore((s) => s.view)
   useEffect(
-    () => onNotificationTap((kind, id) => (kind === 'todos' ? setTab('todos') : kind === 'contact' ? viewContact(id) : openNote(id))),
+    () => onNotificationTap((kind, id) => (kind === 'todos' || kind === 'contacts' ? setTab(kind) : kind === 'contact' ? viewContact(id) : openNote(id))),
     [viewContact, openNote],
   )
 

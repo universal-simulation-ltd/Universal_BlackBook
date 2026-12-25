@@ -66,21 +66,28 @@ Uygulamanın bu cihazdaki görünümü ve davranışıyla ilgili seçimler, örn
 
 BlackBook’a giren her şey **İçe aktar** üzerinden gelir: telefon uygulamasında "Ayarla", ardından "İçe aktar"; web sitesinde "Eylemler", ardından "Gelişmiş", ardından "İçe aktar". Burada beş seçenek vardır:
 
-- **Kişiler**: bir CSV dosyasından ve telefon uygulamasında telefonunuzun kendi kişilerinden.
+- **Kişiler**: bir CSV veya vCard dosyasından ve telefon uygulamasında telefonunuzun kendi kişilerinden.
 - **OneNote’tan kişiler**: her sayfa için bir kişi. "Notlarınızı OneNote’tan getirin" makalesine bakın.
 - **Notlar**: Word dosyalarından, web sayfalarından (.html, .htm, .mht), düz metinden veya Markdown’dan. "Notlarınızı OneNote’tan getirin" makalesine bakın.
 - **Yapılacaklar**: bir metin, Markdown, tablo veya takvim dosyasındaki listeden (aşağıya bakın).
 - **BlackBook yedeğini geri yükle**: kaydettiğiniz bir yedek dosyasını açar ("Yedek dosyanız" makalesine bakın).
 
-Dışarı çıkan her şey **Yedek ve dışa aktarma** bölümündedir: telefon uygulamasında "Ayarla", ardından "Yedek ve dışa aktarma"; web sitesinde "Eylemler", ardından "Gelişmiş", ardından "Yedek ve dışa aktarma". Burada bir yedek dosyası kaydeder ve bir CSV dışa aktarırsınız.
+Dışarı çıkan her şey **Yedek ve dışa aktarma** bölümündedir: telefon uygulamasında "Ayarla", ardından "Yedek ve dışa aktarma"; web sitesinde "Eylemler", ardından "Gelişmiş", ardından "Yedek ve dışa aktarma". Burada bir yedek dosyası kaydedersiniz.
 
 ## Dışa aktarma
 
-Dışa aktarma, rehberinizin tamamını adında bugünün tarihi olan bir CSV dosyasına kaydeder. Dosyada ad, e-posta, etiketler, notlar, doğum günü, telefon, şirket ve bir kişinin doğum gününün ya da kartının gizlenip gizlenmediği için birer sütun vardır; böylece dosyayı yeniden içe aktardığınızda kişileriniz bıraktığınız gibi geri gelir. Dosya her tablo programında açılır. Yapılacaklarınız dosyada yer almaz: eksiksiz bir kopya için bunun yerine bir yedek dosyası kaydedin (bkz. "Yedek dosyanız").
+Kişileri başka bir programa götürmek için onları listenin kendisinden dışa aktarın. E-posta listeleri açıkken (Bu uygulamayı ayarla) **CSV dışa aktar** ve **vCard dışa aktar** listenin üstünde durur ve ekrandaki kişileri kaydeder. Kişi seçtiğinizde, yalnızca seçtikleriniz için **vCard** da sunulur.
 
-## CSV dosyası içe aktarma
+- **CSV** dosyası her tablo programında açılır. Ad, e-posta, etiketler, notlar, doğum günü, telefon, şirket, adres ve bir kişinin doğum gününün ya da kartının gizlenip gizlenmediği için sütunları vardır.
+- **vCard** dosyası (.vcf), telefonların ve e-posta programlarının kişi almak için kullandığı biçimdir.
 
-"İçe aktar", ardından "Kişiler" seçeneğini seçin. BlackBook’tan veya başka bir adres defterinden dışa aktarılmış bir CSV dosyasını içe aktarabilirsiniz. Dosyadaki kişileri rehberinize **eklemeyi** ya da rehberinizi onlarla **değiştirmeyi** siz seçersiniz.
+İkisinde de yapılacaklarınız yer almaz: eksiksiz bir kopya için bunun yerine bir yedek dosyası kaydedin (bkz. "Yedek dosyanız").
+
+Doğum günü sıralamasında **Takvime ekle**, her doğum gününün her yıl yinelendiği bir takvim dosyası (.ics) kaydeder.
+
+## CSV veya vCard dosyası içe aktarma
+
+"İçe aktar", ardından "Kişiler" seçeneğini seçin. BlackBook’tan veya başka bir adres defterinden dışa aktarılmış bir CSV veya vCard (.vcf) dosyasını içe aktarabilirsiniz. Dosyadaki kişileri rehberinize **eklemeyi** ya da rehberinizi onlarla **değiştirmeyi** siz seçersiniz.
 
 BlackBook, Google Contacts ve Outlook’un kullandığı sütun adlarını tanır. Örneğin:
 

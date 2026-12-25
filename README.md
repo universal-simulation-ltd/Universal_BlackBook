@@ -62,6 +62,14 @@ CSV carries a `Hide birthday` column, and the online copy and the backup file
 carry every field — so restoring gives back the list you had rather than one
 with everybody put back.
 
+**Calendar and reminders.** In the birthdays view, **Add to calendar** saves a
+`.ics` file with every birthday repeating yearly. In the phone app, **Birthday
+notifications** (Tune this app, off to start) tells you on the day, scheduled on
+the phone itself; names show on the lock screen only with notification details on.
+
+**Out to other programs.** With Email lists on, the list exports as **CSV** or
+**vCard**, and selected people can be saved as vCard. Import takes both.
+
 ## Hiding somebody from the list
 
 **Swipe a card right** on a phone, or use the ◎ button in its corner anywhere,

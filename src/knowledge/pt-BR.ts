@@ -66,21 +66,28 @@ As escolhas sobre a aparência e o comportamento do aplicativo neste aparelho, c
 
 Tudo o que entra no BlackBook passa por **Importar**: Ajustar, depois Importar no aplicativo do celular, ou Ações, depois Avançado, depois Importar no site. Há cinco opções:
 
-- **Pessoas**, de um arquivo CSV e, no aplicativo do celular, dos contatos do próprio celular.
+- **Pessoas**, de um arquivo CSV ou vCard e, no aplicativo do celular, dos contatos do próprio celular.
 - **Pessoas do OneNote**, uma pessoa para cada página. Veja Traga suas notas do OneNote.
 - **Notas**, de arquivos do Word, páginas da web (.html, .htm, .mht), texto simples ou Markdown. Veja Traga suas notas do OneNote.
 - **Tarefas**, de uma lista em um arquivo de texto, Markdown, planilha ou calendário (veja abaixo).
 - **Restaurar um backup do BlackBook**, que abre um arquivo de backup que você salvou (veja Seu arquivo de backup).
 
-Tudo o que sai fica em **Backup e exportar**: Ajustar, depois Backup e exportar no aplicativo do celular, ou Ações, depois Avançado, depois Backup e exportar no site. Ali você salva um arquivo de backup e exporta um CSV.
+Tudo o que sai fica em **Backup e exportar**: Ajustar, depois Backup e exportar no aplicativo do celular, ou Ações, depois Avançado, depois Backup e exportar no site. Ali você salva um arquivo de backup.
 
 ## Exportar
 
-A exportação salva toda a sua agenda em um arquivo CSV com a data de hoje no nome. Ele tem uma coluna para nome, e-mail, etiquetas, anotações, aniversário, telefone, empresa e para indicar se o aniversário ou o cartão de uma pessoa está oculto, então importá-lo de volta restaura suas pessoas como você as deixou. O arquivo abre em qualquer programa de planilha. Ele deixa suas tarefas de fora: para uma cópia completa, salve um arquivo de backup (veja Seu arquivo de backup).
+Para levar pessoas para outro programa, exporte-as a partir da própria lista. Com as listas de e-mail ativadas (Ajustar este app), **Exportar CSV** e **Exportar vCard** ficam acima da lista e salvam as pessoas que estão na tela. Ao selecionar pessoas, também aparece **vCard**, só para as escolhidas.
 
-## Importar um arquivo CSV
+- Um arquivo **CSV** abre em qualquer planilha. Tem colunas para nome, e-mail, etiquetas, anotações, aniversário, telefone, empresa, endereço e para indicar se o aniversário ou o cartão de uma pessoa está oculto.
+- Um arquivo **vCard** (.vcf) é o que telefones e programas de e-mail usam para receber contatos.
 
-Escolha Importar, depois Pessoas. Você pode importar um arquivo CSV exportado do BlackBook ou de outra agenda. Você escolhe se quer **adicionar** as pessoas do arquivo à sua agenda ou **substituir** a agenda por elas.
+Nenhum dos dois leva suas tarefas: para uma cópia completa, salve um arquivo de backup (veja Seu arquivo de backup).
+
+Na ordem de aniversários, **Adicionar ao calendário** salva um arquivo de calendário (.ics) com cada aniversário se repetindo todo ano.
+
+## Importar um arquivo CSV ou vCard
+
+Escolha Importar, depois Pessoas. Você pode importar um arquivo CSV ou vCard (.vcf) exportado do BlackBook ou de outra agenda. Você escolhe se quer **adicionar** as pessoas do arquivo à sua agenda ou **substituir** a agenda por elas.
 
 O BlackBook entende os nomes de coluna usados pelo Google Contacts e pelo Outlook. Por exemplo:
 
