@@ -13,7 +13,7 @@
 //               caption and the chips as index tabs (`hot` is the red one),
 //               a short ribbon hanging from the top. Paper and leather
 //               alternate, as the app's Light and Dark do.
-//   FEATURE_GRAPHICS.book  Play's 1024×500 card: the cover with its ribbon.
+//   FEATURE_GRAPHICS.book  Play's 1024×500 card: the link card's picture.
 //
 // Geometry is per device class (the kit's frame name), in stage pixels.
 
@@ -154,14 +154,25 @@ export const LAYOUTS = {
   'book-leather': bookFeature('leather'),
 }
 
-/** Play's feature graphic: the black cover, its ribbon, the name and the line. */
-function bookFeatureGraphic(app, t) {
-  return `<div class="bb bb-fg bb-on-leather">
-    <div class="bb-ground bb-leather" style="left:0;width:1024px"></div>
-    <div class="bb-stitch" style="left:28px"></div><div class="bb-stitch" style="left:996px"></div>
-    ${ribbon(800, -10, 64, 430, 44)}
-    <div class="bb-lock"><img src="/icon.png" alt=""><span>${esc(app)}</span></div>
-    ${t?.tagline ? `<div class="bb-sub">${esc(t.tagline)}</div>` : ''}
+/**
+ * Play's feature graphic: the same picture as the app's link card (James,
+ * 2026-12-25; backoffice/universal-platform/scripts/share-cards), in each
+ * language with its own captures. The name has a line to itself: on the old
+ * card the ribbon lay over its last letters.
+ * `caps` are store.json "featureGraphicRaw": the notes page, then the book.
+ */
+function bookFeatureGraphic(app, t, { caps: [notes, book], kit, date }) {
+  // Drawn at the size the frame is made for, then scaled as one piece.
+  const phone = (cap, x, y, w, rot, z) => `<div class="bb-fg-phone" style="left:${x}px;top:${y}px;z-index:${z};transform:rotate(${rot}deg) scale(${w / 640})">${
+    kit.device({ cls: { frame: 'pixel' }, date }, cap, { w: 640, left: 0, top: 0 })}</div>`
+  const [done, ...open] = t.tasks
+  return `<div class="bb bb-fg">
+    <div class="bb-fg-disc"></div>
+    ${phone(notes, 560, 96, 200, -6, 1)}${phone(book, 762, 48, 222, 4, 2)}
+    <div class="bb-fg-todo"><b>${esc(t.todo)}</b><span class="done"><i></i><s>${esc(done)}</s></span>${open.map((x) => `<span><i></i>${esc(x)}</span>`).join('')}</div>
+    <div class="bb-fg-lock"><svg viewBox="0 0 92 92"><path d="M32 42V32a14 14 0 0 1 28 0v10" fill="none" stroke="#fff" stroke-width="7"/><rect x="25" y="41" width="42" height="31" rx="7" fill="#fff"/><circle cx="46" cy="56" r="5" fill="#b3262f"/></svg></div>
+    <div class="bb-fg-name"><img src="/icon.png" alt=""><span>${esc(app)}</span></div>
+    <div class="bb-fg-text"><div class="bb-fg-head" data-fit>${lines(t.headline)}</div><div class="bb-fg-sub">${esc(t.sub)}</div></div>
   </div>${FONTS}`
 }
 

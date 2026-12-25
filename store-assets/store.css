@@ -102,7 +102,23 @@
 
 .bb-mark { position: absolute; height: auto; opacity: 0.85; z-index: 6; }
 
-/* Play's feature graphic, 1024×500. */
-.bb-fg { position: relative; width: 1024px; height: 500px; overflow: hidden; }
-.bb-fg .bb-lock { left: 70px; top: 150px; font-size: 64px; }
-.bb-fg .bb-sub { left: 74px; top: 290px; width: 560px; font-size: 30px; }
+/* Play's feature graphic, 1024×500: the app's link card. */
+.bb-fg { position: relative; width: 1024px; height: 500px; overflow: hidden; color: var(--bb-cream);
+  background: radial-gradient(90% 90% at 12% 0%, #3a3431, #0f0d0c 75%); }
+.bb-fg-disc { position: absolute; left: 556px; top: 44px; width: 640px; height: 640px; border-radius: 50%; background: linear-gradient(160deg, #c9303a, #7f141c); }
+.bb-fg-phone { position: absolute; width: 0; height: 0; transform-origin: 0 0; }
+.bb-fg-name { position: absolute; left: 52px; top: 42px; display: flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.bb-fg-name img { width: 52px; height: 52px; border-radius: 23%; }
+.bb-fg-text { position: absolute; left: 52px; top: 112px; width: 440px; height: 340px; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+.bb-fg-head { font-size: 64px; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em; }
+.bb-fg-head .l { display: block; white-space: nowrap; }
+.bb-fg-head .accent { color: #ff7a7f; font-style: normal; }
+.bb-fg-sub { font-size: 24px; line-height: 1.32; font-weight: 500; color: #ddd3c8; text-wrap: balance; }
+.bb-fg-todo { position: absolute; z-index: 3; left: 520px; top: 300px; background: #fff; color: #241a16; border-radius: 17px; padding: 18px 24px 16px 22px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); font-size: 20px; font-weight: 600; white-space: nowrap; }
+.bb-fg-todo b { display: block; font-size: 23px; font-weight: 800; margin-bottom: 8px; }
+.bb-fg-todo span { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.bb-fg-todo i { width: 23px; height: 23px; border-radius: 50%; border: 3px solid #b3262f; }
+.bb-fg-todo .done { opacity: 0.5; }
+.bb-fg-todo .done i { background: #b3262f; }
+.bb-fg-lock { position: absolute; z-index: 4; left: 912px; top: 382px; width: 88px; height: 88px; border-radius: 50%; background: #b3262f; border: 5px solid #fff; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); }
+.bb-fg-lock svg { display: block; }

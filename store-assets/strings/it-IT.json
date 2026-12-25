@@ -75,6 +75,9 @@
     ]
   },
   "feature-graphic": {
-    "tagline": "Una rubrica privata per le persone con cui vale la pena restare in contatto"
+    "headline": ["Le persone", "che conosci,", "*al sicuro*"],
+    "sub": "Con le cose da fare e le note, tutto in un solo posto. Blocco con PIN.",
+    "todo": "Da fare",
+    "tasks": ["Chiamare Amara", "Prenotare il dentista", "Torta per il club"]
   }
 }

@@ -5,6 +5,7 @@
   "layouts": "layouts.mjs",
   "css": "store.css",
   "featureGraphic": "book",
+  "featureGraphicRaw": ["07-notes", "01-book"],
   "devices": ["iphone", "ipad", "android"],
   "screens": [
     { "id": "01-book", "layout": "book-open", "raw": "01-book" },

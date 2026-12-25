@@ -75,6 +75,9 @@
     ]
   },
   "feature-graphic": {
-    "tagline": "Ein privates Adressbuch für die Menschen, die dir wichtig sind"
+    "headline": ["Die Menschen,", "die du kennst,", "*gut aufgehoben*"],
+    "sub": "Mit deinen Aufgaben und Notizen, alles an einem Ort. Mit PIN-Sperre.",
+    "todo": "Aufgaben",
+    "tasks": ["Amara anrufen", "Zahnarzttermin", "Kuchen für den Buchclub"]
   }
 }

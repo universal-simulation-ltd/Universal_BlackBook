@@ -75,6 +75,9 @@
     ]
   },
   "feature-graphic": {
-    "tagline": "Uma agenda privada para as pessoas que vale a pena manter por perto"
+    "headline": ["As pessoas", "que conhece,", "*bem guardadas*"],
+    "sub": "Com as suas tarefas e notas, tudo num só lugar. Bloqueio com PIN.",
+    "todo": "Tarefas",
+    "tasks": ["Ligar à Amara", "Marcar o dentista", "Bolo para o clube"]
   }
 }

@@ -75,6 +75,9 @@
     ]
   },
   "feature-graphic": {
-    "tagline": "Görüşmeye değer insanlar için özel bir adres defteri"
+    "headline": ["Tanıdığın", "insanlar,", "*güvende*"],
+    "sub": "Görevlerin ve notların da yanında, hepsi bir arada. PIN ile kilitle.",
+    "todo": "Yapılacaklar",
+    "tasks": ["Amara’yı ara", "Dişçi randevusu al", "Kitap kulübüne pasta"]
   }
 }
