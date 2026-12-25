@@ -75,8 +75,8 @@
     ]
   },
   "feature-graphic": {
-    "headline": ["Die Menschen,", "die du kennst,", "*gut aufgehoben*"],
-    "sub": "Mit deinen Aufgaben und Notizen, alles an einem Ort. Mit PIN-Sperre.",
+    "headline": ["Menschen merken,", "Aufgaben merken,", "*alles merken*"],
+    "sub": "Ganz privat, mit PIN-Sperre.",
     "todo": "Aufgaben",
     "tasks": ["Amara anrufen", "Zahnarzttermin", "Kuchen für den Buchclub"]
   }

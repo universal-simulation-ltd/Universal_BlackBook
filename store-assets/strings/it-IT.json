@@ -75,8 +75,8 @@
     ]
   },
   "feature-graphic": {
-    "headline": ["Le persone", "che conosci,", "*al sicuro*"],
-    "sub": "Con le cose da fare e le note, tutto in un solo posto. Blocco con PIN.",
+    "headline": ["Ricorda le persone,", "ricorda gli impegni,", "*ricorda tutto*"],
+    "sub": "In totale privacy, con blocco PIN.",
     "todo": "Da fare",
     "tasks": ["Chiamare Amara", "Prenotare il dentista", "Torta per il club"]
   }

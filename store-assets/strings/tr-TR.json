@@ -75,8 +75,8 @@
     ]
   },
   "feature-graphic": {
-    "headline": ["Tanıdığın", "insanlar,", "*güvende*"],
-    "sub": "Görevlerin ve notların da yanında, hepsi bir arada. PIN ile kilitle.",
+    "headline": ["Kişileri hatırla,", "görevleri hatırla,", "*her şeyi hatırla*"],
+    "sub": "Tam gizlilikle, PIN kilidiyle.",
     "todo": "Yapılacaklar",
     "tasks": ["Amara’yı ara", "Dişçi randevusu al", "Kitap kulübüne pasta"]
   }

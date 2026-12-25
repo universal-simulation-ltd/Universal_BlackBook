@@ -33,8 +33,8 @@
     "chips": ["Stays on your phone", "PIN lock", "Backup file", "End-to-end encrypted"]
   },
   "feature-graphic": {
-    "headline": ["The people", "you know,", "*kept safe*"],
-    "sub": "With your tasks and notes, all in one place. Lock it with a PIN.",
+    "headline": ["Remember people,", "remember tasks,", "*remember everything*"],
+    "sub": "In full privacy, with a PIN lock.",
     "todo": "To-do",
     "tasks": ["Ring Amara", "Book the dentist", "Cake for book club"]
   }

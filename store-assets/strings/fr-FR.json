@@ -75,8 +75,8 @@
     ]
   },
   "feature-graphic": {
-    "headline": ["Les gens que", "vous connaissez,", "*en lieu sûr*"],
-    "sub": "Avec vos tâches et vos notes, au même endroit. Verrouillage par PIN.",
+    "headline": ["Retenez les gens,", "retenez les tâches,", "*retenez tout*"],
+    "sub": "En toute confidentialité, avec verrouillage par PIN.",
     "todo": "À faire",
     "tasks": ["Appeler Amara", "Prendre rdv dentiste", "Gâteau pour le club"]
   }

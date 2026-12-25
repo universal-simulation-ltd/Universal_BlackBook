@@ -75,8 +75,8 @@
     ]
   },
   "feature-graphic": {
-    "headline": ["La gente", "que conoces,", "*a buen recaudo*"],
-    "sub": "Con tus tareas y notas, todo en un solo sitio. Con bloqueo por PIN.",
+    "headline": ["Recuerda a tu gente,", "recuerda tus tareas,", "*recuérdalo todo*"],
+    "sub": "Con total privacidad y bloqueo por PIN.",
     "todo": "Tareas",
     "tasks": ["Llamar a Amara", "Cita con el dentista", "Tarta para el club"]
   }
