@@ -646,3 +646,10 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
 /* The title line is short, so its button lays the + beside the words. */
 .bb-blockhead .unisim-swipe-action > button { flex-direction: row; gap: 4px; font-size: 12px; }
 .bb-blockhead .unisim-swipe-action > button > svg { width: 14px; height: 14px; }
+
+/* A card's tick box in its top-left corner. Two classes, because the SDK's
+   `.u-tick { position: relative }` outranks a lone `absolute`, which dropped
+   the box below the card. */
+.u-tick.bb-cardtick {
+  position: absolute;
+}

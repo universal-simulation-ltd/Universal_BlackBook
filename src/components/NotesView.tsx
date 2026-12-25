@@ -678,7 +678,7 @@ function NoteRow({
       {line && <p className="truncate text-sm text-slate-400">{line}</p>}
     </button>
     {select && (
-      <SelectCheckbox checked={select.checked} onChange={select.onChange} label={select.label} className="bb-nsel absolute left-3.5 top-4" />
+      <SelectCheckbox checked={select.checked} onChange={select.onChange} label={select.label} className="bb-nsel bb-cardtick left-3.5 top-4" />
     )}
     </div>
   )

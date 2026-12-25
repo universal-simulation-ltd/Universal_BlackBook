@@ -1401,7 +1401,7 @@ export function ContactRow({
           checked={select.checked}
           onChange={select.onChange}
           label={select.label}
-          className="absolute left-3.5 top-4"
+          className="bb-cardtick left-3.5 top-4"
         />
       )}
 
