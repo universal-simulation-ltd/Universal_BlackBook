@@ -368,27 +368,6 @@ html:has(.bb-wholegrid) {
   height: 240px;
   background: var(--color-slate-900);
 }
-/* The page's room for the keyboard (SDK PhonePage, data-phone-keyboard-room)
-   is made 64px taller than the keyboard and the bar on it, so the page can
-   always scroll while the keyboard is up (James, 2026-12-17: "When the height
-   of the details box is just about to surpass the on screen keyboard every
-   tap of a letter makes it jump until you get to the next line").
-   The SDK keeps the line being typed 28px above the keyboard (keepCaretInView)
-   by scrolling the nearest box that can scroll, and only counts a box that
-   overflows right now. With the room exactly the keyboard's height, a text
-   box ending just above the keyboard left the page body not quite
-   overflowing, so every keystroke on that line scrolled the WINDOW instead:
-   iOS panned the web view up and the page's keyboard room (useKeyboardCover)
-   put it back. Once the next line made the body overflow, the body scrolled
-   and the jumping stopped. 64px is that 28px plus a line the caret can be
-   measured ahead (a space at the end of a line), so the body always has as
-   much to scroll as the caret needs. Content-box, so the padding adds to the
-   SDK's inline height rather than eating into it. Not on a bare page: its
-   flex column would take the 64px from the full-screen notes box instead. */
-.bb-page .bb-pagebody:not(.bare) > [data-phone-keyboard-room] {
-  box-sizing: content-box;
-  padding-bottom: 64px;
-}
 /* Each quick action in that bar is a tab (QuickActions ▸ footer): .bb-tab's
    icon over a name, the emoji standing in for the icon at its 24px. */
 .bb-qa {
