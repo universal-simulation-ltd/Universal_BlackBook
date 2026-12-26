@@ -14,6 +14,7 @@ import {
   resetWelcome,
   useGlobalPreferences,
   useLanguage,
+  useRateApp,
   useResetAppDefaults,
   type ThemePref,
 } from '@unisim/sdk'
@@ -68,6 +69,8 @@ export function TuneContent() {
   const locked = useLockStore((s) => s.record !== null)
   const resetSettings = useSettingsStore((s) => s.reset)
   const reset = useResetAppDefaults(resetSettings, useThemeStore)
+  // The phone's store page for this app, once it has one (SDK rateApp.ts).
+  const rate = useRateApp()
   const todos = useSettingsStore((s) => s.todos)
   /** Which of the editors' pages is open over Tune, if any. */
   const [sub, setSub] = useState<TuneSub | null>(null)
@@ -117,6 +120,7 @@ export function TuneContent() {
       <Group title={t('tune_help')}>
         <LinkRow label={t('kb_title')} onClick={() => nav.setKb(true)} />
         <LinkRow label={t('about_title')} onClick={() => nav.setAbout(true)} />
+        {rate && <LinkRow label={rate.label} onClick={() => window.location.assign(rate.href)} />}
       </Group>
 
       <OpenSourceNote />
