@@ -126,5 +126,5 @@ export const ptPT: Dict = {
 
   // The one-time welcome on a fresh install (SDK WelcomeCard, NativeApp).
   welcome_title: "Bem-vindo ao BlackBook",
-  welcome_body: "As suas pessoas, locais, tarefas e rotinas numa agenda privada no seu telemóvel. Etiquete as pessoas à sua maneira, veja chegar cada aniversário e guarde uma nota por baixo de cada nome. Escolha um separador em baixo para começar.",
+  welcome_body: "As suas pessoas, locais, tarefas e rotinas numa agenda privada no seu telemóvel. Etiquete as pessoas à sua maneira, veja chegar cada aniversário e guarde uma nota por baixo de cada nome.",
 }

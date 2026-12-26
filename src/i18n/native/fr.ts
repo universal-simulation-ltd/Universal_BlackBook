@@ -126,5 +126,5 @@ export const fr: Dict = {
 
   // The one-time welcome on a fresh install (SDK WelcomeCard, NativeApp).
   welcome_title: "Bienvenue dans BlackBook",
-  welcome_body: "Vos personnes, lieux, tâches et routines dans un carnet privé sur votre téléphone. Étiquetez vos contacts à votre façon, voyez venir chaque anniversaire et gardez une note sous chaque nom. Choisissez un onglet en bas pour commencer.",
+  welcome_body: "Vos personnes, lieux, tâches et routines dans un carnet privé sur votre téléphone. Étiquetez vos contacts à votre façon, voyez venir chaque anniversaire et gardez une note sous chaque nom.",
 }

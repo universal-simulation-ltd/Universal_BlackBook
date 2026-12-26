@@ -20,8 +20,8 @@
 // clears it.
 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { TAB_SWITCH, withShownOrder } from '../lib/tabs'
-import { requestSearch, toggleTabInOrder, useDefaultView, useLanguage, useTabReorder, useTwoStepDue, useUniversal, useUser, WelcomeCard } from '@unisim/sdk'
+import { TABS, TAB_SWITCH, withShownOrder } from '../lib/tabs'
+import { requestSearch, toggleTabInOrder, useDefaultView, useLanguage, useTabReorder, useTwoStepDue, useUniversal, useUser, WelcomeCard, isFirstLaunch } from '@unisim/sdk'
 import { availableTabs, LockLink, SyncStatus, useContactPicker, type Tab } from '../appParts'
 import { CloudPanel } from '../components/CloudPanel'
 import { ContactForm } from '../components/ContactForm'
@@ -484,8 +484,26 @@ function Welcome() {
   const panel = usePanelStore((s) => s.panel)
   const { language } = useLanguage()
   const choose = useChooseLanguage()
+  // The second card (SDK 0.326.0, James 2026-12-26): which tabs go on the bar.
+  // A fresh install only; someone updating keeps the bar they made. Each
+  // choice is the tab's own switch (TAB_SWITCH), so Tune's eyes agree with it.
+  const chooseTabs = (ids: string[]) => {
+    const on = TABS.filter((x) => ids.includes(x))
+    const off = TABS.filter((x) => !ids.includes(x))
+    useSettingsStore.getState().set({
+      ...Object.fromEntries(TABS.map((x) => [TAB_SWITCH[x], on.includes(x)])),
+      tabOrder: [...on, ...off],
+    })
+    const first = on[0]
+    if (first) useGoTab.getState().go(first)
+  }
   return (
     <WelcomeCard
+      tabs={isFirstLaunch() ? {
+        options: TABS.map((id) => { const Icon = TAB_ICON[id]; return { id, label: t(TAB_LABEL[id]), icon: <Icon /> } }),
+        onChoose: chooseTabs,
+        tune: t('tab_tune_title'),
+      } : null}
       icon={appIcon}
       title={t('welcome_title')}
       body={t('welcome_body')}

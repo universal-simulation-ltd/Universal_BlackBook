@@ -137,7 +137,7 @@ export const en = {
 
   // The one-time welcome on a fresh install (SDK WelcomeCard, NativeApp).
   welcome_title: "Welcome to BlackBook",
-  welcome_body: "Your people, places, to-dos and routines in one private book on your phone. Tag people your own way, see every birthday coming and keep a note under each name. Pick a tab below to start.",
+  welcome_body: "Your people, places, to-dos and routines in one private book on your phone. Tag people your own way, see every birthday coming and keep a note under each name.",
 } as const
 
 export type Key = keyof typeof en
