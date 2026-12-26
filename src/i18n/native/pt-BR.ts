@@ -85,7 +85,7 @@ export const ptBR: Dict = {
   about_title: "Sobre o BlackBook",
   about_version: "Versão {version}",
   about_what: "Uma pequena agenda preta para as pessoas com quem vale a pena manter contato: os números, os aniversários e aquilo que você quer lembrar, organizados em etiquetas suas.",
-  about_private: "Sua agenda fica neste celular. Nada sobre as pessoas que ela contém vai para lugar nenhum, a menos que você ative o backup on-line — e então ela é criptografada com sua frase secreta antes de sair.",
+  about_private: "Sua agenda fica neste celular. Nada sobre as pessoas que ela contém vai para lugar nenhum, a menos que você entre para sincronizá-la, e então ela é criptografada antes de sair. Com uma frase secreta, só você pode ler essa cópia.",
   about_paperwork: "As letras pequenas",
   about_privacy: "Política de privacidade",
   about_source: "Código-fonte",

@@ -663,7 +663,7 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'el.no_match': "Aucun résultat.",
   'chip.hidden': "(masqué de la liste)",
   'about.subject': "Vos personnes",
-  'about.except': "la sauvegarde chiffrée de bout en bout que vous choisissez de stocker",
+  'about.except': "la sauvegarde chiffrée que vous choisissez de stocker",
   'about.headline': "Les autres carnets d’adresses gardent ce que vous savez des gens sur leurs serveurs.",
   'pin.turn_off_title': "Désactiver le verrouillage PIN",
   'pin.lock_title': "Définir un PIN à 4 chiffres que BlackBook demande au démarrage",

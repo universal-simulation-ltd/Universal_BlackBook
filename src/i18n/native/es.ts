@@ -85,7 +85,7 @@ export const es: Dict = {
   about_title: "Acerca de BlackBook",
   about_version: "Versión {version}",
   about_what: "Una pequeña agenda negra para la gente con la que vale la pena seguir en contacto: sus números, sus cumpleaños y lo que quieres recordar de ellos, archivado bajo tus propias etiquetas.",
-  about_private: "Tu agenda vive en este teléfono. Nada sobre las personas que contiene sale de aquí salvo que actives la copia en línea, y entonces se cifra con tu frase de contraseña antes de salir.",
+  about_private: "Tu agenda vive en este teléfono. Nada sobre las personas que contiene sale de aquí salvo que inicies sesión para sincronizarla, y entonces se cifra antes de salir. Con una frase de contraseña, solo tú puedes leer esa copia.",
   about_paperwork: "La letra pequeña",
   about_privacy: "Política de privacidad",
   about_source: "Código fuente",

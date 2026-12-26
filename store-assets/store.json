@@ -14,7 +14,8 @@
     { "id": "03-birthdays", "layout": "book-page", "raw": "03-birthdays", "hot": 0 },
     { "id": "04-tags", "layout": "book-leather", "raw": "04-fine-tune", "hot": 1 },
     { "id": "05-leather", "layout": "book-page", "raw": "05-dark", "hot": 1 },
-    { "id": "06-notes", "layout": "book-leather", "raw": "07-notes", "hot": 0 },
-    { "id": "07-private", "layout": "book-page", "raw": "06-tune", "hot": 0 }
+    { "id": "06-todo", "layout": "book-leather", "raw": "08-todo", "hot": 0 },
+    { "id": "07-notes", "layout": "book-page", "raw": "07-notes", "hot": 0 },
+    { "id": "08-private", "layout": "book-leather", "raw": "06-tune", "hot": 0 }
   ]
 }

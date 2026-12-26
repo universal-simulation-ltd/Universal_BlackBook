@@ -7,7 +7,7 @@
   },
   "listing": {
     "title": "Universal BlackBook: Rubrica",
-    "shortDescription": "Una rubrica privata: etichette tue, ogni compleanno, una nota sotto ogni nome.",
+    "shortDescription": "Persone, impegni, luoghi e note in una rubrica privata. PIN, nessun account.",
     "fullDescription": [
       "Una piccola rubrica nera per le persone con cui vale la pena restare in contatto: i loro numeri, i loro compleanni e ciò che vuoi ricordare di loro.",
       "",
@@ -17,7 +17,7 @@
       "• Una vista dei compleanni, dal più vicino, con l’età che stanno per compiere.",
       "• L’anno è facoltativo: «4 giugno, chissà di che anno» è una risposta completa.",
       "• Nascondi chiunque dal conto alla rovescia senza perderne la data.",
-      "• Nessun promemoria su chi non hai chiamato. Una rubrica, non una lista di cose da fare.",
+      "• Una notifica il giorno stesso, se la attivi. Niente su chi non hai chiamato.",
       "",
       "Archiviata a modo tuo",
       "• Etichette tutte tue, in sette colori, quante ne stanno per persona. Scrivi qualche lettera e BlackBook trova l’etichetta o ne crea una nuova.",
@@ -26,14 +26,16 @@
       "• Chiama, scrivi, manda un’email o condividi un contatto dalla sua pagina.",
       "• Aggiungi qualcuno dai contatti del telefono o importa un foglio di calcolo.",
       "",
-      "Accanto alle tue persone, se le vuoi",
+      "E tutto il resto che vale la pena ricordare",
+      "• Da fare: le cose da fare, con una scadenza e le tue etichette.",
+      "• Luoghi: il ristorante, l’idraulico, la scuola, ognuno con indirizzo, indicazioni e una nota.",
       "• Note: un titolo e i dettagli, dalla più recente.",
-      "• Da fare: cose da fare, con una scadenza e le tue etichette.",
-      "• Mailing: le tue liste email. Copia l’indirizzo di tutti in un colpo solo o esporta la lista.",
-      "Note e Da fare ci sono fin dall’inizio (Regola questa app può nasconderle); Mailing si attiva con un interruttore.",
+      "• Routine: quello che fai ogni giorno, settimana, mese o anno, e quello che resta.",
+      "• Foto su una cosa da fare, un luogo o una nota.",
+      "Tieni solo le schede che usi: Regola questa app nasconde le altre e può aggiungere Mailing, le tue liste email.",
       "",
       "Privata per scelta",
-      "La tua rubrica vive sul tuo telefono e funziona senza alcun account. Bloccala con un PIN e conservane una copia in un file di backup che puoi proteggere con una password. Se vuoi la stessa rubrica sugli altri tuoi dispositivi, accedi con un Universal ID: viene cifrata sul tuo telefono con una passphrase che conosci solo tu, così la copia che conserviamo è illeggibile per noi. Niente pubblicità, niente tracciamento, nessuna vendita di informazioni sulle persone che contiene.",
+      "La tua rubrica vive sul tuo telefono e funziona senza alcun account. Bloccala con un PIN e conservane una copia in un file di backup che puoi proteggere con una password. Se vuoi la stessa rubrica sugli altri tuoi dispositivi, accedi con un Universal ID: viene cifrata sul tuo telefono prima dell’invio e, se aggiungi una passphrase che conosci solo tu, nemmeno noi possiamo leggerla. Niente pubblicità, niente tracciamento, nessuna vendita di informazioni sulle persone che contiene.",
       "",
       "Carta di giorno, pelle di notte: Chiaro, Scuro o come fa il tuo telefono. In otto lingue.",
       "",
@@ -51,8 +53,9 @@
       "out/it-IT/android/03-birthdays.png",
       "out/it-IT/android/04-tags.png",
       "out/it-IT/android/05-leather.png",
-      "out/it-IT/android/06-notes.png",
-      "out/it-IT/android/07-private.png"
+      "out/it-IT/android/06-todo.png",
+      "out/it-IT/android/07-notes.png",
+      "out/it-IT/android/08-private.png"
     ]
   }
 }

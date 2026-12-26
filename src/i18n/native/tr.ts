@@ -85,7 +85,7 @@ export const tr: Dict = {
   about_title: "BlackBook hakkında",
   about_version: "Sürüm {version}",
   about_what: "Görüşmeye değer insanlar için küçük bir kara defter: numaraları, doğum günleri ve onlar hakkında hatırlamak istediğin şey, kendi etiketlerinin altında.",
-  about_private: "Defterin bu telefonda yaşar. İçindeki insanlarla ilgili hiçbir şey bir yere gitmez; çevrimiçi yedeği açarsan da çıkmadan önce parolanla şifrelenir.",
+  about_private: "Defterin bu telefonda yaşar. Eşitlemek için giriş yapmadıkça içindeki insanlarla ilgili hiçbir şey bir yere gitmez; giriş yaparsan da çıkmadan önce şifrelenir. Parola eklersen o kopyayı yalnızca sen okuyabilirsin.",
   about_paperwork: "Ayrıntılar",
   about_privacy: "Gizlilik politikası",
   about_source: "Kaynak kodu",

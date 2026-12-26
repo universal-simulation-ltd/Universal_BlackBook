@@ -49,7 +49,19 @@
       "Come il mio dispositivo"
     ]
   },
-  "06-notes": {
+  "06-todo": {
+    "headline": [
+      "Ricorda gli impegni,",
+      "*non solo le persone*"
+    ],
+    "caption": "Cose da fare con una scadenza, con le stesse etichette delle persone",
+    "chips": [
+      "Oggi",
+      "Tra 4 giorni",
+      "Anche le routine"
+    ]
+  },
+  "07-notes": {
     "headline": [
       "Note accanto",
       "*alle tue persone*"
@@ -61,7 +73,7 @@
       "Mailing"
     ]
   },
-  "07-private": {
+  "08-private": {
     "headline": [
       "Tue, e di",
       "*nessun altro*"
@@ -71,13 +83,21 @@
       "Resta sul tuo telefono",
       "Blocco con PIN",
       "File di backup",
-      "Cifratura end-to-end"
+      "Passphrase facoltativa"
     ]
   },
   "feature-graphic": {
-    "headline": ["Ricorda le persone,", "ricorda gli impegni,", "*ricorda tutto*"],
+    "headline": [
+      "Ricorda le persone,",
+      "ricorda gli impegni,",
+      "*ricorda tutto*"
+    ],
     "sub": "In totale privacy, con blocco PIN.",
     "todo": "Da fare",
-    "tasks": ["Chiamare Amara", "Prenotare il dentista", "Torta per il club"]
+    "tasks": [
+      "Chiamare Amara",
+      "Prenotare il dentista",
+      "Torta per il club"
+    ]
   }
 }

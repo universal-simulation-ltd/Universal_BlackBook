@@ -85,7 +85,7 @@ export const it: Dict = {
   about_title: "Informazioni su BlackBook",
   about_version: "Versione {version}",
   about_what: "Una piccola rubrica nera per le persone con cui vale la pena restare in contatto: i loro numeri, i loro compleanni e ciò che vuoi ricordare di loro, archiviati sotto etichette tutte tue.",
-  about_private: "La tua rubrica vive su questo telefono. Nulla sulle persone che contiene va da nessuna parte, a meno che tu non attivi il backup online: allora viene cifrata con la tua passphrase prima di partire.",
+  about_private: "La tua rubrica vive su questo telefono. Nulla sulle persone che contiene va da nessuna parte, a meno che tu non acceda per sincronizzarla: allora viene cifrata prima di partire. Con una passphrase, solo tu puoi leggere quella copia.",
   about_paperwork: "Le note legali",
   about_privacy: "Informativa sulla privacy",
   about_source: "Codice sorgente",

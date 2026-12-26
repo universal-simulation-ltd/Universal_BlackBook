@@ -85,7 +85,7 @@ export const fr: Dict = {
   about_title: "À propos de BlackBook",
   about_version: "Version {version}",
   about_what: "Un petit carnet noir pour les personnes qui comptent : leurs numéros, leurs anniversaires et ce que vous voulez retenir d’elles, rangés sous vos propres étiquettes.",
-  about_private: "Votre carnet vit sur ce téléphone. Rien sur les personnes qu’il contient ne part ailleurs, sauf si vous activez la sauvegarde en ligne ; il est alors chiffré avec votre phrase secrète avant de partir.",
+  about_private: "Votre carnet vit sur ce téléphone. Rien sur les personnes qu’il contient ne part ailleurs, sauf si vous vous connectez pour le synchroniser ; il est alors chiffré avant de partir. Avec une phrase secrète, vous seul pouvez lire cette copie.",
   about_paperwork: "Les petites lignes",
   about_privacy: "Politique de confidentialité",
   about_source: "Code source",

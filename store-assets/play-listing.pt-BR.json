@@ -7,7 +7,7 @@
   },
   "listing": {
     "title": "Universal BlackBook: Contatos",
-    "shortDescription": "Uma agenda privada: suas etiquetas, cada aniversário, uma nota sob cada nome.",
+    "shortDescription": "Pessoas, tarefas, lugares e notas numa agenda privada. Com PIN, sem conta.",
     "fullDescription": [
       "Uma pequena agenda preta para as pessoas com quem vale a pena manter contato: os números, os aniversários e aquilo que você quer lembrar sobre elas.",
       "",
@@ -17,7 +17,7 @@
       "• Uma visão de aniversários, o mais próximo primeiro, com a idade que a pessoa vai fazer.",
       "• O ano é opcional: \"4 de junho, não faço ideia do ano\" é uma resposta completa.",
       "• Oculte qualquer pessoa da contagem sem perder a data.",
-      "• Nenhum lembrete de quem você não ligou. Uma agenda, não uma lista de tarefas.",
+      "• Uma notificação no próprio dia, se você ativar. Nada sobre quem você não ligou.",
       "",
       "Organizada do seu jeito",
       "• Etiquetas suas, em sete cores, quantas couberem numa pessoa. Digite algumas letras e o BlackBook encontra a etiqueta ou cria uma nova.",
@@ -26,14 +26,16 @@
       "• Ligue, mande mensagem ou e-mail, ou compartilhe um contato a partir da página dele.",
       "• Adicione alguém dos contatos do próprio celular ou traga uma planilha.",
       "",
-      "Ao lado da sua gente, se você quiser",
-      "• Notas: um título e os detalhes, as mais novas primeiro.",
+      "E tudo o mais que vale lembrar",
       "• Tarefas: coisas a fazer, com prazo e suas etiquetas.",
-      "• Envios: suas listas de e-mail. Copie o endereço de todos de uma vez ou exporte a lista.",
-      "Notas e Tarefas já vêm ativadas (Ajustar esta app pode ocultá-las); a aba Envios você liga com uma chave.",
+      "• Lugares: o restaurante, o encanador, a escola, cada um com endereço, rota e uma nota.",
+      "• Notas: um título e os detalhes, as mais novas primeiro.",
+      "• Rotinas: o que você faz todo dia, semana, mês ou ano, e o que ainda falta.",
+      "• Fotos numa tarefa, num lugar ou numa nota.",
+      "Fique só com as abas que usa: Ajustar esta app oculta as outras e pode adicionar Envios, suas listas de e-mail.",
       "",
       "Privada desde a concepção",
-      "Sua agenda fica no seu celular e funciona sem conta nenhuma. Bloqueie com PIN e guarde uma cópia num arquivo de backup que você pode proteger com senha. Se quiser a mesma agenda nos seus outros dispositivos, entre com uma Universal ID: ela é criptografada no seu celular com uma frase secreta que só você conhece, então a cópia que guardamos é ilegível para nós. Sem anúncios, sem rastreamento, sem vender nada sobre as pessoas que estão nela.",
+      "Sua agenda fica no seu celular e funciona sem conta nenhuma. Bloqueie com PIN e guarde uma cópia num arquivo de backup que você pode proteger com senha. Se quiser a mesma agenda nos seus outros dispositivos, entre com uma Universal ID: ela é criptografada no seu celular antes do envio e, se você adicionar uma frase secreta que só você conhece, nem nós conseguimos ler. Sem anúncios, sem rastreamento, sem vender nada sobre as pessoas que estão nela.",
       "",
       "Papel de dia, couro à noite: Claro, Escuro ou o que o seu celular estiver usando. Em oito idiomas.",
       "",
@@ -51,8 +53,9 @@
       "out/pt-BR/android/03-birthdays.png",
       "out/pt-BR/android/04-tags.png",
       "out/pt-BR/android/05-leather.png",
-      "out/pt-BR/android/06-notes.png",
-      "out/pt-BR/android/07-private.png"
+      "out/pt-BR/android/06-todo.png",
+      "out/pt-BR/android/07-notes.png",
+      "out/pt-BR/android/08-private.png"
     ]
   }
 }

@@ -724,7 +724,7 @@ export const appEn = {
 
   // ── About, lock link, sync status ─────────────────────────────────────────
   'about.subject': "Your people",
-  'about.except': "the end-to-end encrypted backup you choose to store",
+  'about.except': "the encrypted backup you choose to store",
   'about.headline': "Other address books keep what you know about people on their servers.",
   'pin.turn_off_title': "Turn the PIN lock off",
   'pin.lock_title': "Set a 4-digit PIN that BlackBook asks for when it starts",

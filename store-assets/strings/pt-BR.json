@@ -49,7 +49,19 @@
       "Como o meu dispositivo"
     ]
   },
-  "06-notes": {
+  "06-todo": {
+    "headline": [
+      "Lembre das tarefas,",
+      "*não só das pessoas*"
+    ],
+    "caption": "Tarefas com prazo, com as mesmas etiquetas da sua gente",
+    "chips": [
+      "Hoje",
+      "Em 4 dias",
+      "Rotinas também"
+    ]
+  },
+  "07-notes": {
     "headline": [
       "Notas ao lado",
       "*da sua gente*"
@@ -61,7 +73,7 @@
       "Envios"
     ]
   },
-  "07-private": {
+  "08-private": {
     "headline": [
       "Só sua,",
       "*de mais ninguém*"
@@ -71,13 +83,21 @@
       "Fica no seu celular",
       "Bloquear com PIN",
       "Arquivo de backup",
-      "Criptografia de ponta a ponta"
+      "Frase secreta opcional"
     ]
   },
   "feature-graphic": {
-    "headline": ["Lembre das pessoas,", "lembre das tarefas,", "*lembre de tudo*"],
+    "headline": [
+      "Lembre das pessoas,",
+      "lembre das tarefas,",
+      "*lembre de tudo*"
+    ],
     "sub": "Com total privacidade e bloqueio por PIN.",
     "todo": "Tarefas",
-    "tasks": ["Ligar para Amara", "Marcar o dentista", "Bolo para o clube"]
+    "tasks": [
+      "Ligar para Amara",
+      "Marcar o dentista",
+      "Bolo para o clube"
+    ]
   }
 }

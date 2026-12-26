@@ -49,7 +49,19 @@
       "Wie mein Gerät"
     ]
   },
-  "06-notes": {
+  "06-todo": {
+    "headline": [
+      "Aufgaben merken,",
+      "*nicht nur Leute*"
+    ],
+    "caption": "Aufgaben mit Frist, mit denselben Schlagwörtern wie deine Leute",
+    "chips": [
+      "Heute",
+      "In 4 Tagen",
+      "Auch Routinen"
+    ]
+  },
+  "07-notes": {
     "headline": [
       "Notizen neben",
       "*deinen Leuten*"
@@ -61,7 +73,7 @@
       "Verteiler"
     ]
   },
-  "07-private": {
+  "08-private": {
     "headline": [
       "Deins und",
       "*niemandes sonst*"
@@ -71,13 +83,21 @@
       "Bleibt auf deinem Telefon",
       "PIN-Sperre",
       "Sicherungsdatei",
-      "Ende-zu-Ende-verschlüsselt"
+      "Passphrase möglich"
     ]
   },
   "feature-graphic": {
-    "headline": ["Menschen merken,", "Aufgaben merken,", "*alles merken*"],
+    "headline": [
+      "Menschen merken,",
+      "Aufgaben merken,",
+      "*alles merken*"
+    ],
     "sub": "Ganz privat, mit PIN-Sperre.",
     "todo": "Aufgaben",
-    "tasks": ["Amara anrufen", "Zahnarzttermin", "Kuchen für den Buchclub"]
+    "tasks": [
+      "Amara anrufen",
+      "Zahnarzttermin",
+      "Kuchen für den Buchclub"
+    ]
   }
 }

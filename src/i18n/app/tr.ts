@@ -663,7 +663,7 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'el.no_match': "Buna uyan kimse yok.",
   'chip.hidden': "(listeden gizli)",
   'about.subject': "Kişilerin",
-  'about.except': "saklamayı seçtiğin uçtan uca şifreli yedek",
+  'about.except': "saklamayı seçtiğin şifreli yedek",
   'about.headline': "Diğer adres defterleri, kişiler hakkında bildiklerini kendi sunucularında tutar.",
   'pin.turn_off_title': "PIN kilidini kapat",
   'pin.lock_title': "BlackBook'un başlarken soracağı 4 haneli bir PIN belirleyin",

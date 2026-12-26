@@ -93,7 +93,7 @@ export const en = {
   about_title: 'About BlackBook',
   about_version: 'Version {version}',
   about_what: 'A little black book for the people worth keeping up with: their numbers, their birthdays, and the thing you want to remember about them, filed under tags of your own.',
-  about_private: 'Your book lives on this phone. Nothing about the people in it goes anywhere unless you turn on Online backup, and then it is locked with your passphrase before it leaves.',
+  about_private: "Your book lives on this phone. Nothing about the people in it goes anywhere unless you sign in to sync it, and then it is encrypted before it leaves. Add a passphrase and only you can read that copy.",
   about_paperwork: 'The small print',
   about_privacy: 'Privacy policy',
   about_source: 'Source code',

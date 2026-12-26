@@ -663,7 +663,7 @@ export const appEs: Partial<Record<AppKey, string>> = {
   'el.no_match': "Nadie coincide con eso.",
   'chip.hidden': "(oculto en la lista)",
   'about.subject': "Tus personas",
-  'about.except': "la copia cifrada de extremo a extremo que decidas guardar",
+  'about.except': "la copia cifrada que decidas guardar",
   'about.headline': "Otras agendas guardan lo que sabes de las personas en sus servidores.",
   'pin.turn_off_title': "Desactivar el bloqueo con PIN",
   'pin.lock_title': "Establece un PIN de 4 dígitos que BlackBook pide al iniciarse",

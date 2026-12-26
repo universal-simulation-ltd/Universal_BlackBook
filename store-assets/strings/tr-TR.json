@@ -49,7 +49,19 @@
       "Cihazıma uy"
     ]
   },
-  "06-notes": {
+  "06-todo": {
+    "headline": [
+      "Görevleri de hatırla,",
+      "*yalnızca kişileri değil*"
+    ],
+    "caption": "Son tarihli işler, kişilerinle aynı etiketlerle",
+    "chips": [
+      "Bugün",
+      "4 gün sonra",
+      "Rutinler de"
+    ]
+  },
+  "07-notes": {
     "headline": [
       "Kişilerinin",
       "*yanında notlar*"
@@ -61,7 +73,7 @@
       "Toplu e-posta"
     ]
   },
-  "07-private": {
+  "08-private": {
     "headline": [
       "Senin, başka",
       "*kimsenin değil*"
@@ -71,13 +83,21 @@
       "Telefonunda kalır",
       "PIN kilidi",
       "Yedek dosyası",
-      "Uçtan uca şifreli"
+      "İsteğe bağlı parola"
     ]
   },
   "feature-graphic": {
-    "headline": ["Kişileri hatırla,", "görevleri hatırla,", "*her şeyi hatırla*"],
+    "headline": [
+      "Kişileri hatırla,",
+      "görevleri hatırla,",
+      "*her şeyi hatırla*"
+    ],
     "sub": "Tam gizlilikle, PIN kilidiyle.",
     "todo": "Yapılacaklar",
-    "tasks": ["Amara’yı ara", "Dişçi randevusu al", "Kitap kulübüne pasta"]
+    "tasks": [
+      "Amara’yı ara",
+      "Dişçi randevusu al",
+      "Kitap kulübüne pasta"
+    ]
   }
 }

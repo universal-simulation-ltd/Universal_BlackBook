@@ -7,7 +7,7 @@
   },
   "listing": {
     "title": "Universal BlackBook: Kişiler",
-    "shortDescription": "Özel bir adres defteri: kendi etiketlerin, her doğum günü, her adın altında not.",
+    "shortDescription": "Kişiler, işler, yerler ve notlar tek özel defterde. PIN kilidi, hesap yok.",
     "fullDescription": [
       "Görüşmeye değer insanlar için küçük bir kara defter: numaraları, doğum günleri ve onlar hakkında hatırlamak istediğin şey.",
       "",
@@ -17,7 +17,7 @@
       "• Bir doğum günleri görünümü: en yakını önce, girecekleri yaşla birlikte.",
       "• Yıl isteğe bağlı: \"4 Haziran, yılı hiç bilmiyorum\" eksiksiz bir yanıttır.",
       "• Tarihini kaybetmeden dilediğin kişiyi geri sayımdan gizle.",
-      "• Kimi aramadığına dair hatırlatma yok. Bir adres defteri, yapılacaklar listesi değil.",
+      "• Açarsan o gün bir bildirim. Kimi aramadığına dair hiçbir şey yok.",
       "",
       "Senin düzeninle",
       "• Kendi etiketlerin, yedi renkte, bir kişiye sığdığı kadar. Birkaç harf yaz; BlackBook etiketi bulur ya da yenisini oluşturur.",
@@ -26,14 +26,16 @@
       "• Kişinin sayfasından ara, mesaj at, e-posta gönder ya da kişiyi paylaş.",
       "• Telefonunun kendi kişilerinden birini ekle ya da bir tablo içe aktar.",
       "",
-      "İstersen, kişilerinin yanında",
+      "Hatırlamaya değer diğer her şey",
+      "• Yapılacaklar: son tarihi ve etiketleriyle yapılacak işler.",
+      "• Yerler: restoran, tesisatçı, okul; her biri adresi, yol tarifi ve bir notla.",
       "• Notlar: bir başlık ve ayrıntılar, en yenisi önce.",
-      "• Yapılacaklar: son tarihi ve etiketlerinle yapılacak şeyler.",
-      "• Toplu e-posta: e-posta listelerin. Herkesin adresini tek seferde kopyala ya da listeyi dışa aktar.",
-      "Notlar ve Yapılacaklar baştan açıktır (Bu uygulamayı ayarla'dan gizleyebilirsin); Toplu e-posta sekmesini bir anahtarla açarsın.",
+      "• Rutinler: her gün, hafta, ay ya da yıl yaptıkların ve geriye kalanlar.",
+      "• Bir işe, yere ya da nota eklenen fotoğraflar.",
+      "Yalnızca kullandığın sekmeleri tut: Bu uygulamayı ayarla diğerlerini gizler ve e-posta listelerin için Toplu e-posta sekmesini ekleyebilir.",
       "",
       "Tasarımı gereği özel",
-      "Defterin telefonunda yaşar ve hiç hesap olmadan çalışır. PIN ile kilitle ve bir kopyasını parolayla koruyabileceğin bir yedek dosyasında sakla. Aynı defteri diğer cihazlarında da istiyorsan Universal ID ile giriş yap: defter, yalnızca senin bildiğin bir parolayla telefonunda şifrelenir; bu yüzden sakladığımız kopyayı biz okuyamayız. Reklam yok, izleme yok, içindeki insanlarla ilgili hiçbir şeyin satışı yok.",
+      "Defterin telefonunda yaşar ve hiç hesap olmadan çalışır. PIN ile kilitle ve bir kopyasını parolayla koruyabileceğin bir yedek dosyasında sakla. Aynı defteri diğer cihazlarında da istiyorsan Universal ID ile giriş yap: defter gönderilmeden önce telefonunda şifrelenir; yalnızca senin bildiğin bir parola eklersen onu biz bile okuyamayız. Reklam yok, izleme yok, içindeki insanlarla ilgili hiçbir şeyin satışı yok.",
       "",
       "Gündüz kâğıt, gece deri: Açık, Koyu ya da telefonun ne yapıyorsa o. Sekiz dilde.",
       "",
@@ -51,8 +53,9 @@
       "out/tr-TR/android/03-birthdays.png",
       "out/tr-TR/android/04-tags.png",
       "out/tr-TR/android/05-leather.png",
-      "out/tr-TR/android/06-notes.png",
-      "out/tr-TR/android/07-private.png"
+      "out/tr-TR/android/06-todo.png",
+      "out/tr-TR/android/07-notes.png",
+      "out/tr-TR/android/08-private.png"
     ]
   }
 }

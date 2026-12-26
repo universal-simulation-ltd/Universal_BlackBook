@@ -49,7 +49,19 @@
       "Comme mon appareil"
     ]
   },
-  "06-notes": {
+  "06-todo": {
+    "headline": [
+      "Retenez les tâches,",
+      "*pas que les gens*"
+    ],
+    "caption": "Des tâches avec échéance, avec les mêmes étiquettes que vos proches",
+    "chips": [
+      "Aujourd’hui",
+      "Dans 4 jours",
+      "Routines aussi"
+    ]
+  },
+  "07-notes": {
     "headline": [
       "Des notes à côté",
       "*de vos proches*"
@@ -61,7 +73,7 @@
       "Mailing"
     ]
   },
-  "07-private": {
+  "08-private": {
     "headline": [
       "À vous,",
       "*et à nul autre*"
@@ -71,13 +83,21 @@
       "Reste sur votre téléphone",
       "Verrouillage PIN",
       "Fichier de sauvegarde",
-      "Chiffré de bout en bout"
+      "Phrase secrète en option"
     ]
   },
   "feature-graphic": {
-    "headline": ["Retenez les gens,", "retenez les tâches,", "*retenez tout*"],
+    "headline": [
+      "Retenez les gens,",
+      "retenez les tâches,",
+      "*retenez tout*"
+    ],
     "sub": "En toute confidentialité, avec verrouillage par PIN.",
     "todo": "À faire",
-    "tasks": ["Appeler Amara", "Prendre rdv dentiste", "Gâteau pour le club"]
+    "tasks": [
+      "Appeler Amara",
+      "Prendre rdv dentiste",
+      "Gâteau pour le club"
+    ]
   }
 }

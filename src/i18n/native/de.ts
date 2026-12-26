@@ -85,7 +85,7 @@ export const de: Dict = {
   about_title: "Über BlackBook",
   about_version: "Version {version}",
   about_what: "Ein kleines schwarzes Buch für die Menschen, mit denen du in Kontakt bleiben willst: ihre Nummern, ihre Geburtstage und das, was du dir über sie merken möchtest, abgelegt unter deinen eigenen Schlagwörtern.",
-  about_private: "Dein Buch liegt auf diesem Telefon. Nichts über die Menschen darin geht irgendwohin, außer du schaltest die Online-Sicherung ein – und dann wird es mit deiner Passphrase verschlüsselt, bevor es das Telefon verlässt.",
+  about_private: "Dein Buch liegt auf diesem Telefon. Nichts über die Menschen darin geht irgendwohin, außer du meldest dich an, um es zu synchronisieren. Dann wird es verschlüsselt, bevor es das Telefon verlässt. Mit einer Passphrase kannst nur du diese Kopie lesen.",
   about_paperwork: "Das Kleingedruckte",
   about_privacy: "Datenschutzerklärung",
   about_source: "Quellcode",

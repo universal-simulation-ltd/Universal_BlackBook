@@ -83,8 +83,12 @@ const PAGES = {
   'tr-TR': [['Hediye fikirleri', 'Amara: iyi bir yürüyüş haritası\nBen: yeni cep kitabı'], ['Annemdeki Wi-Fi', 'Ağ: Bahçe\nŞifre buzdolabının üstünde'], ['Kitap kulübü, mart', 'Hana’da. Bu sefer pastayı ben getiriyorum.']],
 }
 
+// The To-do tab's jobs: the same three the Google Play banner shows.
+const TASKS = {}
+for (const l of Object.keys(LOCALES)) TASKS[l] = JSON.parse(await readFile(path.join(here, 'strings', `${l}.json`), 'utf8'))['feature-graphic'].tasks
+
 /** Runs in the page: writes the book into IndexedDB. */
-async function seed({ tags, notes, pages }) {
+async function seed({ tags, notes, pages, tasks }) {
   const db = await new Promise((res, rej) => {
     const r = indexedDB.open('blackbook', 1)
     r.onupgradeneeded = () => {
@@ -132,6 +136,12 @@ async function seed({ tags, notes, pages }) {
       pages.map(([title, details], i) => ({ id: `n${i}`, title, details, createdAt: now - (i + 1) * day, updatedAt: now - i * day * 2 - 3600e3 })),
       'pages',
     )
+    // Three to-dos, the banner's own words: today, in four days, no deadline.
+    const due = (n) => { const d = new Date(now + n * day); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
+    t.objectStore('sync').put(
+      tasks.map((title, i) => ({ id: `d${i}`, title, details: '', tagIds: [['t0'], [], ['t2']][i], ...(i < 2 ? { due: due(i * 4) } : { due: due(9) }), createdAt: now - i * day, updatedAt: now - i * day })),
+      'todos',
+    )
     t.oncomplete = res
     t.onerror = () => rej(t.error)
   })
@@ -153,18 +163,13 @@ const CAPTURES = {
       await openPerson(page, 'Amara Okafor')
     },
   },
-  // Birthdays, soonest first: Filters ▸ Birthdays.
+  // Birthdays, soonest first: Order by ▸ Birthdays.
   '03-birthdays': {
     dark: false,
     async run(page) {
-      await page.locator('.bb-tab').first().click() // opens the search drawer (tab tapped while on it)
+      // Order by: Name, Date, Birthdays, Tag.
+      await page.locator('.bb-orderbar .u-chip').nth(2).click()
       await page.waitForTimeout(500)
-      await page.locator('main button[aria-controls]').filter({ has: page.locator('svg') }).first().click()
-      await page.waitForTimeout(500)
-      await page.locator('.bb-sheet button[aria-pressed]').first().click()
-      await page.waitForTimeout(300)
-      await page.keyboard.press('Escape')
-      await page.locator('main input[type=search]').blur()
       await page.evaluate(() => window.scrollTo(0, 0))
     },
   },
@@ -179,6 +184,8 @@ const CAPTURES = {
       // The tags, collapsed: type the start of one and the box suggests it,
       // with "Add new tag" beside it.
       await page.waitForTimeout(500)
+      // Each field is folded; Tags is one of them.
+      await page.locator('.bb-page button[aria-controls$="-tags"]').first().click()
       const box = page.locator('.bb-page input[role=combobox]').first()
       await box.scrollIntoViewIfNeeded()
       await box.fill(tag3.slice(0, 2))
@@ -187,11 +194,18 @@ const CAPTURES = {
   },
   // The black leather: the book in Dark.
   '05-dark': { dark: true, async run() {} },
+  // The To-do tab: jobs with deadlines and the book's own tags.
+  '08-todo': {
+    dark: false,
+    async run(page) {
+      await page.locator('.bb-tab').nth(2).click()
+    },
+  },
   // The Notes tab: notes of your own, newest first.
   '07-notes': {
     dark: false,
     async run(page) {
-      await page.locator('.bb-tab').nth(2).click() // Contacts, To-do, Notes, Tune
+      await page.locator('.bb-tab').nth(3).click() // People, Places, To-do, Notes, Routines, Tune
     },
   },
   // Tune this app, in Dark: Light / Dark / Match my device and the switches.
@@ -241,6 +255,7 @@ for (const locale of locales) {
       await ctx.addInitScript(({ lang, dark }) => {
         try {
           sessionStorage.setItem('blackbook:store-capture', '1')
+          localStorage.setItem('unisim:welcome:2', 'done') // the one-time welcome card covers the page
           localStorage.setItem('universal:language:blackbook', lang)
           localStorage.setItem('unisim-blackbook-theme', dark ? 'dark' : 'light')
           // The first-run "Pull down to search" belongs to somebody's first minute.
@@ -250,10 +265,11 @@ for (const locale of locales) {
         } catch { /* fails loudly below */ }
       }, { lang: LOCALES[locale], dark: capture.dark })
       const page = await ctx.newPage()
+      page.setDefaultTimeout(6000)
       const errors = []
       page.on('pageerror', (e) => errors.push(String(e)))
       await page.goto(`${ORIGIN}/index.html`)
-      await page.evaluate(seed, { tags: TAGS[locale], notes: NOTES[locale], pages: PAGES[locale] })
+      await page.evaluate(seed, { tags: TAGS[locale], notes: NOTES[locale], pages: PAGES[locale], tasks: TASKS[locale] })
       await page.reload()
       await page.locator('.bb-tab').first().waitFor()
       await page.waitForTimeout(900)

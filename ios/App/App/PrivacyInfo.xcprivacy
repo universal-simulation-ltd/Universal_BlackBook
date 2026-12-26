@@ -9,15 +9,13 @@
   user asks for it:
 
   - Signing in with a Universal ID: the email and the account id.
-  - "Save my book online": the whole book (contacts, tags, notes, to-dos) is
-    encrypted ON THE PHONE with AES-GCM-256 under a key derived from a
-    passphrase only the user knows (PBKDF2-SHA-256, 600,000 rounds), and only
-    the ciphertext, the key-derivation salt and round count, a revision number
-    and a timestamp are stored, in one row per account (Supabase,
-    public.blackbook_vaults, row-level security on the account id). UNI·SIM
-    holds no key and cannot read it, so the book's contents are not "collected"
-    in Apple's sense and are not declared; the row itself is tied to the
-    account id declared below.
+  - "Save my book online" (starts at sign-in): the whole book (contacts, tags,
+    notes, to-dos, places) is encrypted ON THE PHONE with AES-GCM-256 and kept
+    in one row per account (Supabase, public.blackbook_vaults, row-level
+    security on the account id). By default the key is a random one kept in the
+    same row, so UNI·SIM could technically read it; with the optional
+    passphrase it could not. So the contents ARE declared: Contacts and Other
+    User Content, linked to the account, for app functionality.
   - While signed in, one "the app was opened" event per launch, tied to the
     account (the SDK's <UsageTracker />). Nothing about the book. Declared as
     product interaction, for analytics, because that is what it is.
@@ -25,14 +23,17 @@
   The phone's contacts ("From my contacts", "Import my phone contacts") are
   read on the phone, only when the user asks, and never written to. What is
   read becomes part of the local book and leaves the phone only inside the
-  encrypted online copy above, so Contacts is not declared as collected.
+  encrypted online copy above.
 
   The SDK's anonymous daily open count is switched OFF in this app
   (src/main.tsx, openCount: false on the phone), and the suite user count and
   its install id were retired in @unisim/sdk 0.187.0, so no usage data or
   device identifier is sent and none is declared.
 
-  All of it goes to our own servers. Nothing is used for tracking, and there
+  - "Use where I am" sends the position, and the place search the typed words,
+    to photon.komoot.io, only when used. Declared, not linked to anyone.
+
+  Everything else goes to our own servers. Nothing is used for tracking, and there
   are no third-party analytics or advertising SDKs.
 
   Required-reason APIs: @capacitor/filesystem (used to hand a CSV export to
@@ -64,6 +65,58 @@
 	</array>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
+		<dict>
+			<!-- The people in the book, in the optional online copy. -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeContacts</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<!-- Notes, to-dos, places and routines, in the optional online copy. -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<!-- "Use where I am": the position, sent to Photon (OpenStreetMap search) only when tapped. -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePreciseLocation</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<!-- The words typed into the place search, sent to Photon. -->
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeSearchHistory</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
 		<dict>
 			<!-- The sign-in email. -->
 			<key>NSPrivacyCollectedDataType</key>

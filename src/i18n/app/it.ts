@@ -663,7 +663,7 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'el.no_match': "Nessun risultato.",
   'chip.hidden': "(nascosto dall’elenco)",
   'about.subject': "Le tue persone",
-  'about.except': "il backup cifrato end-to-end che scegli di conservare",
+  'about.except': "il backup cifrato che scegli di conservare",
   'about.headline': "Le altre rubriche tengono ciò che sai sulle persone sui loro server.",
   'pin.turn_off_title': "Disattiva il blocco con PIN",
   'pin.lock_title': "Imposta un PIN di 4 cifre che BlackBook chiede all’avvio",

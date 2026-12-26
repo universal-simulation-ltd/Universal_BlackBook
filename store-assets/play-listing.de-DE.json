@@ -7,7 +7,7 @@
   },
   "listing": {
     "title": "Universal BlackBook: Kontakte",
-    "shortDescription": "Privates Adressbuch: eigene Schlagwörter, jeder Geburtstag, eine Notiz pro Name.",
+    "shortDescription": "Personen, Aufgaben, Orte und Notizen in einem privaten Buch. PIN, kein Konto.",
     "fullDescription": [
       "Ein kleines schwarzes Buch für die Menschen, mit denen du in Kontakt bleiben willst: ihre Nummern, ihre Geburtstage und das, was du dir über sie merken möchtest.",
       "",
@@ -17,7 +17,7 @@
       "• Eine Geburtstagsansicht, die nächsten zuerst, mit dem Alter, das sie bald werden.",
       "• Das Jahr ist optional: „4. Juni, keine Ahnung, welches Jahr“ ist eine vollständige Antwort.",
       "• Blende jeden aus dem Countdown aus, ohne das Datum zu verlieren.",
-      "• Keine Erinnerungen daran, wen du nicht angerufen hast. Ein Adressbuch, keine To-do-Liste.",
+      "• Eine Mitteilung am Tag selbst, wenn du sie einschaltest. Nichts darüber, wen du nicht angerufen hast.",
       "",
       "Abgelegt, wie du willst",
       "• Deine eigenen Schlagwörter, in sieben Farben, so viele pro Person, wie passen. Tippe ein paar Buchstaben, und BlackBook findet das Schlagwort oder legt ein neues an.",
@@ -26,14 +26,16 @@
       "• Ruf an, schreib eine Nachricht, eine E-Mail oder teile einen Kontakt, direkt von der Seite der Person.",
       "• Füge jemanden aus den Kontakten deines Telefons hinzu oder importiere eine Tabelle.",
       "",
-      "Neben deinen Leuten, wenn du willst",
-      "• Notizen: ein Titel und die Details, die neuesten zuerst.",
+      "Und alles andere, was du dir merken willst",
       "• Aufgaben: was zu tun ist, mit Frist und deinen Schlagwörtern.",
-      "• Verteiler: deine E-Mail-Listen. Kopiere alle Adressen auf einmal oder exportiere die Liste.",
-      "Notizen und Aufgaben sind von Anfang an da („Diese App anpassen“ kann sie ausblenden); den Verteiler schaltest du bei Bedarf ein.",
+      "• Orte: das Restaurant, der Klempner, die Schule, jeweils mit Adresse, Wegbeschreibung und Notiz.",
+      "• Notizen: ein Titel und die Details, die neuesten zuerst.",
+      "• Routinen: was du jeden Tag, jede Woche, jeden Monat oder jedes Jahr tust, und was noch offen ist.",
+      "• Fotos zu einer Aufgabe, einem Ort oder einer Notiz.",
+      "Behalte nur die Tabs, die du brauchst: „Diese App anpassen“ blendet den Rest aus und kann den Verteiler für deine E-Mail-Listen hinzufügen.",
       "",
       "Privat von Grund auf",
-      "Dein Buch liegt auf deinem Telefon und funktioniert ganz ohne Konto. Sperre es mit einer PIN und bewahre eine Kopie in einer Sicherungsdatei auf, die du mit einem Passwort schützen kannst. Wenn du dasselbe Buch auf deinen anderen Geräten haben willst, melde dich mit einer Universal ID an: Es wird auf deinem Telefon mit einer Passphrase verschlüsselt, die nur du kennst, sodass die Kopie, die wir speichern, für uns unlesbar ist. Keine Werbung, kein Tracking, kein Verkauf von irgendetwas über die Menschen darin.",
+      "Dein Buch liegt auf deinem Telefon und funktioniert ganz ohne Konto. Sperre es mit einer PIN und bewahre eine Kopie in einer Sicherungsdatei auf, die du mit einem Passwort schützen kannst. Wenn du dasselbe Buch auf deinen anderen Geräten haben willst, melde dich mit einer Universal ID an: Es wird auf deinem Telefon verschlüsselt, bevor es gesendet wird, und mit einer Passphrase, die nur du kennst, können nicht einmal wir es lesen. Keine Werbung, kein Tracking, kein Verkauf von irgendetwas über die Menschen darin.",
       "",
       "Tagsüber Papier, nachts Leder: Hell, Dunkel oder das, was dein Telefon gerade macht. In acht Sprachen.",
       "",
@@ -51,8 +53,9 @@
       "out/de-DE/android/03-birthdays.png",
       "out/de-DE/android/04-tags.png",
       "out/de-DE/android/05-leather.png",
-      "out/de-DE/android/06-notes.png",
-      "out/de-DE/android/07-private.png"
+      "out/de-DE/android/06-todo.png",
+      "out/de-DE/android/07-notes.png",
+      "out/de-DE/android/08-private.png"
     ]
   }
 }
