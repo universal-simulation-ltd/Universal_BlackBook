@@ -9,7 +9,7 @@ import {
   addedWhen,
   hiddenFromList,
   isSearching,
-  lastAdded,
+  lastEditedAndAdded,
   matchesTags,
   pinnedContacts,
   matchesText,
@@ -375,64 +375,38 @@ describe('pinnedContacts', () => {
   })
 })
 
-describe('lastAdded', () => {
-  const ids = (cs: { id: string }[]) => cs.map((c) => c.id)
+describe('lastEditedAndAdded', () => {
+  const ids = (cs: Contact[], lists?: Set<string>) => {
+    const { edited, added } = lastEditedAndAdded(cs, lists)
+    return [edited?.id, added?.id]
+  }
+  const at = (id: string, createdAt: number, updatedAt = createdAt, over: Partial<Contact> = {}) => contact({ id, createdAt, updatedAt, ...over })
 
-  it('lists the newest by createdAt first, wherever they sit in the book', () => {
-    const book = [
-      contact({ id: 'a', createdAt: 10 }),
-      contact({ id: 'b', createdAt: 30 }),
-      contact({ id: 'c', createdAt: 20 }),
-    ]
-    expect(ids(lastAdded(book))).toEqual(['b', 'c', 'a'])
+  it('gives the latest change and the newest person, wherever they sit', () => {
+    expect(ids([at('a', 10, 99), at('b', 30), at('c', 20, 50)])).toEqual(['a', 'b'])
   })
 
-  it('stops at max — three unless told otherwise', () => {
-    const book = [1, 2, 3, 4, 5].map((n) => contact({ id: `p${n}`, createdAt: n }))
-    expect(ids(lastAdded(book))).toEqual(['p5', 'p4', 'p3'])
-    expect(ids(lastAdded(book, new Set(), 1))).toEqual(['p5'])
-    // Pins can fill the whole row.
-    expect(lastAdded(book, new Set(), 0)).toEqual([])
+  it('does not call filling in the new person an edit: the edit before it shows', () => {
+    expect(ids([at('a', 10, 40), at('new', 60, 70)])).toEqual(['a', 'new'])
   })
 
-  it('goes by the latest add or edit (James, 2026-12-18)', () => {
-    const book = [contact({ id: 'new', createdAt: 30, updatedAt: 30 }), contact({ id: 'old', createdAt: 10, updatedAt: 99 })]
-    expect(ids(lastAdded(book))).toEqual(['old', 'new'])
+  it('has no edited card when nobody else has been changed', () => {
+    expect(ids([at('a', 10), at('new', 60, 70)])).toEqual([undefined, 'new'])
   })
 
-  it('shows nobody for an import, where the newest moment is shared', () => {
-    const book = [contact({ id: 'a', createdAt: 10 }), contact({ id: 'b', createdAt: 50 }), contact({ id: 'c', createdAt: 50 })]
-    expect(lastAdded(book)).toEqual([])
+  it('names nobody where several share the moment: an import, a tag on several', () => {
+    expect(ids([at('a', 10, 90), at('b', 50), at('c', 50)])).toEqual(['a', undefined])
+    expect(ids([at('a', 10, 90), at('b', 20, 90), at('c', 50)])).toEqual([undefined, 'c'])
   })
 
-  it('shows people added by hand after an import, and stops at the import', () => {
-    const book = [
-      contact({ id: 'x', createdAt: 10 }),
-      contact({ id: 'a', createdAt: 50 }),
-      contact({ id: 'b', createdAt: 50 }),
-      contact({ id: 'me', createdAt: 60 }),
-    ]
-    expect(ids(lastAdded(book))).toEqual(['me'])
-  })
-
-  it('shows nobody when the newest is hidden or kept off Contacts', () => {
-    expect(lastAdded([contact({ id: 'a', createdAt: 1 }), contact({ id: 'h', createdAt: 2, hideFromList: true })])).toEqual([])
+  it('passes over the hidden and the list-only', () => {
     const lists = new Set(['news'])
-    const listOnly = contact({ id: 'l', createdAt: 2, listOnly: true, tagIds: ['news'] })
-    expect(lastAdded([contact({ id: 'a', createdAt: 1 }), listOnly], lists)).toEqual([])
-  })
-
-  it('ends the run at a hidden person rather than skipping past them', () => {
-    const book = [
-      contact({ id: 'old', createdAt: 1 }),
-      contact({ id: 'h', createdAt: 2, hideFromList: true }),
-      contact({ id: 'new', createdAt: 3 }),
-    ]
-    expect(ids(lastAdded(book))).toEqual(['new'])
+    const book = [at('a', 1, 5), at('b', 2), at('h', 8, 9, { hideFromList: true }), at('l', 7, 10, { listOnly: true, tagIds: ['news'] })]
+    expect(ids(book, lists)).toEqual(['a', 'b'])
   })
 
   it('is empty for an empty book', () => {
-    expect(lastAdded([])).toEqual([])
+    expect(ids([])).toEqual([undefined, undefined])
   })
 })
 

@@ -38,6 +38,8 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'list.last_added': "Son eklenen / düzenlenenler",
   'list.see_all_pinned': "Sabitlenen {count} kişinin tümünü gör",
   'list.pinned': "Sabitlenenler",
+  'list.card_edited': "Son düzenlenen: {when}",
+  'list.card_added': "Son eklenen: {when}",
   'list.count_pinned': "{count} sabitlenen, en son sabitlenen önce",
   'list.all_birthdays_hidden': "Kayıtlı tüm doğum günleri gizli",
   'list.count_birthdays_one': "{count} doğum günü, en yakını önce",

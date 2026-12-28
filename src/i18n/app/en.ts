@@ -48,6 +48,8 @@ export const appEn = {
   'list.last_added': "Last added / edited",
   'list.see_all_pinned': 'See all {count} pinned',
   'list.pinned': 'Pinned',
+  'list.card_edited': "Last edited: {when}",
+  'list.card_added': "Last added: {when}",
   'list.count_pinned': '{count} pinned, latest pin first',
   'list.all_birthdays_hidden': 'Every birthday you have is hidden',
   'list.count_birthdays_one': '{count} birthday, soonest first',

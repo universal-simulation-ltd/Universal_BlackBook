@@ -27,6 +27,7 @@ import { shareText } from '../lib/share'
 import { chatApps, openChat, whatsAppNumber, type ChatApp } from '../lib/chatApps'
 import { defaultCountry } from '../lib/geo'
 import { useBookStore } from '../stores/bookStore'
+import { useFamilyStore } from '../stores/familyStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { IconContactsBook, IconPlus } from './icons'
 import { Sheet, SheetRow } from './layers'
@@ -112,6 +113,7 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
   const linked = usePersonPlace(contact.id)
   const target = located ? place : linked.where
   const [placePicking, setPlacePicking] = useState(false)
+  const inFamily = useFamilyStore((s) => s.families.some((f) => f.contactIds.includes(contact.id)))
   const [familyPicking, setFamilyPicking] = useState(false)
   const buttons: Record<ContactAction, QuickButton> = {
     call: { label: phone ? t('action_call') : t('qa.add_short'), listLabel: t('action_call'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial(phone)}`) : setNoPhone('menu')) },
@@ -139,7 +141,7 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
       onClick: () => void setPinned(contact.id, !pinned),
     },
     colour: { label: t('tint.title'), emoji: '\u{1F3A8}', onClick: () => setTinting(true) },
-    family: { label: t('fam.label'), emoji: '\u{1F46A}', onClick: () => setFamilyPicking(true) },
+    family: { label: inFamily ? t('fam.label') : t('qa.add_short'), listLabel: t('fam.label'), emoji: '\u{1F46A}', muted: !inFamily, onClick: () => setFamilyPicking(true) },
   }
 
   return (

@@ -8,6 +8,7 @@ import { shareText } from '../lib/share'
 import { formatBirthday } from '../lib/birthday'
 import type { Contact } from '../lib/types'
 import { useBookStore } from '../stores/bookStore'
+import { useFamilyStore } from '../stores/familyStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useT } from '../i18n'
 import { PersonPlacePicker, usePersonPlace } from './PlaceLinks'
@@ -50,6 +51,7 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
   const linked = usePersonPlace(contact.id)
   const target = located ? place : linked.where
   const [placePicking, setPlacePicking] = useState(false)
+  const inFamily = useFamilyStore((s) => s.families.some((f) => f.contactIds.includes(contact.id)))
   const [familyPicking, setFamilyPicking] = useState(false)
   const pinned = contact.pinnedAt !== undefined
   const say = (message: string) => {
@@ -86,7 +88,7 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
     copy: { label: t('notes.copy'), emoji: '\u{1F4CB}', onClick: () => void copyText(asText(contact)).then((ok) => say(ok ? t('share_copied') : t('export.copy_failed'))) },
     pin: { label: pinned ? t('more.unpin') : t('more.pin'), emoji: '\u{1F4CC}', pressed: pinned, onClick: () => void setPinned(contact.id, !pinned) },
     colour: { label: t('tint.title'), emoji: '\u{1F3A8}', onClick: () => setSheet('colour') },
-    family: { label: t('fam.label'), emoji: '\u{1F46A}', onClick: () => setFamilyPicking(true) },
+    family: { label: inFamily ? t('fam.label') : t('qa.add_short'), listLabel: t('fam.label'), emoji: '\u{1F46A}', muted: !inFamily, onClick: () => setFamilyPicking(true) },
   }
 
   return (

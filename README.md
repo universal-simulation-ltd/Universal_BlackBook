@@ -652,7 +652,7 @@ you turn them on, then Tune), and its own icon.
   picker. Nothing opens as a website pop-up.
 - **A person's page leads with Call, Message, Share and ⋯** (the share
   sheet gets their name and details, never the note). ⋯ is a sheet of the
-  rest: Email (or Add email address), pin to Last added, hide from the list or
+  rest: Email (or Add email address), pin over the list, hide from the list or
   the birthdays, Delete. The website has the same ⋯ beside Fine-tune.
 - **Pull down from the top of the list for search**, and again for the
   keyboard. Tapping People while you are on it does the same.

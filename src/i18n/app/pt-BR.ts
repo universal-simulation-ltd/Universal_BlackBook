@@ -38,6 +38,8 @@ export const appPtBR: Partial<Record<AppKey, string>> = {
   'list.last_added': "Adicionados / editados por último",
   'list.see_all_pinned': "Ver todos os {count} fixados",
   'list.pinned': "Fixados",
+  'list.card_edited': "Última edição: {when}",
+  'list.card_added': "Última adição: {when}",
   'list.count_pinned': "{count} fixados, o mais recente primeiro",
   'list.all_birthdays_hidden': "Todos os aniversários que você tem estão ocultos",
   'list.count_birthdays_one': "{count} aniversário, o mais próximo primeiro",

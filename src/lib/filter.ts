@@ -370,40 +370,34 @@ export function hiddenFromList(contacts: Contact[]): Contact[] {
 }
 
 /**
- * The people added most recently, newest first, for the "Last added" cards
- * over the list (owner's request, 2026-09-29: "on mobile I add a contact and
- * then want to see it with easy access in case I made a mistake"; widened to
- * several on 2026-10-09 so a wide screen fills its row instead of showing one
- * card and two empty columns). The screen decides how many it SHOWS — this is
- * at most `max`.
+ * The two cards over the list (James, 2026-12-28: "show one last edited one
+ * last added"): whoever was changed last, and whoever was added last.
  *
- * By `createdAt`, never `updatedAt`: fixing the typo is the point of the card,
- * and an edit that swapped it for somebody else would move it mid-correction.
+ * `added` goes by `createdAt` alone, so correcting somebody else never moves
+ * it. `edited` is the latest change to anybody ELSE: filling in a new person
+ * is part of adding them, and would put the same card up twice.
  *
- * It is the unbroken run of newest adds, and it ends at the first person who:
- * - is kept off Contacts (list-only) or hidden from the list — put out of the
- *   way on purpose, so not paraded over it;
- * - shares their added moment with anybody. An import stamps every row with
- *   one `now`, and "last added" out of 200 is an arbitrary one of them.
- * So if the NEWEST is either of those, the run is empty — as is an empty book.
+ * Somebody kept off Contacts (list-only) or hidden is passed over: put out of
+ * the way on purpose, so not paraded over the list. A moment shared by several
+ * people (an import, a tag put on ten at once) gives nobody, since "last" out
+ * of 200 is an arbitrary one of them.
  */
-/** When someone was last added or edited (James, 2026-12-18: the strip is "last added / edited"). */
-export const touchedAt = (c: Contact): number => Math.max(c.createdAt, c.updatedAt ?? 0)
-
-export function lastAdded(contacts: Contact[], listIds: Set<string> = new Set(), max = 3): Contact[] {
-  const count = new Map<number, number>()
-  for (const c of contacts) count.set(touchedAt(c), (count.get(touchedAt(c)) ?? 0) + 1)
-  const run: Contact[] = []
-  for (const c of [...contacts].sort((a, b) => touchedAt(b) - touchedAt(a))) {
-    if (run.length >= max) break
-    if (count.get(touchedAt(c))! > 1 || c.hideFromList || keptOffContacts(c, listIds)) break
-    run.push(c)
+export function lastEditedAndAdded(contacts: Contact[], listIds: Set<string> = new Set()): { edited?: Contact; added?: Contact } {
+  const shown = contacts.filter((c) => !c.hideFromList && !keptOffContacts(c, listIds))
+  const latest = (from: Contact[], when: (c: Contact) => number): Contact | undefined => {
+    const top = from.reduce<Contact | undefined>((a, c) => (a && when(a) >= when(c) ? a : c), undefined)
+    return top && from.filter((c) => when(c) === when(top)).length === 1 ? top : undefined
   }
-  return run
+  const added = latest(shown, (c) => c.createdAt)
+  const edited = latest(
+    shown.filter((c) => c !== added && c.updatedAt > c.createdAt),
+    (c) => c.updatedAt,
+  )
+  return { edited, added }
 }
 
 /**
- * Everybody pinned, most recently pinned first — the front of the "Last added"
+ * Everybody pinned, most recently pinned first — the front of the "Last edited"
  * cards, and the whole list behind "See all pinned". Hidden and list-only
  * people included: a pin is a deliberate ask to see somebody.
  */

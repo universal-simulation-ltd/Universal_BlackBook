@@ -13,7 +13,7 @@ import {
   todayParts,
   type NextBirthday,
 } from '../lib/birthday'
-import { type SortKey, addedWhen, hiddenBirthdays, hiddenFromList, isSearching, lastAdded, pinnedContacts, runQuery, searchSeed, touchedAt } from '../lib/filter'
+import { type SortKey, addedWhen, hiddenBirthdays, hiddenFromList, isSearching, lastEditedAndAdded, pinnedContacts, runQuery, searchSeed } from '../lib/filter'
 import { copyText } from '../lib/clipboard'
 import { toCsv } from '../lib/csv'
 import { toVcf } from '../lib/vcard'
@@ -340,28 +340,24 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
     () => (birthdays || searching || showingPins ? [] : hiddenFromList(contacts)),
     [birthdays, searching, showingPins, contacts],
   )
-  // The "Last added" cards over the list — for checking somebody you have just
-  // filed. Not in the birthdays view (soonest first is its whole order), not
-  // while searching (the results are the answer), and not when the newest
-  // already heads the list, which "Recently added" does by design.
-  //
-  // The pinned go first, most recently pinned first, and take slots from the
-  // recent adds (James, 2026-10-11), so it is still one row: three cards at
-  // xl, two at sm, one on a phone. More pins than fit → "See all pinned".
-  // The pinned are left out of the run rather than ending it — being pinned
-  // is not a reason to stop showing who was added after them.
+  // The cards over the list: the pinned (most recently pinned first, James,
+  // 2026-10-11), then the last edited and the last added (James, 2026-12-28:
+  // "show one last edited one last added, maybe as a carousel"). One row that
+  // swipes sideways, so nothing is left out on a phone. Not in the birthdays
+  // view (soonest first is its whole order), not while searching (the results
+  // are the answer), and not a card for whoever already heads the list. The
+  // pinned are left out of the other two. Past three pins: "See all pinned".
   const SLOTS = 3
-  const recent = useMemo(() => {
-    const room = Math.max(0, SLOTS - pins.length)
-    return lastAdded(pins.length ? contacts.filter((c) => c.pinnedAt === undefined) : contacts, listIds, room)
-  }, [contacts, listIds, pins])
-  const recentShown = queried[0]?.id === recent[0]?.id ? [] : recent
-  const topCards = [...pins.slice(0, SLOTS), ...recentShown]
+  const { edited, added } = useMemo(
+    () => lastEditedAndAdded(contacts.filter((c) => c.pinnedAt === undefined), listIds),
+    [contacts, listIds],
+  )
+  const topCards: { c: Contact; label: string }[] = [
+    ...pins.slice(0, SLOTS).map((c) => ({ c, label: t('list.pinned') })),
+    ...(edited && edited.id !== queried[0]?.id ? [{ c: edited, label: t('list.card_edited', { when: addedWhen(edited.updatedAt) }) }] : []),
+    ...(added && added.id !== queried[0]?.id ? [{ c: added, label: t('list.card_added', { when: addedWhen(added.createdAt) }) }] : []),
+  ]
   const showRecent = topCards.length > 0 && !birthdays && !searching && !showingPins
-  // "See all" only where pins are cut off: past one on a phone, two at sm,
-  // three at xl. Breakpoint classes, like the cards themselves.
-  const seeAllAt =
-    pins.length > SLOTS ? '' : pins.length === 3 ? 'xl:hidden' : pins.length === 2 ? 'sm:hidden' : 'hidden'
   // ⚠️ What an action acts on is the selection AS SEEN — the ticked people
   // still on screen. Tick five, then narrow the filter to a tag two of them
   // lack, and Delete must not take out two people you can no longer see.
@@ -557,17 +553,15 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
       {searching && !selecting && <AddFromSearch text={query.text} className="mb-3" />}
       {showRecent && !selecting && (
         <section aria-labelledby={recentId} className="mb-3">
-          <div className="mb-1.5 flex items-center justify-between gap-3 px-1">
-            {/* With pins, every card carries its own "Pinned" or date label,
-                and a heading of "Pinned" over a card labelled "Pinned" reads
-                as a glitch — so it is for screen readers only. */}
-            <h2 id={recentId} className={`text-xs font-medium text-slate-400 ${pins.length ? 'sr-only' : ''}`}>
-              {pins.length ? t('list.pinned_and_last') : t('list.last_added')}
-            </h2>
-            {pins.length > 1 && (
+          {/* Each card says what it is, so the heading is for screen readers. */}
+          <h2 id={recentId} className="sr-only">
+            {pins.length ? t('list.pinned_and_last') : t('list.last_added')}
+          </h2>
+          {pins.length > SLOTS && (
+            <div className="mb-1.5 flex justify-end px-1">
               <button
                 type="button"
-                className={`${seeAllAt} rounded text-xs font-medium text-orange-400 hover:text-orange-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`}
+                className="rounded text-xs font-medium text-orange-400 hover:text-orange-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
                 onClick={() => {
                   setPinsFor(query)
                   setOpenRow(null)
@@ -575,37 +569,35 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
               >
                 {t('list.see_all_pinned', { count: pins.length })}
               </button>
-            )}
-          </div>
-          {/* As many as fill one row of the list's own grid — one on a phone,
-              two at sm, three at xl — so a wide screen is not one card and
-              two empty columns. The extras are hidden by breakpoint rather
-              than measured, so the row never reflows after first paint. */}
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {topCards.map((c, i) => (
-              <div key={c.id} className={i === 1 ? 'hidden sm:block' : i === 2 ? 'hidden xl:block' : undefined}>
-                <p className="mb-1 px-1 text-xs text-slate-500">{c.pinnedAt !== undefined ? t('list.pinned') : addedWhen(touchedAt(c))}</p>
+            </div>
+          )}
+          {/* A carousel: on a phone the next card shows at the edge, which is
+              what says it swipes; from sm the cards are the width of the
+              list's own columns. A lone card fills the phone's width. */}
+          <ul className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain p-px [scrollbar-width:none] sm:[scrollbar-width:thin] [&::-webkit-scrollbar]:hidden sm:[&::-webkit-scrollbar]:block">
+            {topCards.map(({ c, label }) => (
+              <li
+                key={c.id}
+                className={`flex shrink-0 snap-start flex-col ${topCards.length > 1 ? 'w-[88%]' : 'w-full'} sm:w-[calc((100%-0.5rem)/2)] xl:w-[calc((100%-1rem)/3)]`}
+              >
+                <p className="mb-1 px-1 text-xs text-slate-500">{label}</p>
                 {/* The orange ring says "this one is not part of the list": the
                     same person is in their usual place below, and two
                     identical cards read as a duplicate entry. */}
-                <div className={`${onWeb('rounded-[14px]', 'rounded-xl')} ring-1 ring-orange-500/40`}>
+                <div className={`flex-1 ${onWeb('rounded-[14px]', 'rounded-xl')} ring-1 ring-orange-500/40`}>
                   {/* No swipe row: this is a second copy of a card that is also
-                      in the list below, and a Delete on the copy is one more
-                      place to flick somebody away by accident. */}
+                      in the list below, and here sideways moves the carousel. */}
                   <ContactRow
                     contact={c}
                     byId={byId}
                     onOpen={() => openContact(c.id)}
                     countdown={null}
                     age={currentAge(c.birthdate, today)}
-                    // Straight to the form: the card exists so a mistake is
-                    // one tap from fixed, and opening the person first would
-                    // make it two.
                   />
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
