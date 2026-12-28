@@ -663,6 +663,7 @@ export const appEn = {
   'place.placeholder': "The Crown, the dentist, Mum's",
   'place.phone': "Phone",
   'place.website': "Website",
+  'place.add_website': "Add website",
   'place.details': "Notes",
   'place.add': "Add place",
   'place.new_title': "New place",

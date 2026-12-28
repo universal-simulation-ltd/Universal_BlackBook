@@ -611,6 +611,7 @@ export const appEs: Partial<Record<AppKey, string>> = {
   'place.placeholder': "El bar, el dentista, casa de mamá",
   'place.phone': "Teléfono",
   'place.website': "Sitio web",
+  'place.add_website': "Añadir sitio web",
   'place.details': "Notas",
   'place.add': "Añadir lugar",
   'place.new_title': "Nuevo lugar",

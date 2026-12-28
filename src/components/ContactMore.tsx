@@ -40,21 +40,24 @@ export function DeleteContact({ contact, onClose }: { contact: Contact; onClose:
   )
 }
 
-/** One box and Save: an email address or a phone number added from the view. */
+/** One box and Save: an email address, a phone number or a website added from the view. */
 export function AddField({
   label: name,
   type,
+  start = '',
   onSave,
   onCancel,
 }: {
   label: string
-  type: 'email' | 'tel'
+  type: 'email' | 'tel' | 'url'
+  /** What is there already but cannot be used (a website that is not an address), to put right. */
+  start?: string
   onSave: (value: string) => void
   onCancel: () => void
 }) {
   const t = useT()
   const id = useId()
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(start)
   const ok = value.trim() !== ''
   return (
     <form
@@ -70,9 +73,12 @@ export function AddField({
         <input
           id={id}
           className={fieldInput}
-          type={type}
+          // A url box refuses "example.com" without its https://, which websiteUrl adds itself.
+          type={type === 'url' ? 'text' : type}
           inputMode={type}
-          autoComplete={type === 'email' ? 'email' : 'tel'}
+          autoComplete={type === 'url' ? 'off' : type}
+          autoCapitalize={type === 'url' ? 'none' : undefined}
+          spellCheck={type === 'url' ? false : undefined}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           autoFocus

@@ -24,9 +24,14 @@ import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { PlaceLinks } from './PlaceLinks'
 import { TagChip } from './TagChip'
 import { btnGhost, btnSubtle, label, textareaCls, fieldInput, fieldWrap } from './ui'
+import { AddField } from './ContactMore'
 import { LocationSheet } from './LocationSheet'
+import { Modal } from './Modal'
 import { newLocation } from './currentLocation'
 import { TapToEdit } from './TapToEdit'
+
+/** What a place's quick actions open over its page. */
+type PlaceSheet = 'tags' | 'colour' | 'phone' | 'website'
 
 /**
  * A place's page (James, 2026-11-20: "you put a place in and then you make
@@ -53,7 +58,7 @@ export function PlaceDetail({ id }: { id: string }) {
   const nameId = useId()
   const detailsId = useId()
   const [locating, setLocating] = useState<Location | null>(null)
-  const [sheet, setSheet] = useState<'tags' | 'colour' | null>(null)
+  const [sheet, setSheet] = useState<PlaceSheet | null>(null)
   // Deleted (here or by another device's sync): nothing to show.
   useEffect(() => {
     if (!place) view(null)
@@ -94,6 +99,20 @@ export function PlaceDetail({ id }: { id: string }) {
             <TagSheet value={place.tagIds} onChange={(tagIds) => void patch(place.id, { tagIds })} onClose={() => setSheet(null)} backLabel={place.name || t('c.unnamed')} />
           )}
           {sheet === 'colour' && <TintSheet value={place.tint} tags={chips} onChange={(tint) => void patch(place.id, { tint })} onClose={() => setSheet(null)} />}
+          {(sheet === 'phone' || sheet === 'website') && (
+            <Modal phone="sheet" title={t(sheet === 'phone' ? 'more.add_phone' : 'place.add_website')} onClose={() => setSheet(null)}>
+              <AddField
+                label={t(sheet === 'phone' ? 'place.phone' : 'place.website')}
+                type={sheet === 'phone' ? 'tel' : 'url'}
+                start={place[sheet]}
+                onCancel={() => setSheet(null)}
+                onSave={(v) => {
+                  setSheet(null)
+                  void patch(place.id, { [sheet]: v })
+                }}
+              />
+            </Modal>
+          )}
         </>
       }
     >
@@ -175,12 +194,11 @@ export function PlaceDetail({ id }: { id: string }) {
  * two of your own (📍 directions — or, with no address yet, roughly where you
  * are — and 📞 call to start), a "+" to keep another, and "…" for any of the
  * rest once: 🌐 website, 📌 pin, 📷 a photo, 🏷️ tags, 🎨 the card's colour,
- * share and copy. Call and Website with nothing to use are drawn fainter and
- * open Fine-tune.
+ * share and copy. Call and Website with nothing to use ask for just that in a
+ * small box, as on a person (James, 2026-12-28), never the whole Fine-tune.
  */
-function PlaceQuickActions({ place, onLocate, onSheet }: { place: Place; onLocate: () => void; onSheet: (sheet: 'tags' | 'colour') => void }) {
+function PlaceQuickActions({ place, onLocate, onSheet }: { place: Place; onLocate: () => void; onSheet: (sheet: PlaceSheet) => void }) {
   const t = useT()
-  const edit = usePlaceStore((s) => s.edit)
   const setPinned = usePlaceStore((s) => s.setPinned)
   const order = useSettingsStore((s) => s.placeActions)
   const setSettings = useSettingsStore((s) => s.set)
@@ -206,8 +224,8 @@ function PlaceQuickActions({ place, onLocate, onSheet }: { place: Place; onLocat
   const text = () => [place.name, ...(located ? locationLines(place.location!, t.locale) : []), place.phone, place.website].map((v) => v.trim()).filter(Boolean).join('\n')
   const buttons: Record<PlaceAction, QuickButton> = {
     place: { emoji: '\u{1F4CD}', label: located ? t('place.directions') : t('qa.add_short'), listLabel: located ? undefined : t('nlink.location_label'), muted: !located, onClick: () => (maps ? go(maps, true) : onLocate()) },
-    call: { emoji: '\u{1F4DE}', label: tel ? t('place.call') : t('qa.add_short'), listLabel: t('place.call'), muted: !tel, onClick: () => (tel ? go(`tel:${tel}`, false) : edit(place.id)) },
-    web: { emoji: '\u{1F310}', label: web ? t('place.website_open') : t('qa.add_short'), listLabel: t('place.website_open'), muted: !web, onClick: () => (web ? go(web, true) : edit(place.id)) },
+    call: { emoji: '\u{1F4DE}', label: tel ? t('place.call') : t('qa.add_short'), listLabel: t('place.call'), muted: !tel, onClick: () => (tel ? go(`tel:${tel}`, false) : onSheet('phone')) },
+    web: { emoji: '\u{1F310}', label: web ? t('place.website_open') : t('qa.add_short'), listLabel: t('place.website_open'), muted: !web, onClick: () => (web ? go(web, true) : onSheet('website')) },
     pin: {
       emoji: '\u{1F4CC}',
       label: place.pinnedAt ? t('todo.unpin') : t('todo.pin'),
