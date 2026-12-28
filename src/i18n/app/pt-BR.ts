@@ -722,8 +722,6 @@ export const appPtBR: Partial<Record<AppKey, string>> = {
   'lock.off_done': "Bloqueio por PIN desativado. O BlackBook abre sem PIN neste dispositivo.",
   'pref.opens_on_note': "A aba que o BlackBook mostra ao iniciar. Tocar duas vezes numa aba também a escolhe.",
   'view.name_placeholder': "Quem é?",
-  'more.label': "Mais",
-  'more.email': "Enviar e-mail",
   'more.add_email': "Adicionar e-mail",
   'more.pin': "Fixar em Adicionados por último",
   'more.unpin': "Desafixar de Adicionados por último",

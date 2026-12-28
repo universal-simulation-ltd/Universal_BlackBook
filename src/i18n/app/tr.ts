@@ -722,8 +722,6 @@ export const appTr: Partial<Record<AppKey, string>> = {
   'lock.off_done': "PIN kilidi kapatıldı. BlackBook bu cihazda PIN olmadan açılır.",
   'pref.opens_on_note': "BlackBook'un başlarken gösterdiği sekme. Bir sekmeye iki kez dokunmak da onu seçer.",
   'view.name_placeholder': "Kim?",
-  'more.label': "Daha fazla",
-  'more.email': "E-posta gönder",
   'more.add_email': "E-posta adresi ekle",
   'more.pin': "Son eklenenlere sabitle",
   'more.unpin': "Son eklenenlerden sabitlemeyi kaldır",

@@ -13,7 +13,6 @@ import { useBookStore } from '../stores/bookStore'
 import { useEffectiveTheme } from '../stores/themeStore'
 import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { CloseGlyph } from './Modal'
-import { BellGlyph, ContactMore, MoreRow } from './ContactMore'
 import { ReminderEditor, ReminderList } from './Reminders'
 import { LinkedNotes } from './NoteView'
 import { LinkedPlaces } from './PlaceLinks'
@@ -69,7 +68,6 @@ export function ContactView({ id }: { id: string }) {
   // Made a moment ago by New contact (bookStore.newContact): the name is typed
   // here, at the top of the clean view, rather than in the full form.
   const isFresh = useBookStore((s) => s.fresh === id)
-  const [more, setMore] = useState(false)
   const [remind, setRemind] = useState(false)
   const [locating, setLocating] = useState(false)
   const say = useNativeNav((s) => s.say)
@@ -223,14 +221,7 @@ export function ContactView({ id }: { id: string }) {
       )}
       {/* The quick actions (the phone app has them in the page's footer). */}
       {!kit && (
-        <WebContactActions
-          contact={contact}
-          onRemind={() => setRemind(true)}
-          onFineTune={() => {
-            flush()
-            edit(contact.id)
-          }}
-        />
+        <WebContactActions contact={contact} onRemind={() => setRemind(true)} />
       )}
       {contact.listOnly && listChips.length > 0 && (
         // Somebody who came in on a list and is not in Contacts — say so,
@@ -634,20 +625,6 @@ export function ContactView({ id }: { id: string }) {
           </button>
           <button
             type="button"
-            onClick={() => setMore(true)}
-            aria-label={t('more.label')}
-            aria-haspopup="dialog"
-            title={t('more.label')}
-            className="shrink-0 rounded-md px-2 py-1 text-slate-300 hover:bg-slate-800 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
-              <circle cx="5.5" cy="12" r="1.9" />
-              <circle cx="12" cy="12" r="1.9" />
-              <circle cx="18.5" cy="12" r="1.9" />
-            </svg>
-          </button>
-          <button
-            type="button"
             onClick={() => {
               flush()
               close(null)
@@ -675,23 +652,6 @@ export function ContactView({ id }: { id: string }) {
         {details}
       </div>
       {locationSheet}
-      {more && (
-          <ContactMore
-            contact={contact}
-            onClose={() => setMore(false)}
-            extraRows={(closeMore) => (
-              <MoreRow
-                icon={<BellGlyph />}
-                onClick={() => {
-                  closeMore()
-                  setRemind(true)
-                }}
-              >
-                {t('rem.add')}
-              </MoreRow>
-            )}
-          />
-        )}
         {remind && (
           <ReminderEditor
             onClose={() => setRemind(false)}

@@ -73,6 +73,12 @@ import { saveKeyLabel } from '../lib/saveKey'
  * of the section you are looking at and land somewhere else on the page,
  * mid-edit. Same reasoning as the `stashed` read above.
  *
+ * ⚠️ **Fine-tuning somebody on the website folds EVERYTHING, Name and Notes
+ * included, all shut** (James, 2026-12-28: "have everything in a collapsible
+ * menu, collapsed by default"). Each fold's header says what it holds, so
+ * nothing recorded is hidden. A field ticked in Customise starts open. The
+ * content split above is now only the blank form's.
+ *
  * Validation is now a NAME and nothing else (owner's call, 2026-08-30). It
  * used to be "a name or an email", which cannot survive email moving behind a
  * disclosure: the one field that could satisfy the rule was no longer on
@@ -83,6 +89,7 @@ import { saveKeyLabel } from '../lib/saveKey'
  */
 export function ContactForm({ id }: { id: string }) {
   const t = useT()
+  const kit = usePhoneKit()
   const contacts = useBookStore((s) => s.contacts)
   const saveContact = useBookStore((s) => s.saveContact)
   const removeContact = useBookStore((s) => s.removeContact)
@@ -143,12 +150,13 @@ export function ContactForm({ id }: { id: string }) {
   const [offering, setOffering] = useState(restorable)
   const [confirmDelete, setConfirmDelete] = useState(false)
   /** The folded fields opened, each on its own (2026-10-27: one fold per section, not one "More"). */
-  const [opened, setOpened] = useState<Extra[]>([])
+  const [opened, setOpened] = useState<Section[]>(() =>
+    !kit && existing ? EXTRAS.filter((k) => useSettingsStore.getState().shownFields.includes(k)) : [],
+  )
   /** Is Notes showing on its own, full screen? */
   const [notesFull, setNotesFull] = useState(false)
   const foldId = useId()
   const formId = useId()
-  const kit = usePhoneKit()
   /**
    * The Lists tab's Add new opens the Email list form here instead of a
    * person; a string is the open list's name. Read once, at mount, like
@@ -173,8 +181,10 @@ export function ContactForm({ id }: { id: string }) {
   // contact already ON a list shows it regardless, by the content rule above.
   // On the phone every field is a fold, filled or not (James, 2026-10-27: the
   // address of a contact that had one showed open with no fold), each saying
-  // what it holds while shut. The website keeps filled fields out in the open.
-  const allFolded = Boolean(kit)
+  // what it holds while shut. The website's Fine-tune is the same, with Name
+  // and Notes folded too (James, 2026-12-28); its blank form is not.
+  const foldAll = !kit && Boolean(existing)
+  const allFolded = Boolean(kit) || foldAll
   const hidden = EXTRAS.filter((k) => (allFolded || !pinned.includes(k)) && (k !== 'lists' || emailLists || pinned.includes(k)))
   // Rendered either side of Notes, in the order they were always in.
   const pinnedAbove = allFolded ? [] : pinned.filter((k) => ABOVE_NOTES.includes(k))
@@ -319,8 +329,12 @@ export function ContactForm({ id }: { id: string }) {
   }
 
   /** What a shut fold holds, on its header: "Guildford, Surrey". */
-  const summary = (k: Extra): string => {
+  const summary = (k: Section): string => {
     switch (k) {
+      case 'name':
+        return draft.name.trim()
+      case 'notes':
+        return draft.notes.trim().replace(/\s*\n\s*/g, ' ')
       case 'email':
         return draft.email.trim()
       case 'company':
@@ -340,6 +354,104 @@ export function ContactForm({ id }: { id: string }) {
           .join(', ')
       }
     }
+  }
+
+  const renderName = (folded = false) => (
+    <div>
+      <label className={folded ? 'sr-only' : label} htmlFor="cf-name">
+        {t('form.name')}
+      </label>
+      <span className={fieldWrap}>
+        <input
+          id="cf-name"
+          className={fieldInput}
+          value={draft.name}
+          onChange={(e) => patch({ name: e.target.value })}
+          placeholder="Sam Okonkwo"
+          autoFocus={autoFocusOK() && !onPage}
+          autoComplete="off"
+        />
+      </span>
+    </div>
+  )
+
+  const renderNotes = (folded = false) => (
+    <div>
+      {/* The label and its full-screen button share a row, and BOTH carry
+          the label's own `mb-1.5` rather than the row carrying it. Putting
+          the margin on the row and cancelling it on the label with `mb-0`
+          is the version that silently does nothing: Tailwind resolves a
+          conflict by CSS source order, not by the order of the class
+          string — the same trap that made the birthday year box full
+          width (see ui.tsx). */}
+      <div className="flex items-center justify-between gap-2">
+        <label className={folded ? 'sr-only' : label} htmlFor="cf-notes">
+          {t('form.notes')}
+        </label>
+        <button
+          type="button"
+          className={`${btnSubtle} mb-1.5 ml-auto flex items-center gap-1.5`}
+          onClick={() => setNotesFull(true)}
+        >
+          <ExpandGlyph />
+          {t('form.full_screen')}
+        </button>
+      </div>
+      <GrowingTextarea
+        id="cf-notes"
+        className={textareaCls}
+        // ⚠️ Seven rows, up from four (owner's request, 2026-09-11). Four
+        // was chosen to keep the pickers below it in reach on a phone;
+        // those pickers are now folded behind "More" on a blank form, so
+        // the room is there — and this is the field people came to write
+        // in. `resize-y` (textareaCls) still lets it be dragged taller,
+        // and the Full screen button above is the way out for a note that
+        // has grown past any row count.
+        rows={7}
+        value={draft.notes}
+        onChange={(e) => patch({ notes: e.target.value })}
+        placeholder={t('form.notes_placeholder')}
+      />
+    </div>
+  )
+
+  const sectionLabel = (k: Section): string =>
+    k === 'name' ? t('form.name') : k === 'notes' ? t('form.notes') : k === 'lists' ? t('form.add_to_list') : fieldLabel(k)
+
+  /** One section behind its own header, which says what it holds while shut. */
+  const renderFold = (k: Section) => {
+    const open = opened.includes(k)
+    return (
+      <div key={k} className="rounded-lg border border-slate-800">
+        <button
+          type="button"
+          onClick={() => setOpened((o) => (open ? o.filter((x) => x !== k) : [...o, k]))}
+          aria-expanded={open}
+          aria-controls={`${foldId}-${k}`}
+          className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-slate-800/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+        >
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className="shrink-0 text-sm font-medium text-slate-300">{sectionLabel(k)}</span>
+            {!open && summary(k) && <span className="min-w-0 truncate text-sm text-slate-500">{summary(k)}</span>}
+          </span>
+          <svg
+            viewBox="0 0 16 16"
+            className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden
+          >
+            <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        {open && (
+          <div id={`${foldId}-${k}`} className="px-3 pb-3">
+            {k === 'name' ? renderName(true) : k === 'notes' ? renderNotes(true) : renderExtra(k, true)}
+          </div>
+        )}
+      </div>
+    )
   }
 
   const submit = (e: FormEvent) => {
@@ -432,64 +544,11 @@ export function ContactForm({ id }: { id: string }) {
           </div>
         )}
 
-        <div>
-          <label className={label} htmlFor="cf-name">
-            {t('form.name')}
-          </label>
-          <span className={fieldWrap}>
-            <input
-              id="cf-name"
-              className={fieldInput}
-              value={draft.name}
-              onChange={(e) => patch({ name: e.target.value })}
-              placeholder="Sam Okonkwo"
-              autoFocus={autoFocusOK() && !onPage}
-              autoComplete="off"
-            />
-          </span>
-        </div>
+        {!foldAll && renderName()}
 
         {pinnedAbove.map((k) => renderExtra(k))}
 
-        {!onPage && (
-          <div>
-            {/* The label and its full-screen button share a row, and BOTH carry
-                the label's own `mb-1.5` rather than the row carrying it. Putting
-                the margin on the row and cancelling it on the label with `mb-0`
-                is the version that silently does nothing: Tailwind resolves a
-                conflict by CSS source order, not by the order of the class
-                string — the same trap that made the birthday year box full
-                width (see ui.tsx). */}
-            <div className="flex items-center justify-between gap-2">
-              <label className={label} htmlFor="cf-notes">
-                {t('form.notes')}
-              </label>
-              <button
-                type="button"
-                className={`${btnSubtle} mb-1.5 flex items-center gap-1.5`}
-                onClick={() => setNotesFull(true)}
-              >
-                <ExpandGlyph />
-                {t('form.full_screen')}
-              </button>
-            </div>
-            <GrowingTextarea
-              id="cf-notes"
-              className={textareaCls}
-              // ⚠️ Seven rows, up from four (owner's request, 2026-09-11). Four
-              // was chosen to keep the pickers below it in reach on a phone;
-              // those pickers are now folded behind "More" on a blank form, so
-              // the room is there — and this is the field people came to write
-              // in. `resize-y` (textareaCls) still lets it be dragged taller,
-              // and the Full screen button above is the way out for a note that
-              // has grown past any row count.
-              rows={7}
-              value={draft.notes}
-              onChange={(e) => patch({ notes: e.target.value })}
-              placeholder={t('form.notes_placeholder')}
-            />
-          </div>
-        )}
+        {!foldAll && !onPage && renderNotes()}
 
         {pinnedBelow.map((k) => renderExtra(k))}
 
@@ -500,40 +559,7 @@ export function ContactForm({ id }: { id: string }) {
             hold tabbable children in some engines. */}
         {hidden.length > 0 && (
           <div className="space-y-2">
-            {hidden.map((k) => {
-              const open = opened.includes(k)
-              return (
-                <div key={k} className="rounded-lg border border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => setOpened((o) => (open ? o.filter((x) => x !== k) : [...o, k]))}
-                    aria-expanded={open}
-                    aria-controls={`${foldId}-${k}`}
-                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-slate-800/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-                  >
-                    <span className="flex min-w-0 items-baseline gap-2">
-                      <span className="shrink-0 text-sm font-medium text-slate-300">{k === 'lists' ? t('form.add_to_list') : fieldLabel(k)}</span>
-                      {!open && summary(k) && <span className="min-w-0 truncate text-sm text-slate-500">{summary(k)}</span>}
-                    </span>
-                    <svg
-                      viewBox="0 0 16 16"
-                      className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      aria-hidden
-                    >
-                      <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                  {open && (
-                    <div id={`${foldId}-${k}`} className="px-3 pb-3">
-                      {renderExtra(k, true)}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
+            {(foldAll ? ALL_SECTIONS.filter((k) => k === 'name' || k === 'notes' || hidden.includes(k)) : hidden).map(renderFold)}
           </div>
         )}
 
@@ -667,6 +693,9 @@ export function ContactForm({ id }: { id: string }) {
 // Customise section in Tune this app shares.
 const EXTRAS = FORM_FIELDS
 type Extra = FormField
+/** Everything Fine-tune folds on the website, in the form's order. */
+type Section = Extra | 'name' | 'notes'
+const ALL_SECTIONS: readonly Section[] = ['name', ...ABOVE_NOTES, 'notes', ...EXTRAS.filter((k) => !ABOVE_NOTES.includes(k))]
 
 function SlidersGlyph() {
   return (

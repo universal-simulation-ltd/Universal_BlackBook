@@ -722,8 +722,6 @@ export const appDe: Partial<Record<AppKey, string>> = {
   'lock.off_done': "PIN-Sperre ausgeschaltet. BlackBook öffnet sich auf diesem Gerät ohne PIN.",
   'pref.opens_on_note': "Der Tab, den BlackBook beim Start zeigt. Ein Doppeltipp auf einen Tab wählt ihn auch.",
   'view.name_placeholder': "Wer ist es?",
-  'more.label': "Mehr",
-  'more.email': "E-Mail schreiben",
   'more.add_email': "E-Mail-Adresse hinzufügen",
   'more.pin': "An „Zuletzt hinzugefügt“ anheften",
   'more.unpin': "Von „Zuletzt hinzugefügt“ lösen",

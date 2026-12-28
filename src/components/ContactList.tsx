@@ -575,8 +575,11 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
           )}
           {/* A carousel: on a phone the next card shows at the edge, which is
               what says it swipes; from sm the cards are the width of the
-              list's own columns. A lone card fills the phone's width. */}
-          <ul className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain p-px [scrollbar-width:none] sm:[scrollbar-width:thin] [&::-webkit-scrollbar]:hidden sm:[&::-webkit-scrollbar]:block">
+              list's own columns. A lone card fills the phone's width. The
+              orange ring is drawn outside the card, so the row has 4px of room
+              all round and snaps short of its edge by as much (scroll-p-1):
+              without it a snapped card lost that side of its ring. */}
+          <ul className="-m-1 flex snap-x snap-mandatory scroll-p-1 gap-2 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] sm:[scrollbar-width:thin] [&::-webkit-scrollbar]:hidden sm:[&::-webkit-scrollbar]:block">
             {topCards.map(({ c, label }) => (
               <li
                 key={c.id}

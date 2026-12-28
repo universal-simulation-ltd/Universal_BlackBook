@@ -722,8 +722,6 @@ export const appFr: Partial<Record<AppKey, string>> = {
   'lock.off_done': "Verrou par PIN désactivé. BlackBook s’ouvre sans PIN sur cet appareil.",
   'pref.opens_on_note': "L’onglet que BlackBook affiche au démarrage. Toucher deux fois un onglet le choisit aussi.",
   'view.name_placeholder': "Qui est-ce ?",
-  'more.label': "Plus",
-  'more.email': "Envoyer un e-mail",
   'more.add_email': "Ajouter une adresse e-mail",
   'more.pin': "Épingler dans Derniers ajouts",
   'more.unpin': "Désépingler de Derniers ajouts",

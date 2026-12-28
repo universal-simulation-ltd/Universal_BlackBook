@@ -46,6 +46,7 @@ export function QuickActions<K extends string>({
   label,
   status,
   footer = false,
+  extra = [],
 }: {
   buttons: Record<K, QuickButton>
   /** Every button this row can hold, in the order a "+" lists them. */
@@ -57,6 +58,8 @@ export function QuickActions<K extends string>({
   status?: string | null
   /** In the phone page's footer, at the bottom of the screen: no room of its own under it. */
   footer?: boolean
+  /** Jobs the "…" lists after the buttons but no place can hold (hide, delete). */
+  extra?: { id: string; label: string; onClick: () => void }[]
 }) {
   const t = useT()
   const kit = usePhoneKit()
@@ -282,7 +285,7 @@ export function QuickActions<K extends string>({
             rest, once, without putting it in the row. A real <select> laid
             over it, as on a "+", so the phone's own list opens. Not a slot:
             it never moves, and nothing drops on it. */}
-        {hidden.length > 0 && (
+        {hidden.length + extra.length > 0 && (
           <label
             data-qa="more"
             title={t('qa.more')}
@@ -306,7 +309,7 @@ export function QuickActions<K extends string>({
               value=""
               disabled={Boolean(drag) || settling}
               onChange={(e) => {
-                const pick = e.target.value as K
+                const pick = e.target.value
                 e.target.value = ''
                 // Shut the phone's own list before what was picked opens, so a
                 // drawer (Tags) rises alone and closing it leaves nothing
@@ -314,7 +317,9 @@ export function QuickActions<K extends string>({
                 // already be closed"). Run straight away, not after a tick: a
                 // photo picker needs the tap that chose it.
                 e.target.blur()
-                if (pick) buttons[pick].onClick()
+                const other = extra.find((x) => `extra:${x.id}` === pick)
+                if (other) other.onClick()
+                else if (pick) buttons[pick as K].onClick()
               }}
               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             >
@@ -324,6 +329,11 @@ export function QuickActions<K extends string>({
               {hidden.map((k) => (
                 <option key={k} value={k}>
                   {buttons[k].listLabel ?? buttons[k].label}
+                </option>
+              ))}
+              {extra.map((x) => (
+                <option key={x.id} value={`extra:${x.id}`}>
+                  {x.label}
                 </option>
               ))}
             </select>

@@ -785,8 +785,6 @@ export const appEn = {
   'lock.off_done': "PIN lock turned off. BlackBook opens without a PIN on this device.",
   'pref.opens_on_note': "The tab BlackBook shows when it starts. Double-tapping a tab chooses it too.",
   'view.name_placeholder': "Who is it?",
-  'more.label': "More",
-  'more.email': "Email",
   'more.add_email': "Add email address",
   'more.pin': "Pin to Last added",
   'more.unpin': "Unpin from Last added",
