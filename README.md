@@ -393,7 +393,8 @@ The families somebody is in show among their details, under the address.
 at the top of their page. A new one takes the old one's place. It is kept at
 most 800 px across as a JPEG (`PORTRAIT_*` in `src/lib/photos.ts`), without the
 camera's location data. Places, notes and to-dos keep up to six at 1600 px; a
-place's first is its picture in the list. Photos are never in a backup file.
+place's first is its picture in the list. Photos go in a backup file
+only when **Include photos** is ticked (`src/lib/photoBackup.ts`; 40 MB at most).
 
 ### Places: comments, people and notes
 
@@ -543,7 +544,9 @@ Adding matches people and to-dos by id and keeps the copy edited last; the same
 person under a different id (name plus email or phone) is never added twice,
 and tags of the same name become one, so opening the same backup twice adds
 nothing. This is how a book moves to another device or is kept safe without an
-account. Signed in with the online copy on, what a backup brings in is synced
+account. **Include photos** (off to start with) puts the photos in too: adding only
+adds the ones not here, replacing makes each record's photos the file's, and a
+file without them leaves this device's alone. Signed in with the online copy on, what a backup brings in is synced
 like any other edit.
 
 > **Password by default.** A backup asks for a password unless **Export without

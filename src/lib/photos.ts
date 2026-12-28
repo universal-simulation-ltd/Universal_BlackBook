@@ -9,8 +9,9 @@
 // somebody's only copy of their book with it. A second database is created
 // from nothing, upgrades nothing, and can be lost or cleared without touching
 // a single contact, to-do or note. It also keeps photos out of everything that
-// reads `blackbook`: the end-to-end encrypted online copy (syncStore) and the
-// backup file (lib/backup.ts) never see them, so nothing here is ever uploaded.
+// reads `blackbook`, the end-to-end encrypted online copy (syncStore) included.
+// They leave only by photo sync (photoSync.ts, listed accounts), or in a backup
+// file when the person ticks Include photos (photoBackup.ts, 2026-12-28).
 //
 // A photo belongs to an OWNER key (photoOwner below): the record's kind and
 // id. The records themselves carry nothing about photos, so a to-do synced to
@@ -341,6 +342,19 @@ export async function shrinkPhoto(file: Blob, portrait = false): Promise<{ blob:
   } finally {
     source.close()
   }
+}
+
+/**
+ * A photo from a backup file: it must open as a picture, and one bigger than
+ * the app keeps is shrunk like any other. Kept byte for byte otherwise, so
+ * saving and opening again never wears it down. Throws if it will not open.
+ */
+export async function checkPhoto(blob: Blob, portrait = false): Promise<{ blob: Blob; width: number; height: number }> {
+  const { width, height, close } = await decode(blob)
+  close()
+  if (!width || !height) throw new Error('empty picture')
+  if (Math.max(width, height) > (portrait ? PORTRAIT_MAX_EDGE : PHOTO_MAX_EDGE)) return shrinkPhoto(blob, portrait)
+  return { blob, width, height }
 }
 
 async function decode(file: Blob): Promise<{ image: CanvasImageSource; width: number; height: number; close: () => void }> {

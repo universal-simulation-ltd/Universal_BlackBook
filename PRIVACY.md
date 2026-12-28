@@ -19,7 +19,7 @@ us and is locked with a password unless you choose not to.
 | What | Where it happens | The code |
 |---|---|---|
 | Your contacts, tags, notes and to-dos | IndexedDB, storage inside your own browser or the phone app | [`src/lib/store.ts`](src/lib/store.ts) |
-| Photos on to-dos, checklist lines, places, notes, people and families | IndexedDB on this device, in a database of their own (`blackbook-photos`); shrunk and re-encoded as they come in, so no location or camera details are kept. Never in a backup file. They leave the device only with photo sync (below) | [`src/lib/photos.ts`](src/lib/photos.ts) |
+| Photos on to-dos, checklist lines, places, notes, people and families | IndexedDB on this device, in a database of their own (`blackbook-photos`); shrunk and re-encoded as they come in, so no location or camera details are kept. They leave the device only with photo sync (below), or in a backup file you save with **Include photos** ticked | [`src/lib/photos.ts`](src/lib/photos.ts) |
 | Asking the browser not to evict it | your browser | [`src/lib/persist.ts`](src/lib/persist.ts) |
 | The PIN lock | your device; a slow digest of the PIN is stored, never the PIN | [`src/lib/lock.ts`](src/lib/lock.ts) |
 | Backup file (save and open) | your device; saving is a file download, or the share sheet on a phone | [`src/lib/backup.ts`](src/lib/backup.ts), [`src/components/BackupSection.tsx`](src/components/BackupSection.tsx) |
@@ -121,7 +121,8 @@ belong to. Deleting a photo, or the thing it is on, deletes its online copy;
 them all. See [`src/lib/photoSync.ts`](src/lib/photoSync.ts) and
 universal-platform migration `0352_blackbook_photo_sync.sql`.
 
-Every other account keeps its photos on the device only.
+Every other account keeps its photos on the device only, unless you put them in
+a backup file (below).
 
 ### 2. A backup file you save
 
@@ -142,6 +143,9 @@ to us, and no account is needed.
 - **Opening a file is a copy onto this device.** You choose **Add to what's
   here** or **Replace everything**. Every field in the file is checked before
   it is used ([`src/lib/backup.ts`](src/lib/backup.ts), `parseBackup`).
+- **Photos are in it only if you tick Include photos.** They are then encrypted,
+  or not, like the rest of the file. Each is checked to be a picture before it
+  is kept ([`src/lib/photoBackup.ts`](src/lib/photoBackup.ts)).
 - **Your PIN is never in a backup file.** It belongs to the device.
 
 ---

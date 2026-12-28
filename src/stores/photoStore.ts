@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { Capacitor } from '@capacitor/core'
 import { addPhoto, deletePhoto, isPortrait, liveOwners, PHOTO_BIN_MS, photoCounts, purgeBinned, restorePhoto, shrinkPhoto, sweepPhotos, type Photo } from '../lib/photos'
 import { currentT } from '../i18n'
+import { commitPhotos, type PhotoPlan } from '../lib/photoBackup'
 import { photosChanged } from '../lib/photoOnline'
 import { useTodoStore } from './todoStore'
 import { usePlaceStore } from './placeStore'
@@ -36,10 +37,15 @@ interface PhotoState {
   /** Delete one at once; resolves to it, for Undo. */
   remove: (id: string) => Promise<Photo | null>
   restore: (photo: Photo) => Promise<void>
+  /** A backup's photos (lib/photoBackup.ts), once every list is as the backup leaves it. */
+  fromBackup: (plan: PhotoPlan) => Promise<void>
 }
 
 let started = false
-const loadLists = () => Promise.all([useTodoStore.getState().init(), usePlaceStore.getState().init(), useNoteStore.getState().init(), useBookStore.getState().init(), useFamilyStore.getState().init()])
+/** Every record that may have photos, as the lists are now. */
+export const liveNow = () =>
+  liveOwners({ todos: useTodoStore.getState().todos, places: usePlaceStore.getState().places, notes: useNoteStore.getState().notes, contacts: useBookStore.getState().contacts, families: useFamilyStore.getState().families })
+export const loadLists = () => Promise.all([useTodoStore.getState().init(), usePlaceStore.getState().init(), useNoteStore.getState().init(), useBookStore.getState().init(), useFamilyStore.getState().init()])
 let purgeTimer: ReturnType<typeof setTimeout> | undefined
 
 export const usePhotoStore = create<PhotoState>((set, get) => {
@@ -50,11 +56,14 @@ export const usePhotoStore = create<PhotoState>((set, get) => {
       /* no IndexedDB here: no photos */
     }
   }
-  const sweep = async () => {
+  // One at a time, each reading the lists as its turn comes: a slow sweep with
+  // an older list must never bin a photo whose record has since arrived.
+  let sweeping: Promise<void> = Promise.resolve()
+  const sweep = () => (sweeping = sweeping.then(sweepOnce))
+  const sweepOnce = async () => {
     if (![useTodoStore, usePlaceStore, useNoteStore, useBookStore, useFamilyStore].every((s) => s.getState().loaded)) return
-    const live = liveOwners({ todos: useTodoStore.getState().todos, places: usePlaceStore.getState().places, notes: useNoteStore.getState().notes, contacts: useBookStore.getState().contacts, families: useFamilyStore.getState().families })
     try {
-      if (await sweepPhotos(live)) {
+      if (await sweepPhotos(liveNow())) {
         await refresh()
         clearTimeout(purgeTimer)
         purgeTimer = setTimeout(
@@ -126,6 +135,16 @@ export const usePhotoStore = create<PhotoState>((set, get) => {
       await restorePhoto(photo)
       await refresh()
       photosChanged()
+    },
+    fromBackup: async (plan) => {
+      try {
+        await commitPhotos(plan)
+      } finally {
+        await loadLists()
+        await sweep()
+        await refresh()
+        photosChanged()
+      }
     },
   }
 })

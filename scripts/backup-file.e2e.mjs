@@ -114,6 +114,7 @@ try {
     }
   })
   const page = await context.newPage()
+  page.setDefaultTimeout(10_000)
   const consoleErrors = []
   page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()))
   page.on('pageerror', (e) => consoleErrors.push(String(e)))
@@ -123,21 +124,23 @@ try {
   })
 
   const heading = () => page.getByRole('heading', { name: 'Your BlackBook' }).waitFor()
+  // Advanced is a section of Tune this app (it was in the Actions menu until December 2026).
+  const tune = page.getByRole('dialog', { name: 'Tune this app' })
+  const openTune = async () => {
+    await page.getByRole('button', { name: 'Profile', exact: true }).click()
+    await page.getByText('Tune this app', { exact: true }).click()
+    await tune.waitFor()
+  }
   const openPanel = async () => {
-    await page.getByRole('button', { name: 'Actions · Profile' }).click()
-    const row = page.getByText('Backup & export', { exact: true })
-    // The Advanced section remembers being open, so only open it when shut.
-    if (!(await row.isVisible())) await page.getByRole('button', { name: 'Advanced' }).click()
-    await row.click()
+    await openTune()
+    await tune.getByText('Backup & export', { exact: true }).click()
     await page.getByRole('button', { name: 'Save a backup' }).waitFor()
   }
   // Opening a backup is Import ▸ Restore a BlackBook backup since 2026-10-26
   // (ImportPanel: "one door for everything coming in"); Backup & export only saves.
   const openRestore = async () => {
-    await page.getByRole('button', { name: 'Actions · Profile' }).click()
-    const row = page.getByText('Import', { exact: true })
-    if (!(await row.isVisible())) await page.getByRole('button', { name: 'Advanced' }).click()
-    await row.click()
+    await openTune()
+    await tune.getByText('Import', { exact: true }).click()
     await page.getByRole('button', { name: /Restore a BlackBook backup/ }).click()
     await page.getByRole('heading', { name: 'Restore a BlackBook backup' }).waitFor()
   }
@@ -177,18 +180,11 @@ try {
   // ── 2. Signed out: sign-in and Online backup are offered ───────────────────
   // Sign-in lives in Tune this app (the suite rule since 2026-10-26: "Signed
   // in = personalised; sign-in lives in Tune"), not in the Actions menu.
-  await page.getByRole('button', { name: 'Actions · Profile' }).click()
-  await page.getByText('Tune this app', { exact: true }).click()
-  const tune = page.getByRole('dialog', { name: 'Tune this app' })
+  await openTune()
   check(await tune.getByRole('button', { name: /^Sign in/ }).isVisible(), 'Tune this app offers sign-in to a signed-out visitor')
-  await page.keyboard.press('Escape')
-  await tune.waitFor({ state: 'hidden' })
-  await page.getByRole('button', { name: 'Actions · Profile' }).click()
-  const backupRow = page.getByText('Backup & export', { exact: true })
-  if (!(await backupRow.isVisible())) await page.getByRole('button', { name: 'Advanced' }).click()
-  const onlineRow = page.getByText('Online backup', { exact: true })
+  const onlineRow = tune.getByText('Online backup', { exact: true })
   check(await onlineRow.isVisible(), 'Advanced ▸ Online backup row is there')
-  check(await backupRow.isVisible(), 'Advanced ▸ Backup & export row is there')
+  check(await tune.getByText('Backup & export', { exact: true }).isVisible(), 'Advanced ▸ Backup & export row is there')
   await onlineRow.click()
   await page.getByRole('heading', { name: 'Online backup' }).waitFor()
   check(
@@ -322,7 +318,122 @@ try {
   check(await page.evaluate(() => window.__pwned === undefined && ({}).polluted === undefined), 'no script ran, no prototype polluted')
   check((await page.locator('img[src=x]').count()) === 0, 'the HTML in a name is shown as text, never rendered')
 
-  // ── 10. Nothing went to a server; the console stayed clean ─────────────────
+  // ── 10. Photos, only when asked for (2026-12-28) ───────────────────────────
+  // A real JPEG on Ada; `pad` bytes after its end make it heavy and still a picture.
+  const putPhotos = (rows) =>
+    page.evaluate(async (rows) => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 80, height: 60 })
+      canvas.getContext('2d').fillRect(5, 5, 40, 30)
+      const jpeg = await new Promise((r) => canvas.toBlob(r, 'image/jpeg'))
+      const db = await new Promise((r) => (indexedDB.open('blackbook-photos').onsuccess = (e) => r(e.target.result)))
+      const t = db.transaction('photos', 'readwrite')
+      for (const [id, owner, pad] of rows) t.objectStore('photos').put({ id, owner, blob: new Blob([jpeg, new Uint8Array(pad)], { type: 'image/jpeg' }), width: 80, height: 60, createdAt: 1e12 })
+      await new Promise((r) => (t.oncomplete = r))
+      db.close()
+    }, rows)
+  const readPhotos = () =>
+    page.evaluate(async () => {
+      const db = await new Promise((r) => (indexedDB.open('blackbook-photos').onsuccess = (e) => r(e.target.result)))
+      const rows = await new Promise((r) => (db.transaction('photos').objectStore('photos').getAll().onsuccess = (e) => r(e.target.result)))
+      db.close()
+      return rows.map((p) => ({ id: p.id, owner: p.owner, size: p.blob.size, binned: Boolean(p.binnedAt), synced: Boolean(p.syncedAt) }))
+    })
+  const wipe = async () => {
+    await page.evaluate(() =>
+      Promise.all(['blackbook', 'blackbook-photos'].map((n) => new Promise((r) => { const q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = () => r() }))),
+    )
+    await page.reload()
+    await page.getByText('Your book is empty').waitFor()
+  }
+  const saveAs = async (name, password) => {
+    if (password) {
+      await page.locator('#backup-password').fill(password)
+      await page.locator('#backup-password-repeat').fill(password)
+    }
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()])
+    const path = join(tmp, name)
+    await dl.saveAs(path)
+    return path
+  }
+  const tick = () => page.getByRole('checkbox', { name: /Include photos/ })
+  const restore = async (path, how, password) => {
+    await openRestore()
+    await picker().setInputFiles(path)
+    if (password) {
+      await page.locator('#backup-open-password').fill(password)
+      await page.getByRole('button', { name: 'Open', exact: true }).click()
+    }
+    await page.getByText(/This backup, saved/).waitFor()
+    const holds = await page.getByText(/This backup, saved/).innerText()
+    await page.getByRole('button', { name: how }).click()
+    if (how === 'Replace everything') await page.getByRole('button', { name: how }).click()
+    await page.getByRole('heading', { name: 'Restore a BlackBook backup' }).waitFor({ state: 'hidden', timeout: 30000 })
+    await page.waitForTimeout(700)
+    return holds
+  }
+
+  await page.reload()
+  await heading()
+  await openPanel()
+  check((await tick().count()) === 0, 'no photos: no Include photos')
+  await closePanel()
+  await putPhotos([['p-ada', 'contact:c-ada', 0], ['p-todo', 'todo:d-ring', 0]])
+  await page.reload()
+  await heading()
+  await openPanel()
+  await tick().waitFor()
+  check(!(await tick().isChecked()), 'Include photos is there and off to start with')
+  const before = await readPhotos()
+  await plainChip.click()
+  check(!('photos' in JSON.parse(readFileSync(await saveAs('without.json'), 'utf8')).data), 'unticked: no photos in the file')
+  await tick().check()
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
+  const photoPlain = await saveAs('photos-plain.json')
+  check(JSON.parse(readFileSync(photoPlain, 'utf8')).data.photos.length === 2, 'ticked: both photos are in the file')
+  await encryptedChip.click()
+  const photoLocked = await saveAs('photos-locked.json', 'correct horse')
+  await closePanel()
+
+  await wipe()
+  const holds = await restore(photoLocked, 'Replace everything', 'correct horse')
+  check(/2 photos/.test(holds), 'the file says it holds 2 photos')
+  let photos = await readPhotos()
+  const same = (rows) => JSON.stringify(rows) === JSON.stringify(before)
+  check(same(photos) && photos.every((p) => !p.binned && !p.synced), 'encrypted, onto an empty device: both back, same size, not binned, not marked synced')
+  await page.reload()
+  await heading()
+  check(await page.locator('img[src^="blob:"]').first().waitFor({ timeout: 5000 }).then(() => true, () => false), "Ada's photo is on her card after a reload")
+  await restore(photoPlain, "Add to what's here")
+  check(same(await readPhotos()), 'the same photos added again: nothing new')
+  await wipe()
+  await restore(photoPlain, "Add to what's here")
+  check(same(await readPhotos()), 'plain, added to an empty device: both back')
+
+  const badPhotos = join(tmp, 'bad-photos.json')
+  const envelope = JSON.parse(readFileSync(photoPlain, 'utf8'))
+  envelope.data.photos = [{ id: 'evil', owner: 'contact:c-ada', createdAt: 1, jpeg: '/9j/not/a/picture' }, { id: 'svg', owner: 'todo:d-ring', createdAt: 1, jpeg: 'PHN2Zz4=' }]
+  writeFileSync(badPhotos, JSON.stringify(envelope))
+  await restore(badPhotos, 'Replace everything')
+  photos = await readPhotos()
+  check(!photos.some((p) => p.id === 'evil' || p.id === 'svg') && photos.some((p) => p.id === 'p-ada'), 'a fake picture is not kept, and Ada keeps the one she had')
+
+  // 27 MB: over the 40 MB cap encrypted (48), under it plain (36), which must open again.
+  await putPhotos([1, 2, 3, 4, 5, 6].map((i) => [`big-${i}`, 'todo:d-done', 4.5 * 1024 * 1024]))
+  await page.reload()
+  await heading()
+  await openPanel()
+  await tick().check()
+  await page.locator('#backup-password').fill('x')
+  await page.locator('#backup-password-repeat').fill('x')
+  check((await page.getByText(/too big to open again/).isVisible()) && (await page.getByRole('button', { name: 'Save a backup' }).isDisabled()), 'a file that could not be opened again is not saved')
+  await plainChip.click()
+  const big = await saveAs('big.json')
+  await closePanel()
+  await wipe()
+  await restore(big, 'Replace everything')
+  check((await readPhotos()).filter((p) => p.id.startsWith('big-') && !p.binned).length === 6, `a ${Math.round(readFileSync(big).length / 1048576)} MB backup opens again, photos and all`)
+
+  // ── 11. Nothing went to a server; the console stayed clean ─────────────────
   check(!requests.some((u) => /blackbook_vaults/.test(u)), `signed out, nothing touched the vault (${requests.length} off-site requests)`)
   check(consoleErrors.length === 0, `no console errors${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`)
 } catch (e) {

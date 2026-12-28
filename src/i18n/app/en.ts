@@ -32,6 +32,8 @@ export const appEn = {
   'c.notes_other': '{count} notes',
   'c.tags_one': '{count} tag',
   'c.tags_other': '{count} tags',
+  'c.photos_one': "{count} photo",
+  'c.photos_other': "{count} photos",
   'c.places_one': "{count} place",
   'c.places_other': "{count} places",
 
@@ -279,7 +281,11 @@ export const appEn = {
 
   // ── Backup file ───────────────────────────────────────────────────────────
   'bk.title': "Backup file",
-  'bk.body': "Everything in BlackBook in one file: people with every field, tags and lists, to-dos, notes and your Tune this app choices. Open it on any device to bring the book back. Nothing is sent anywhere. Photos stay on this device and are not in the file.",
+  'bk.body': "Everything in BlackBook in one file: people with every field, tags and lists, to-dos, notes and your Tune this app choices. Open it on any device to bring the book back. Nothing is sent anywhere. Photos are in the file only if you included them when saving.",
+  'bk.photos': "Include photos",
+  'bk.photos_note': "{photos}, about {size} in the file",
+  'bk.photos_too_big': "With its photos this backup would be over {max}, too big to open again. Leave the photos out.",
+  'bk.photos_added': "added {photos}",
   'bk.encrypted': "Encrypted",
   'bk.plain': "Plain",
   'bk.password': "Password",

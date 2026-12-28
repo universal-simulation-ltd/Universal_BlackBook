@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PickChip } from './SuiteChips'
 import { Capacitor } from '@capacitor/core'
-import { TRANSFER_ACCEPT, transferErrorText, useFileDrop, useLanguage, type TransferErrorReason } from '@unisim/sdk'
+import { TRANSFER_ACCEPT, TRANSFER_MAX_BYTES, transferErrorText, useFileDrop, useLanguage, type TransferErrorReason } from '@unisim/sdk'
 import { saveBlob } from '@unisim/media/save'
 import { mergeBackup, openBackup, packBackup, tabsAfterAdding, type BackupData } from '../lib/backup'
+import { photosForBackup, photosWeight, preparePhotos, sizeInFile } from '../lib/photoBackup'
+import { liveOwners } from '../lib/photos'
+import { liveNow, loadLists, usePhotoStore } from '../stores/photoStore'
 import { useBookStore } from '../stores/bookStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useTodoStore } from '../stores/todoStore'
@@ -12,7 +15,7 @@ import { useRoutineStore } from '../stores/routineStore'
 import { useDinnerStore } from '../stores/dinnerStore'
 import { useFamilyStore } from '../stores/familyStore'
 import { useNoteStore } from '../stores/noteStore'
-import { btnDanger, btnGhost, btnPrimary, label, fieldInput, fieldWrap } from './ui'
+import { btnDanger, btnGhost, btnPrimary, checkboxCls, label, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK } from '../native/kit'
 import { useT, type Translator } from '../i18n'
 
@@ -39,10 +42,11 @@ type Step =
   | { kind: 'confirm-replace'; data: BackupData; exportedAt: string | null }
 
 /** "2 contacts, 1 to-do, 0 notes and 3 tags", in the language on screen. */
-function bookCounts(t: Translator, n: { contacts: number; todos: number; notes?: number; tags?: number }): string {
+function bookCounts(t: Translator, n: { contacts: number; todos: number; notes?: number; tags?: number; photos?: number }): string {
   const parts = [t.plural('c.contacts', n.contacts), t.plural('c.todos', n.todos)]
   if (n.notes !== undefined) parts.push(t.plural('c.notes', n.notes))
   if (n.tags !== undefined) parts.push(t.plural('c.tags', n.tags))
+  if (n.photos) parts.push(t.plural('c.photos', n.photos))
   return new Intl.ListFormat(t.locale, { type: 'conjunction' }).format(parts)
 }
 
@@ -64,13 +68,37 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState<string | null>(null)
 
+  // Photos are in the file only when ticked (James, 2026-12-28: "as option").
+  const [withPhotos, setWithPhotos] = useState(false)
+  const [photos, setPhotos] = useState({ count: 0, bytes: 0 })
+  const photoVersion = usePhotoStore((s) => s.version)
+  useEffect(() => {
+    let on = true
+    void loadLists()
+      .then(() => photosWeight(liveNow()))
+      .then((w) => on && setPhotos(w))
+      .catch(() => {
+        /* no IndexedDB here: no photos */
+      })
+    return () => {
+      on = false
+    }
+  }, [photoVersion])
+  const megabytes = (bytes: number) =>
+    new Intl.NumberFormat(t.locale, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }).format(Math.max(0.1, bytes / 1024 / 1024))
+  const includePhotos = withPhotos && photos.count > 0
+  const photosSize = sizeInFile(photos.bytes, protect)
+  // A file over the cap saves but never opens again, so it is not saved.
+  const tooBig = includePhotos && photosSize > TRANSFER_MAX_BYTES
+  const tooBigText = t('bk.photos_too_big', { max: megabytes(TRANSFER_MAX_BYTES) })
+
   const [step, setStep] = useState<Step>({ kind: 'idle' })
   const [filePassword, setFilePassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const mismatch = protect && repeat.length > 0 && password !== repeat
-  const canSave = !saving && (!protect || (password.length > 0 && password === repeat))
+  const canSave = !saving && !tooBig && (!protect || (password.length > 0 && password === repeat))
 
   const save = async () => {
     if (!canSave) return
@@ -91,6 +119,7 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
           routines: useRoutineStore.getState().routines,
           dinners: useDinnerStore.getState().dinners,
           families: useFamilyStore.getState().families,
+          ...(includePhotos ? { photos: await photosForBackup(liveNow()) } : {}),
           settings: { emailLists: settings.emailLists, todos: settings.todos, notes: settings.notes, places: settings.places, routines: settings.routines, shownFields: settings.shownFields, tabOrder: settings.tabOrder },
           view: useBookStore.getState().defaultView,
         },
@@ -100,6 +129,10 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
           platform: Capacitor.isNativePlatform() ? Capacitor.getPlatform() : 'web',
         },
       )
+      if (includePhotos && packed.blob.size > TRANSFER_MAX_BYTES) {
+        setError(tooBigText)
+        return
+      }
       saveBlob(packed.blob, packed.fileName)
       setSaved(protect ? t('bk.saved_protected', { file: packed.fileName }) : t('bk.saved', { file: packed.fileName }))
       setPassword('')
@@ -152,6 +185,10 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
       await Promise.all([useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init(), useFamilyStore.getState().init()])
       const settings = useSettingsStore.getState()
       if (mode === 'replace') {
+        // Decoded before anything is written, kept once every list is in place.
+        const plan = data.photos
+          ? await preparePhotos(data.photos, liveOwners({ todos: data.todos, places: data.places, notes: data.pages, contacts: data.contacts, families: data.families ?? useFamilyStore.getState().families }), 'replace')
+          : null
         await useTodoStore.getState().replace(data.todos)
         await useNoteStore.getState().replace(data.pages)
         // An older file has no templates (null) and leaves this device's alone.
@@ -164,8 +201,9 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
         if (data.settings) settings.set({ ...data.settings, places: data.settings.places !== false, routines: data.settings.routines !== false })
         await restoreBook(
           { contacts: data.contacts, tags: data.tags, view: data.view },
-          t('bk.opened', { text: bookCounts(t, { contacts: data.contacts.length, todos: data.todos.length, notes: data.pages.length }) }),
+          t('bk.opened', { text: bookCounts(t, { contacts: data.contacts.length, todos: data.todos.length, notes: data.pages.length, photos: data.photos?.length }) }),
         )
+        if (plan) await usePhotoStore.getState().fromBackup(plan)
       } else {
         const here = {
           contacts: useBookStore.getState().contacts,
@@ -179,6 +217,7 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
           families: useFamilyStore.getState().families,
         }
         const merged = mergeBackup(here, data)
+        const plan = data.photos?.length ? await preparePhotos(data.photos, liveOwners({ ...merged, notes: merged.pages }), 'merge') : null
         await usePlaceStore.getState().replace(merged.places)
         await useRoutineStore.getState().replace(merged.routines)
         await useDinnerStore.getState().replace(merged.dinners)
@@ -190,9 +229,12 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
         // whose tabs were never tuned; adding never hides one (lib/backup.ts).
         const tabs = tabsAfterAdding(settings, data)
         if (tabs) settings.set(tabs)
-        const bits = [merged.added > 0 ? t('bk.added', { count: merged.added }) : t('bk.nothing_new')]
+        const newPhotos = plan?.add.length ?? 0
+        const bits = merged.added > 0 ? [t('bk.added', { count: merged.added })] : newPhotos ? [] : [t('bk.nothing_new')]
         if (merged.updated > 0) bits.push(t('bk.updated', { count: merged.updated }))
+        if (newPhotos) bits.push(t('bk.photos_added', { photos: t.plural('c.photos', newPhotos) }))
         await restoreBook({ contacts: merged.contacts, tags: merged.tags }, t('bk.opened', { text: bits.join(', ') }))
+        if (plan) await usePhotoStore.getState().fromBackup(plan)
       }
       setStep({ kind: 'idle' })
       onDone()
@@ -205,7 +247,7 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
 
   const fileSummary = (data: BackupData, exportedAt: string | null) => {
     const when = exportedAt ? new Date(exportedAt) : null
-    const counts = bookCounts(t, { contacts: data.contacts.length, todos: data.todos.length, notes: data.pages.length, tags: data.tags.length })
+    const counts = bookCounts(t, { contacts: data.contacts.length, todos: data.todos.length, notes: data.pages.length, tags: data.tags.length, photos: data.photos?.length })
     return when && !Number.isNaN(when.getTime())
       ? t('bk.holds_dated', { date: when.toLocaleDateString(t.locale, { day: 'numeric', month: 'short', year: 'numeric' }), counts })
       : t('bk.holds', { counts })
@@ -274,6 +316,16 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
             {mismatch && <p className="text-xs text-rose-300 sm:col-span-2">{t('bk.mismatch')}</p>}
           </div>
         )}
+        {photos.count > 0 && (
+          <label className="flex items-start gap-2 text-sm text-slate-300">
+            <input type="checkbox" className={`${checkboxCls} mt-0.5`} checked={withPhotos} onChange={(e) => setWithPhotos(e.target.checked)} />
+            <span>
+              {t('bk.photos')}
+              <span className="block text-xs text-slate-500">{t('bk.photos_note', { photos: t.plural('c.photos', photos.count), size: megabytes(photosSize) })}</span>
+            </span>
+          </label>
+        )}
+        {tooBig && <p className="text-xs text-rose-300">{tooBigText}</p>}
         <button type="button" className={btnPrimary} onClick={() => void save()} disabled={!canSave}>
           {saving ? t('bk.saving') : t('bk.save')}
         </button>
@@ -375,7 +427,7 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
         {step.kind === 'confirm-replace' && (
           <div className="space-y-2 rounded-xl border border-rose-900/60 bg-rose-950/30 px-3 py-2.5">
             <p className="text-sm text-rose-200">
-              {t('bk.replace_warning', { counts: bookCounts(t, { contacts: contacts.length, todos: todos.length, notes: pages.length, tags: tags.length }) })}
+              {t('bk.replace_warning', { counts: bookCounts(t, { contacts: contacts.length, todos: todos.length, notes: pages.length, tags: tags.length, photos: step.data.photos ? photos.count : 0 }) })}
             </p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btnDanger} disabled={busy} onClick={() => void apply(step.data, 'replace')}>

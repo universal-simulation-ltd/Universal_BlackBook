@@ -11,7 +11,7 @@
 // EVERYTHING the app keeps about the book, so a backup brings back exactly
 // what was there, which a CSV cannot (it has no to-dos and no lists' own tags).
 //
-//   { contacts, tags, todos, pages, settings, view }
+//   { contacts, tags, todos, pages, settings, view, photos? }
 //
 // Schema 4 (2026-10-25, evening): a location is Place / Street / City /
 // County / Country (lib/geo.ts) on notes (`location`, was `place` with
@@ -37,8 +37,8 @@
 // ⚠️ A backup file is UNTRUSTED. Anyone can hand-edit one or make one from
 // scratch, so `parseBackup` checks every field it keeps: types, lengths, array
 // caps, ids, dates, colours. Nothing from a file is ever rendered as HTML (the
-// app renders text through React only), and BlackBook keeps no photos, so
-// there are no image bytes to check.
+// app renders text through React only). Photos, in the file only when asked for,
+// have their own checks (lib/photoBackup.ts).
 
 import { packTransfer, readTransfer, type PackedTransfer, type TransferErrorReason } from '@unisim/sdk'
 import { isValidBirthday } from './birthday'
@@ -51,6 +51,7 @@ import { mergePlaces, toPlaces, type Place } from './places'
 import { mergeRoutines, ROUTINE_LIMITS, toRoutines, type Routine } from './routines'
 import { DINNER_LIMITS, mergeDinners, toDinners, type Dinner } from './dinners'
 import { FAMILY_LIMITS, mergeFamilies, toFamilies, type Family } from './families'
+import { parsePhotos, type BackupPhoto } from './photoBackup'
 import { toReminders } from './reminders'
 import { isPattern } from './patterns'
 import { normaliseOrder, type Tab } from './tabs'
@@ -93,6 +94,8 @@ export interface BackupData {
   dinners?: Dinner[] | null
   /** The families (2026-12-28). Absent or null for an older file, which says nothing about them. */
   families?: Family[] | null
+  /** The photos, when Include photos was ticked (2026-12-28). Absent or null: the file says nothing about them. */
+  photos?: BackupPhoto[] | null
   settings: BackupSettings | null
   view: View | null
 }
@@ -134,6 +137,7 @@ export interface BackupSource {
   routines: Routine[]
   dinners?: Dinner[]
   families?: Family[]
+  photos?: BackupPhoto[]
   settings: BackupSettings
   view: View
 }
@@ -150,6 +154,7 @@ export function backupData(src: BackupSource): BackupData {
     routines: src.routines.map((r) => ({ ...r })),
     ...(src.dinners ? { dinners: src.dinners.map((d) => ({ ...d })) } : {}),
     ...(src.families ? { families: src.families.map((f) => ({ ...f, contactIds: [...f.contactIds] })) } : {}),
+    ...(src.photos ? { photos: src.photos } : {}),
     settings: {
       emailLists: src.settings.emailLists,
       todos: src.settings.todos,
@@ -271,7 +276,7 @@ function parseTag(raw: unknown): Tag | null {
   }
 }
 
-function parseContact(raw: unknown, known: Set<string>): Contact | null {
+function parseContact(raw: unknown, known: Set<string>, pictured: Set<string>): Contact | null {
   if (!isRecord(raw)) return null
   const contactId = id(raw.id)
   if (!contactId) return null
@@ -281,8 +286,9 @@ function parseContact(raw: unknown, known: Set<string>): Contact | null {
   const company = optStr(raw.company, LIMITS.company)
   const address = optStr(raw.address, LIMITS.address)
   const notes = str(raw.notes, LIMITS.notes)
-  // A record with nothing in it at all is junk, not a person.
-  if (![name, email, phone, company ?? '', address ?? '', notes].some((v) => v.trim())) return null
+  // A record with nothing in it at all is junk, not a person — unless there
+  // is a photo of them.
+  if (!pictured.has(`contact:${contactId}`) && ![name, email, phone, company ?? '', address ?? '', notes].some((v) => v.trim())) return null
   // ⚠️ A missing or impossible time reads as the OLDEST, never as now: in
   // "Add to what's here" the newer edit wins, and an undated record from a
   // file must not beat a real edit made on this device.
@@ -438,10 +444,13 @@ export function parseBackup(raw: unknown): BackupData | null {
     if (t?.kind === 'list') t.tagIds = ids(r.tagIds, plain)
   })
 
+  const photos = parsePhotos(raw.photos)
+  const pictured = new Set(photos?.map((p) => p.owner))
+
   const contacts: Contact[] = []
   const seen = new Set<string>()
   for (const r of raw.contacts) {
-    const c = parseContact(r, tagIds)
+    const c = parseContact(r, tagIds, pictured)
     if (c && !seen.has(c.id)) {
       contacts.push(c)
       seen.add(c.id)
@@ -485,7 +494,7 @@ export function parseBackup(raw: unknown): BackupData | null {
   if (Array.isArray(raw.families) && raw.families.length > FAMILY_LIMITS.families) return null
   const families = Array.isArray(raw.families) ? toFamilies(raw.families) : null
 
-  return { contacts, tags, todos, pages, templates, places, routines, dinners, families, settings: parseSettings(raw.settings), view: parseView(raw.view, tagIds) }
+  return { contacts, tags, todos, pages, templates, places, routines, dinners, families, photos, settings: parseSettings(raw.settings), view: parseView(raw.view, tagIds) }
 }
 
 // ── Merging ──────────────────────────────────────────────────────────────────
