@@ -385,6 +385,16 @@ linked to it (`PeopleCards.tsx`). Somebody can be in more than one. Families
 sync and back up like places; one changed on two devices keeps everybody from
 both sides.
 
+The families somebody is in show among their details, under the address.
+
+### A photo of a person, a family or a place
+
+📷 on a person, "Add a photo" on a family: **one each**, drawn on their card and
+at the top of their page. A new one takes the old one's place. It is kept at
+most 800 px across as a JPEG (`PORTRAIT_*` in `src/lib/photos.ts`), without the
+camera's location data. Places, notes and to-dos keep up to six at 1600 px; a
+place's first is its picture in the list. Photos are never in a backup file.
+
 ### Places: comments, people and notes
 
 Tap a place and its page opens: Directions, Call and Website, the address, its

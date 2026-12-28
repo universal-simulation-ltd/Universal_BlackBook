@@ -8,6 +8,8 @@ import { listIdsOf } from '../lib/lists'
 import { useTodoStore } from './todoStore'
 import { usePlaceStore } from './placeStore'
 import { useNoteStore } from './noteStore'
+import { usePhotoStore } from './photoStore'
+import { photoOwner } from '../lib/photos'
 import { nextSwatch, SWATCHES } from '../lib/palette'
 import type { Pattern } from '../lib/patterns'
 import { hasLocation, locationText, type Location } from '../lib/geo'
@@ -353,10 +355,11 @@ export const useBookStore = create<BookState>((set, get) => ({
     // really made: it goes, rather than leaving an "Unnamed" card behind.
     if (fresh && fresh === viewing && id !== fresh) {
       const c = contacts.find((x) => x.id === fresh)
-      // Put in a family or linked to a place already: kept, and written down
+      // Put in a family, linked to a place or given a photo already: kept, and written down
       // now, as an empty one is not when it is made.
       const linked =
-        useFamilyStore.getState().families.some((f) => f.contactIds.includes(fresh)) || usePlaceStore.getState().places.some((p) => p.contactIds?.includes(fresh))
+        useFamilyStore.getState().families.some((f) => f.contactIds.includes(fresh)) || usePlaceStore.getState().places.some((p) => p.contactIds?.includes(fresh)) ||
+        Boolean(usePhotoStore.getState().counts[photoOwner('contact', fresh)])
       if (c && contactIsEmpty(c)) void (linked ? putContact(c) : get().removeContact(c.id))
     }
     set((s) => ({ viewing: id, editing: id === null ? s.editing : null, fresh: id === s.fresh ? s.fresh : null }))

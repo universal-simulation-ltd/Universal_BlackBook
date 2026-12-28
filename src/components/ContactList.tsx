@@ -26,6 +26,8 @@ import { useLinkedToPlace } from './useLinkedToPlace'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useSyncStore } from '../stores/syncStore'
 import { Modal } from './Modal'
+import { PhotoAvatar } from './Photos'
+import { photoOwner } from '../lib/photos'
 import { SwipeRow, type SwipeAction, type SwipeSide as Side } from '@unisim/sdk'
 import { useMove } from './MoveTo'
 import { FocusActions, SelectFrame, selectAct, selectDanger, UndoBar, useHold, useLeaveSelection, useUndo } from './SwipeActions'
@@ -1334,7 +1336,9 @@ export function ContactRow({
         } ${dimmed ? 'opacity-60' : ''} ${select ? 'pl-11' : ''} ${tinted.className}`}
         style={tinted.style}
       >
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-start gap-3">
+          <PhotoAvatar owner={photoOwner('contact', contact.id)} />
+          <div className="min-w-0 flex-1">
           {/* The tags ride on the name as lights, not as a row of chips —
               see TagDot. The name truncates first; the lights stay whole. */}
           <div
@@ -1366,6 +1370,7 @@ export function ContactRow({
           {contact.phone && (
             <p className="truncate text-sm text-slate-400 tabular-nums">{contact.phone}</p>
           )}
+          </div>
         </div>
 
         {countdown ? (

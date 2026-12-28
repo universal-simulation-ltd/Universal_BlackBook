@@ -36,6 +36,8 @@ import { formatBirthday } from '../lib/birthday'
 import { useT } from '../i18n'
 import { PersonPlacePicker, usePersonPlace } from '../components/PlaceLinks'
 import { FamilyPicker } from '../components/Families'
+import { usePortraitAction } from '../components/Photos'
+import { photoOwner } from '../lib/photos'
 import { useNativeNav } from './nav'
 
 /** The digits a dialler wants, from the number exactly as typed (see Contact.phone). */
@@ -115,6 +117,7 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
   const [placePicking, setPlacePicking] = useState(false)
   const inFamily = useFamilyStore((s) => s.families.some((f) => f.contactIds.includes(contact.id)))
   const [familyPicking, setFamilyPicking] = useState(false)
+  const photo = usePortraitAction(photoOwner('contact', contact.id), contact.name || t('c.unnamed'))
   const buttons: Record<ContactAction, QuickButton> = {
     call: { label: phone ? t('action_call') : t('qa.add_short'), listLabel: t('action_call'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial(phone)}`) : setNoPhone('menu')) },
     message: { label: phone ? t('action_message') : t('qa.add_short'), listLabel: t('action_message'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => void message() },
@@ -142,6 +145,7 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
     },
     colour: { label: t('tint.title'), emoji: '\u{1F3A8}', onClick: () => setTinting(true) },
     family: { label: inFamily ? t('fam.label') : t('qa.add_short'), listLabel: t('fam.label'), emoji: '\u{1F46A}', muted: !inFamily, onClick: () => setFamilyPicking(true) },
+    photo: photo.button,
   }
 
   return (
@@ -238,6 +242,7 @@ export function ContactActions({ contact, onRemind }: { contact: Contact; onRemi
           />
         </Sheet>
       )}
+      {photo.ui}
       {placePicking && <PersonPlacePicker contactId={contact.id} name={contact.name || t('c.unnamed')} onClose={() => setPlacePicking(false)} />}
       {familyPicking && <FamilyPicker contactId={contact.id} name={contact.name || t('c.unnamed')} onClose={() => setFamilyPicking(false)} />}
     </>

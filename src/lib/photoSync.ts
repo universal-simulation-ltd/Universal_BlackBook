@@ -12,6 +12,11 @@
 //   [12-byte IV][ AES-GCM( [4-byte header length][header JSON][JPEG] ) ]
 //   header = { v: 1, owner, createdAt, width, height }
 //
+// ⚠️ A person's or a family's photo is v: 2. Builds before 2026-12-28 bin a
+// photo whose owner they do not know and then delete it ONLINE; one they
+// cannot read they leave alone, and anything but v: 1 is unreadable to them.
+// So a new kind of owner needs a new number here.
+//
 // So the server holds ciphertext only; with a passphrase, nobody but the
 // person can open it. A key change (passphrase added, changed or removed)
 // re-seals every photo (resealAll), or the other devices could not open them.
@@ -32,7 +37,7 @@
 // (turned off elsewhere), the photos become this device's own again
 // (forgetSynced) rather than all disappearing.
 
-import { allPhotos, dropGone, dropPhotos, forgetSynced, listGone, putPhoto, type Photo } from './photos'
+import { allPhotos, dropGone, dropPhotos, forgetSynced, isPortrait, listGone, putPhoto, type Photo } from './photos'
 
 /** The bucket in universal-platform 0352. */
 export const PHOTO_BUCKET = 'blackbook-photos'
@@ -49,7 +54,7 @@ export interface PhotoRemote {
 }
 
 interface Header {
-  v: 1
+  v: 1 | 2
   owner: string
   createdAt: number
   width: number
@@ -61,7 +66,7 @@ const dec = new TextDecoder()
 
 /** Seal a photo and what it belongs to under the book's key. */
 export async function encryptPhoto(photo: Pick<Photo, 'owner' | 'createdAt' | 'width' | 'height' | 'blob'>, key: CryptoKey): Promise<Uint8Array> {
-  const header: Header = { v: 1, owner: photo.owner, createdAt: photo.createdAt, width: photo.width, height: photo.height }
+  const header: Header = { v: isPortrait(photo.owner) ? 2 : 1, owner: photo.owner, createdAt: photo.createdAt, width: photo.width, height: photo.height }
   const head = enc.encode(JSON.stringify(header))
   const image = new Uint8Array(await photo.blob.arrayBuffer())
   const plain = new Uint8Array(4 + head.length + image.length)
@@ -85,7 +90,7 @@ export async function decryptPhoto(bytes: Uint8Array, key: CryptoKey): Promise<O
     )
     const len = new DataView(plain.buffer, plain.byteOffset).getUint32(0)
     const header = JSON.parse(dec.decode(plain.subarray(4, 4 + len))) as Header
-    if (header.v !== 1 || typeof header.owner !== 'string') return null
+    if ((header.v !== 1 && header.v !== 2) || typeof header.owner !== 'string') return null
     const blob = new Blob([plain.slice(4 + len)], { type: 'image/jpeg' })
     return { owner: header.owner, createdAt: header.createdAt, width: header.width, height: header.height, blob }
   } catch {

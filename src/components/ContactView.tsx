@@ -17,7 +17,9 @@ import { BellGlyph, ContactMore, MoreRow } from './ContactMore'
 import { ReminderEditor, ReminderList } from './Reminders'
 import { LinkedNotes } from './NoteView'
 import { LinkedPlaces } from './PlaceLinks'
-import { LinkedFamilies } from './Families'
+import { FamilyFacts, usePersonFamilies } from './Families'
+import { PhotoStrip } from './Photos'
+import { photoOwner } from '../lib/photos'
 import { WebContactActions } from './WebContactActions'
 import { formatWhen, nextOccurrence } from '../lib/reminders'
 import { useNativeNav } from '../native/nav'
@@ -152,6 +154,7 @@ export function ContactView({ id }: { id: string }) {
     useBookStore.setState({ typeNote: null })
   }, [typeNote])
 
+  const families = usePersonFamilies(id)
   const today = useMemo(() => todayParts(), [])
   const byId = useMemo(() => new Map(tags.map((t) => [t.id, t])), [tags])
 
@@ -172,12 +175,14 @@ export function ContactView({ id }: { id: string }) {
     !contact.company?.trim() &&
     !contact.address?.trim() &&
     !contact.birthdate &&
+    families.length === 0 &&
     chips.length === 0 &&
     !notes.trim()
 
   // What goes in the details box (website): any of the fields below the name.
   const hasFacts =
     Boolean(contact.email.trim() || contact.company?.trim() || contact.phone.trim() || contact.address?.trim() || contact.birthdate) ||
+    families.length > 0 ||
     chips.length > 0
 
   // A tap on the address opens it for changing. The parts and their text are
@@ -238,6 +243,9 @@ export function ContactView({ id }: { id: string }) {
         </div>
       )}
 
+      {/* Their one photo; 📷 in the quick actions adds it. */}
+      <PhotoStrip owner={photoOwner('contact', contact.id)} name={contact.name || t('c.unnamed')} addable={false} />
+
       {hasFacts &&
         (phoneScreens() ? (
           <>
@@ -279,6 +287,12 @@ export function ContactView({ id }: { id: string }) {
               <TapToEdit title={t('place.change_location')} className="-mx-2 -my-1 px-2 py-1" onEdit={() => setLocating(true)}>
                 <p className="whitespace-pre-line break-words text-base text-slate-200"><Linked text={contact.address.trim()} /></p>
               </TapToEdit>
+            </Row>
+          )}
+
+          {families.length > 0 && (
+            <Row name={t('fam.label')}>
+              <FamilyFacts families={families} contactId={contact.id} />
             </Row>
           )}
 
@@ -370,6 +384,12 @@ export function ContactView({ id }: { id: string }) {
               <TapToEdit title={t('place.change_location')} className="-mx-2 -my-1 px-2 py-1" onEdit={() => setLocating(true)}>
                 <p className="whitespace-pre-line break-words text-base text-slate-200"><Linked text={contact.address.trim()} /></p>
               </TapToEdit>
+            </Row>
+          )}
+
+          {families.length > 0 && (
+            <Row name={t('fam.label')}>
+              <FamilyFacts families={families} contactId={contact.id} />
             </Row>
           )}
 
@@ -494,7 +514,6 @@ export function ContactView({ id }: { id: string }) {
 
       <LinkedNotes contactId={contact.id} />
       <LinkedPlaces contactId={contact.id} />
-      <LinkedFamilies contactId={contact.id} />
 
       <ReminderList reminders={contact.reminders} onChange={(next) => void patchContact(contact.id, { reminders: next })} />
 

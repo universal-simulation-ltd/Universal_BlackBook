@@ -35,8 +35,8 @@ export type QuickAction = (typeof NOTE_ACTIONS)[number]
 export const DEFAULT_QUICK_ACTIONS: readonly QuickAction[] = ['contacts', 'remind', 'place']
 
 // 'family' (2026-12-28) puts the person in a family; offered by a "+" or the
-// "…", never placed by default.
-export const CONTACT_ACTIONS = ['call', 'message', 'email', 'place', 'tags', 'share', 'remind', 'copy', 'pin', 'colour', 'family'] as const
+// "…", never placed by default. 'photo' is their one photo.
+export const CONTACT_ACTIONS = ['call', 'message', 'email', 'place', 'tags', 'share', 'remind', 'copy', 'pin', 'colour', 'family', 'photo'] as const
 export type ContactAction = (typeof CONTACT_ACTIONS)[number]
 export const DEFAULT_CONTACT_ACTIONS: readonly ContactAction[] = ['call', 'email', 'place']
 

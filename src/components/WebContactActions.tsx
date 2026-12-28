@@ -13,6 +13,8 @@ import { useSettingsStore } from '../stores/settingsStore'
 import { useT } from '../i18n'
 import { PersonPlacePicker, usePersonPlace } from './PlaceLinks'
 import { FamilyPicker } from './Families'
+import { usePortraitAction } from './Photos'
+import { photoOwner } from '../lib/photos'
 import { QuickActions, type QuickButton } from './QuickActions'
 import { TagSheet } from './TagSheet'
 import { TintSheet } from './Tint'
@@ -63,6 +65,7 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
     else window.location.href = href
   }
 
+  const photo = usePortraitAction(photoOwner('contact', contact.id), contact.name || t('c.unnamed'))
   const buttons: Record<ContactAction, QuickButton> = {
     call: { label: phone ? t('action_call') : t('qa.add_short'), listLabel: t('action_call'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial}`) : onFineTune()) },
     message: { label: phone ? t('action_message') : t('qa.add_short'), listLabel: t('action_message'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => (phone ? go(`sms:${dial}`) : onFineTune()) },
@@ -89,6 +92,7 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
     pin: { label: pinned ? t('more.unpin') : t('more.pin'), emoji: '\u{1F4CC}', pressed: pinned, onClick: () => void setPinned(contact.id, !pinned) },
     colour: { label: t('tint.title'), emoji: '\u{1F3A8}', onClick: () => setSheet('colour') },
     family: { label: inFamily ? t('fam.label') : t('qa.add_short'), listLabel: t('fam.label'), emoji: '\u{1F46A}', muted: !inFamily, onClick: () => setFamilyPicking(true) },
+    photo: photo.button,
   }
 
   return (
@@ -105,6 +109,7 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
           onClose={() => setSheet(null)}
         />
       )}
+      {photo.ui}
       {placePicking && <PersonPlacePicker contactId={contact.id} name={contact.name || t('c.unnamed')} onClose={() => setPlacePicking(false)} />}
       {familyPicking && <FamilyPicker contactId={contact.id} name={contact.name || t('c.unnamed')} onClose={() => setFamilyPicking(false)} />}
     </>

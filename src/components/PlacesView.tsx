@@ -1,3 +1,5 @@
+import { PhotoAvatar } from './Photos'
+import { photoOwner } from '../lib/photos'
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { Button, GrowingTextarea, SelectCheckbox, SelectionBar, useSelection } from '@unisim/sdk'
 import { deleteSwipe, pinSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useAskDelete, useHold, useHoldSelect, useUndo, webSelBarWrap } from './SwipeActions'
@@ -319,9 +321,15 @@ function PlaceRow({
       className={`flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-slate-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${tinted.className}`}
       style={tinted.style}
     >
-      <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center self-start rounded-full bg-slate-800 text-orange-400">
-        <PinGlyph />
-      </span>
+      <PhotoAvatar
+        owner={photoOwner('place', place.id)}
+        className="h-12 w-12 self-start rounded-xl"
+        fallback={
+          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center self-start rounded-full bg-slate-800 text-orange-400">
+            <PinGlyph />
+          </span>
+        }
+      />
       <span className="min-w-0 flex-1">
         <span className="block break-words font-semibold text-slate-100">
           {place.pinnedAt && <span className="sr-only">{t('todo.pinned')}, </span>}

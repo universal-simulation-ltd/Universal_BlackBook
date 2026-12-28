@@ -1,9 +1,12 @@
 /* eslint-disable react-refresh/only-export-components -- useAddPhotos lives beside the components that use it (a quick action adds photos too) */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { listPhotos, PHOTOS_PER_ITEM, type Photo } from '../lib/photos'
+import { usePhoneLayer } from '@unisim/sdk'
+import { phoneScreens } from '../native/shell'
+import { isPortrait, listPhotos, photoCap, type Photo } from '../lib/photos'
 import { pickPhotos, usePhotoStore } from '../stores/photoStore'
 import { useT } from '../i18n'
+import type { QuickButton } from './QuickActions'
 import { useUndo } from './SwipeActions'
 
 // Photos on a to-do, a line, a place or a note, kept on this device only
@@ -59,11 +62,58 @@ export function useAddPhotos(owner: string) {
   const add = usePhotoStore((s) => s.add)
   const t = useT()
   return useCallback(async () => {
-    const files = await pickPhotos()
+    const one = isPortrait(owner)
+    const files = await pickPhotos(!one)
     if (!files.length) return
-    const skipped = await add(owner, files)
-    if (skipped) window.alert(t('photo.full', { count: PHOTOS_PER_ITEM }))
+    const skipped = await add(owner, one ? files.slice(0, 1) : files)
+    if (skipped) window.alert(one ? t('photo.failed') : t('photo.full', { count: photoCap(owner) }))
   }, [add, owner, t])
+}
+
+/**
+ * The picture a record is recalled by, on its card or row (James,
+ * 2026-12-28): a person's or a family's one photo, a place's first. The
+ * `fallback` (or nothing) until there is one. Decoration: the name is beside it.
+ */
+export function PhotoAvatar({ owner, className = 'h-12 w-12 rounded-full', fallback = null }: { owner: string; className?: string; fallback?: ReactNode }) {
+  // Asked before anything is read, so a long list without photos costs nothing.
+  const has = usePhotoStore((s) => (s.counts[owner] ?? 0) > 0)
+  return has ? <AvatarImage owner={owner} className={className} /> : fallback
+}
+
+function AvatarImage({ owner, className }: { owner: string; className: string }) {
+  const shown = usePhotos(owner)
+  // Two devices can each have given a person one: the newest.
+  const pick = isPortrait(owner) ? shown[shown.length - 1] : shown[0]
+  return (
+    <span aria-hidden className={`block shrink-0 overflow-hidden bg-slate-800 ${className}`}>
+      {pick && <img src={pick.url} alt="" decoding="async" draggable={false} className="h-full w-full object-cover" />}
+    </span>
+  )
+}
+
+/** The 📷 quick action for a person's one photo: adds it, or shows it (where it is changed or deleted). */
+export function usePortraitAction(owner: string, name: string): { button: QuickButton; ui: ReactNode } {
+  const t = useT()
+  const has = usePhotoStore((s) => (s.counts[owner] ?? 0) > 0)
+  const add = useAddPhotos(owner)
+  const [open, setOpen] = useState(false)
+  const mark = useRef<HTMLSpanElement>(null)
+  return {
+    button: {
+      emoji: '\u{1F4F7}',
+      label: has ? t('photo.short') : t('qa.add_short'),
+      listLabel: t('photo.short'),
+      muted: !has,
+      onClick: () => (has ? setOpen(true) : void add()),
+    },
+    ui: (
+      <>
+        <span ref={mark} hidden />
+        {open && <PhotoViewer owner={owner} name={name} start={0} onClose={() => setOpen(false)} from={mark.current} />}
+      </>
+    ),
+  }
 }
 
 const quiet =
@@ -75,7 +125,8 @@ const quiet =
  * button to add another (until the cap). On a page with quick actions the
  * camera is one of them instead (James, 2026-11-30: "Move the camera icon so
  * it's on the quick actions list"), so the strip is the photos alone
- * (`addable={false}`) and nothing at all until there is one.
+ * (`addable={false}`) and nothing at all until there is one. A person's or a
+ * family's one photo is drawn larger.
  */
 export function PhotoStrip({ owner, name, className = '', addable = true }: { owner: string; name: string; className?: string; addable?: boolean }) {
   const t = useT()
@@ -92,12 +143,12 @@ export function PhotoStrip({ owner, name, className = '', addable = true }: { ow
           type="button"
           onClick={() => setOpen(i)}
           aria-label={t('photo.open', { n: i + 1, count: shown.length, name })}
-          className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-slate-800 bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+          className={`${isPortrait(owner) ? 'h-28 w-28 rounded-2xl' : 'h-14 w-14 rounded-lg'} shrink-0 overflow-hidden border border-slate-800 bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400`}
         >
           <img src={s.url} alt="" className="h-full w-full object-cover" draggable={false} />
         </button>
       ))}
-      {addable && shown.length < PHOTOS_PER_ITEM && (
+      {addable && shown.length < photoCap(owner) && (
         <button type="button" onClick={() => void addPhotos()} aria-label={t('photo.add_to', { name })} title={t('photo.add')} className={`${quiet} h-9 w-9`}>
           <CameraIcon />
         </button>
@@ -186,6 +237,9 @@ export function PhotoViewer({
   const index = Math.min(at, Math.max(0, count - 1))
   const current = shown[index]
 
+  // On the phone, a layer of its own: Back and Escape close the photo, not the page under it.
+  usePhoneLayer('sheet', onClose, { open: phoneScreens() })
+
   const go = useCallback((step: number) => setAt((i) => Math.max(0, Math.min(count - 1, i + step))), [count])
 
   useEffect(() => {
@@ -256,11 +310,12 @@ export function PhotoViewer({
         <p className="min-w-0 flex-1 truncate text-center text-sm tabular-nums text-white/80" aria-live="polite">
           {count > 0 ? t('photo.counter', { n: index + 1, count }) : ''}
         </p>
-        {count < PHOTOS_PER_ITEM && (
+        {(count < photoCap(owner) || isPortrait(owner)) && (
           <button
             type="button"
             onClick={() => void addPhotos()}
-            aria-label={t('photo.add_to', { name })}
+            aria-label={count && isPortrait(owner) ? t('photo.change') : t('photo.add_to', { name })}
+            title={count && isPortrait(owner) ? t('photo.change') : undefined}
             className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
           >
             <CameraIcon className="h-5 w-5" />

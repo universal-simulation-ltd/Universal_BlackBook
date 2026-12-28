@@ -5,9 +5,12 @@ import { useFamilyStore } from '../stores/familyStore'
 import { useT } from '../i18n'
 import { autoFocusOK } from '../native/kit'
 import { FullPage } from './FullPage'
-import { LinkedRows, LinkPicker } from './Links'
+import { LinkPicker } from './Links'
 import { Modal } from './Modal'
 import { PeopleCards } from './PeopleCards'
+import { PhotoAvatar, PhotoStrip, useAddPhotos } from './Photos'
+import { photoOwner } from '../lib/photos'
+import { usePhotoStore } from '../stores/photoStore'
 import { btnDanger, btnGhost, btnSubtle, fieldInput, fieldWrap, label } from './ui'
 
 /** Who else is in it, for the line under a family's name. */
@@ -57,20 +60,39 @@ function openFamily(id: string) {
   useFamilyStore.getState().view(id)
 }
 
-/** On a person's page: the families they are in. Nothing when there are none. */
-export function LinkedFamilies({ contactId }: { contactId: string }) {
-  const t = useT()
+/** The families a person is in. */
+export function usePersonFamilies(contactId: string): Family[] {
   const families = useFamilyStore((s) => s.families)
-  const setContact = useFamilyStore((s) => s.setContact)
+  return families.filter((f) => f.contactIds.includes(contactId))
+}
+
+/**
+ * On a person's page, among their details under the address (James,
+ * 2026-12-28: "Show if linked to family at top of entry like location"): each
+ * family with who else is in it. A tap opens it; the Family quick action
+ * takes them out.
+ */
+export function FamilyFacts({ families, contactId }: { families: Family[]; contactId: string }) {
+  const t = useT()
   const names = useNames()
   return (
-    <LinkedRows
-      heading={t('fam.label')}
-      icon={<IconFamily />}
-      items={families.filter((f) => f.contactIds.includes(contactId)).map((f) => ({ id: f.id, title: f.name || t('c.unnamed'), sub: names(f, contactId) }))}
-      onOpen={openFamily}
-      onLink={(id, on) => void setContact(id, contactId, on)}
-    />
+    <ul className="space-y-1">
+      {families.map((f) => (
+        <li key={f.id}>
+          <button
+            type="button"
+            onClick={() => openFamily(f.id)}
+            className="-mx-2 flex min-h-[44px] w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60"
+          >
+            <PhotoAvatar owner={photoOwner('family', f.id)} className="h-10 w-10 rounded-xl" fallback={<span className="shrink-0 text-orange-400 [&>svg]:h-5 [&>svg]:w-5"><IconFamily /></span>} />
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-base text-slate-200">{f.name || t('c.unnamed')}</span>
+              {names(f, contactId) && <span className="block truncate text-sm text-slate-500">{names(f, contactId)}</span>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -92,6 +114,9 @@ function FamilyDetail({ id }: { id: string }) {
   const [layer, setLayer] = useState<'people' | 'delete' | null>(null)
   const [fresh] = useState(() => !family?.name)
   const nameId = useId()
+  const owner = photoOwner('family', id)
+  const addPhoto = useAddPhotos(owner)
+  const hasPhoto = usePhotoStore((s) => (s.counts[owner] ?? 0) > 0)
   // Deleted (here or by another device's sync): nothing to show.
   useEffect(() => {
     if (!family) view(null)
@@ -135,6 +160,7 @@ function FamilyDetail({ id }: { id: string }) {
         </>
       }
     >
+      <PhotoStrip owner={owner} name={name} addable={false} />
       <div>
         <label htmlFor={nameId} className={label}>
           {t('form.name')}
@@ -157,9 +183,17 @@ function FamilyDetail({ id }: { id: string }) {
       </div>
       <PeopleCards heading={t('tab_contacts')} ids={family.contactIds} onLink={(cid, on) => void setContact(id, cid, on)} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" className={btnGhost} onClick={() => setLayer('people')}>
-          {t('fam.add_people')}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={btnGhost} onClick={() => setLayer('people')}>
+            {t('fam.add_people')}
+          </button>
+          {/* Once there is one, it is changed or deleted by opening it. */}
+          {!hasPhoto && (
+            <button type="button" className={btnGhost} onClick={() => void addPhoto()}>
+              {t('photo.add')}
+            </button>
+          )}
+        </div>
         <button type="button" className={btnSubtle} onClick={() => setLayer('delete')}>
           {t('fam.delete')}
         </button>

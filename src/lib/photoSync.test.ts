@@ -45,6 +45,21 @@ describe('sealing a photo', () => {
   })
 })
 
+describe('a person’s or a family’s photo', () => {
+  it('is sealed as v2, which older builds leave alone instead of deleting, and opens here', async () => {
+    const key = await newKey()
+    const versionOf = async (owner: string) => {
+      const sealed = await encryptPhoto({ owner, createdAt: 5, width: 4, height: 3, blob: new Blob(['x']) }, key)
+      const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: sealed.slice(0, 12) }, key, sealed.slice(12)))
+      expect(await decryptPhoto(sealed, key)).toMatchObject({ owner })
+      return JSON.parse(new TextDecoder().decode(plain.slice(4, 4 + new DataView(plain.buffer).getUint32(0)))).v
+    }
+    expect(await versionOf('contact:c1')).toBe(2)
+    expect(await versionOf('family:f1')).toBe(2)
+    expect(await versionOf('place:p1')).toBe(1)
+  })
+})
+
 describe('two-way sync', () => {
   it('uploads what is new here and marks it synced', async () => {
     const key = await newKey()

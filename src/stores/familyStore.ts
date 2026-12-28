@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import { newId } from '../lib/id'
+import { photoOwner } from '../lib/photos'
+import { usePhotoStore } from './photoStore'
 import { loadFamilies, saveFamilies } from '../lib/store'
 import { FAMILY_LIMITS, type Family } from '../lib/families'
 
@@ -11,7 +13,7 @@ interface FamilyState {
   viewing: string | null
   init: () => Promise<void>
   view: (id: string | null) => void
-  /** Close the page. One left with no name and nobody else in it is not kept. */
+  /** Close the page. One left with no name, no photo and nobody else in it is not kept. */
   closePage: () => Promise<void>
   create: (name: string, contactIds: string[]) => Promise<string>
   rename: (id: string, name: string) => Promise<void>
@@ -46,7 +48,7 @@ export const useFamilyStore = create<FamilyState>((set, get) => {
     closePage: async () => {
       const f = get().families.find((x) => x.id === get().viewing)
       set({ viewing: null })
-      if (f && !f.name.trim() && f.contactIds.length < 2) await commit(get().families.filter((x) => x.id !== f.id))
+      if (f && !f.name.trim() && f.contactIds.length < 2 && !usePhotoStore.getState().counts[photoOwner('family', f.id)]) await commit(get().families.filter((x) => x.id !== f.id))
     },
 
     create: async (name, contactIds) => {

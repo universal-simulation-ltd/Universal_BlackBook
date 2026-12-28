@@ -16,6 +16,8 @@ import {
   photoCounts,
   photoOwner,
   purgeBinned,
+  putPhoto,
+  listGone,
   resetPhotoDbForTests,
   restorePhoto,
   sweepPhotos,
@@ -38,8 +40,8 @@ describe('photo owners', () => {
   })
 
   it('lists every owner the book has, lines included', () => {
-    const live = liveOwners({ todos: [{ id: 't1', items: [{ id: 'i1' }] }, { id: 't2' }], places: [{ id: 'p1' }], notes: [{ id: 'n1' }] })
-    expect([...live].sort()).toEqual(['item:t1:i1', 'note:n1', 'place:p1', 'todo:t1', 'todo:t2'])
+    const live = liveOwners({ todos: [{ id: 't1', items: [{ id: 'i1' }] }, { id: 't2' }], places: [{ id: 'p1' }], notes: [{ id: 'n1' }], contacts: [{ id: 'c1' }], families: [{ id: 'f1' }] })
+    expect([...live].sort()).toEqual(['contact:c1', 'family:f1', 'item:t1:i1', 'note:n1', 'place:p1', 'todo:t1', 'todo:t2'])
   })
 })
 
@@ -80,7 +82,30 @@ describe('keeping photos', () => {
   })
 })
 
+describe('a person’s or a family’s one photo', () => {
+  it('a new one takes the old one’s place, and the old one goes online too', async () => {
+    const first = (await addPhoto('contact:c1', img(1), 1))!
+    await putPhoto({ ...first, syncedAt: 5 })
+    const second = (await addPhoto('contact:c1', img(2), 2))!
+    expect((await listPhotos('contact:c1')).map((p) => p.id)).toEqual([second.id])
+    expect(await listGone()).toEqual([first.id])
+  })
+
+  it('goes with the person, and Undo brings it back', async () => {
+    await addPhoto('contact:c1', img())
+    await sweepPhotos(new Set(['note:n1']), 1000)
+    expect(await photoCounts()).toEqual({})
+    await sweepPhotos(new Set(['note:n1', 'contact:c1']), 2000)
+    expect(await photoCounts()).toEqual({ 'contact:c1': 1 })
+  })
+})
+
 describe('clean-up after deletes', () => {
+  it('leaves alone a kind of owner it has not heard of (a newer build’s)', async () => {
+    await addPhoto('robot:r1', img())
+    expect(await sweepPhotos(new Set(['note:n1']), 1000)).toBe(false)
+  })
+
   it('bins the photos of a deleted record, and Undo (the record back) unbins them', async () => {
     await addPhoto('todo:t1', img(1))
     await addPhoto('item:t1:i1', img(2))

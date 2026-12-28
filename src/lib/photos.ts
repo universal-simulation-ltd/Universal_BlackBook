@@ -1,4 +1,5 @@
-// photos.ts — photos on a to-do, a to-do's line, a place or a note, kept on
+// photos.ts — photos on a to-do, a to-do's line, a place, a note, a person or
+// a family (one each for the last two, 2026-12-28), kept on
 // THIS DEVICE ONLY (James, 2026-11-29: "Allow adding images to each point,
 // but only locally … keep it discrete as a camera icon").
 //
@@ -29,6 +30,13 @@ export const PHOTO_MAX_EDGE = 1600
 export const PHOTO_QUALITY = 0.82
 /** At most this many photos on one to-do, line, place or note. */
 export const PHOTOS_PER_ITEM = 6
+/**
+ * A person or a family has ONE photo, to recall them by (James, 2026-12-28:
+ * "one photo per person, per family … Limit size and quality"): smaller than
+ * the rest, since it is a face on a card and not a document to read.
+ */
+export const PORTRAIT_MAX_EDGE = 800
+export const PORTRAIT_QUALITY = 0.75
 /** How long a binned photo waits before it goes for good, ms. */
 export const PHOTO_BIN_MS = 60_000
 
@@ -41,7 +49,14 @@ const BY_OWNER = 'owner'
 /** Photo sync's tombstones: photos deleted here that are still to be deleted online. */
 const GONE = 'gone'
 
-export type PhotoKind = 'todo' | 'item' | 'place' | 'note'
+export type PhotoKind = 'todo' | 'item' | 'place' | 'note' | 'contact' | 'family'
+const KINDS: readonly string[] = ['todo', 'item', 'place', 'note', 'contact', 'family'] satisfies PhotoKind[]
+
+const kindOf = (owner: string) => owner.slice(0, owner.indexOf(':'))
+/** A person's or a family's: the kinds with a single photo. */
+export const isPortrait = (owner: string): boolean => ['contact', 'family'].includes(kindOf(owner))
+/** How many photos this owner may have. */
+export const photoCap = (owner: string): number => (isPortrait(owner) ? 1 : PHOTOS_PER_ITEM)
 
 export interface Photo {
   id: string
@@ -61,8 +76,8 @@ export interface Photo {
   syncedAt?: number
 }
 
-/** The owner key of a record: `todo:<id>`, `item:<to-do id>:<line id>`, `place:<id>`, `note:<id>`. */
-export function photoOwner(kind: 'todo' | 'place' | 'note', id: string): string
+/** The owner key of a record: `todo:<id>`, `item:<to-do id>:<line id>`, `place:<id>`, `note:<id>`, `contact:<id>`, `family:<id>`. */
+export function photoOwner(kind: Exclude<PhotoKind, 'item'>, id: string): string
 export function photoOwner(kind: 'item', todoId: string, itemId: string): string
 export function photoOwner(kind: PhotoKind, id: string, itemId?: string): string {
   return kind === 'item' ? `item:${id}:${itemId}` : `${kind}:${id}`
@@ -123,13 +138,17 @@ export async function photoCounts(): Promise<Record<string, number>> {
 
 /**
  * Keep a photo (already shrunk: shrinkPhoto). Resolves to the new photo, or
- * null when the owner already has PHOTOS_PER_ITEM.
+ * null when the owner already has all it may. A person's or a family's new
+ * photo takes the old one's place.
  */
 export async function addPhoto(owner: string, image: { blob: Blob; width: number; height: number }, now = Date.now()): Promise<Photo | null> {
-  if ((await listPhotos(owner)).length >= PHOTOS_PER_ITEM) return null
+  const had = await listPhotos(owner)
+  if (!isPortrait(owner) && had.length >= photoCap(owner)) return null
   const photo: Photo = { id: newPhotoId(), owner, blob: image.blob, width: image.width, height: image.height, createdAt: now }
   const db = await openDb()
   await done(db.transaction(PHOTOS, 'readwrite').objectStore(PHOTOS).put(photo))
+  // Only once the new one is safely kept.
+  if (isPortrait(owner)) for (const p of had) await deletePhoto(p.id)
   return photo
 }
 
@@ -163,6 +182,8 @@ export async function sweepPhotos(live: ReadonlySet<string>, now = Date.now()): 
   if (live.size === 0) return false
   const rows = await all()
   const changed = rows.flatMap((p): Photo[] => {
+    // A kind this build has not heard of is a newer build's, not an orphan.
+    if (!KINDS.includes(kindOf(p.owner))) return []
     const gone = !live.has(p.owner)
     if (gone && !p.binnedAt) return [{ ...p, binnedAt: now }]
     if (!gone && p.binnedAt) return [{ ...p, binnedAt: undefined }]
@@ -268,11 +289,13 @@ export async function forgetSynced(): Promise<void> {
   })
 }
 
-/** Every owner key the book has now (the four lists as they are). */
+/** Every owner key the book has now (the lists as they are). */
 export function liveOwners(lists: {
   todos: { id: string; items?: { id: string }[] }[]
   places: { id: string }[]
   notes: { id: string }[]
+  contacts: { id: string }[]
+  families: { id: string }[]
 }): Set<string> {
   const live = new Set<string>()
   for (const t of lists.todos) {
@@ -281,6 +304,8 @@ export function liveOwners(lists: {
   }
   for (const p of lists.places) live.add(photoOwner('place', p.id))
   for (const n of lists.notes) live.add(photoOwner('note', n.id))
+  for (const c of lists.contacts) live.add(photoOwner('contact', c.id))
+  for (const f of lists.families) live.add(photoOwner('family', f.id))
   return live
 }
 
@@ -296,21 +321,21 @@ export function fitWithin(width: number, height: number, max = PHOTO_MAX_EDGE): 
 
 /**
  * A picked or taken image, made small: drawn upright (the camera's rotation
- * applied) onto a canvas at most PHOTO_MAX_EDGE across and re-encoded as a
- * JPEG. A canvas carries no metadata, so the EXIF block, the GPS position and
+ * applied) onto a canvas at most PHOTO_MAX_EDGE across (PORTRAIT_MAX_EDGE
+ * for a person or a family) and re-encoded as a JPEG. A canvas carries no metadata, so the EXIF block, the GPS position and
  * the camera details are all left behind.
  */
-export async function shrinkPhoto(file: Blob): Promise<{ blob: Blob; width: number; height: number }> {
+export async function shrinkPhoto(file: Blob, portrait = false): Promise<{ blob: Blob; width: number; height: number }> {
   const source = await decode(file)
   try {
-    const size = fitWithin(source.width, source.height)
+    const size = fitWithin(source.width, source.height, portrait ? PORTRAIT_MAX_EDGE : PHOTO_MAX_EDGE)
     const canvas = document.createElement('canvas')
     canvas.width = size.width
     canvas.height = size.height
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('no canvas')
     ctx.drawImage(source.image, 0, 0, size.width, size.height)
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', PHOTO_QUALITY))
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', portrait ? PORTRAIT_QUALITY : PHOTO_QUALITY))
     if (!blob) throw new Error('could not encode')
     return { blob, ...size }
   } finally {
