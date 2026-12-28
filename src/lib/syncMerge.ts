@@ -26,11 +26,12 @@ import type { Todo } from './todos'
 import type { Place } from './places'
 import type { Routine } from './routines'
 import type { Dinner } from './dinners'
+import { joinFamily, type Family } from './families'
 import type { Note } from './notes'
 import type { NoteTemplate } from './templates'
 
 /** The collections a vault holds, by their payload names. */
-export const KINDS = ['contacts', 'tags', 'todos', 'pages', 'templates', 'places', 'routines', 'dinners'] as const
+export const KINDS = ['contacts', 'tags', 'todos', 'pages', 'templates', 'places', 'routines', 'dinners', 'families'] as const
 export type Kind = (typeof KINDS)[number]
 
 /** One entry's signature per id, per collection, at the last sync. */
@@ -48,6 +49,8 @@ export interface MergeInput {
   routines?: Routine[]
   /** The Routines tab's Dinners (2026-12-20). Absent: says nothing about them, as `todos`. */
   dinners?: Dinner[]
+  /** The families (2026-12-28). Absent: says nothing about them, as `todos`. */
+  families?: Family[]
 }
 
 type Entry = { id: string; updatedAt?: number }
@@ -125,7 +128,10 @@ export function mergeList<T extends Entry>(kind: Kind, base: Record<string, stri
       merged.push((l.updatedAt ?? 0) > (o.updatedAt ?? 0) ? l : o)
     } else if (ls === was) merged.push(o)
     else if (os === was) merged.push(l)
-    else {
+    else if (kind === 'families') {
+      // Everybody from both sides, nothing asked (lib/families.ts).
+      merged.push(joinFamily(l as unknown as Family, o as unknown as Family) as unknown as T)
+    } else {
       // Edited on both sides: the newer for now, and asked — unless all
       // they differ in is bookkeeping nobody sees (an edit time, an order).
       merged.push((l.updatedAt ?? 0) > (o.updatedAt ?? 0) ? l : o)

@@ -20,6 +20,7 @@ import { toTodos, type Todo } from './todos'
 import { toPlaces, type Place } from './places'
 import { toRoutines, type Routine } from './routines'
 import { toDinners, type Dinner } from './dinners'
+import { toFamilies, type Family } from './families'
 import { toNotes, type Note } from './notes'
 import { toReminders } from './reminders'
 import { isPattern } from './patterns'
@@ -372,6 +373,15 @@ export async function saveDinners(dinners: Dinner[]): Promise<void> {
   await tx(SYNC, 'readwrite', (s) => s.put(dinners, 'dinners'))
 }
 
+/** The families people are in. Absent on a device that never had them: an empty list. */
+export async function loadFamilies(): Promise<Family[]> {
+  return toFamilies(await tx<unknown>(SYNC, 'readonly', (s) => s.get('families') as IDBRequest<unknown>))
+}
+
+export async function saveFamilies(families: Family[]): Promise<void> {
+  await tx(SYNC, 'readwrite', (s) => s.put(families, 'families'))
+}
+
 /** The Notes tab's notes. Absent on a device that never had them: an empty list. */
 export async function loadPages(): Promise<Note[]> {
   return toNotes(await tx<unknown>(SYNC, 'readonly', (s) => s.get('pages') as IDBRequest<unknown>))
@@ -508,6 +518,7 @@ export async function wipeDevice(): Promise<void> {
   await tx(SYNC, 'readwrite', (s) => s.delete('places'))
   await tx(SYNC, 'readwrite', (s) => s.delete('routines'))
   await tx(SYNC, 'readwrite', (s) => s.delete('dinners'))
+  await tx(SYNC, 'readwrite', (s) => s.delete('families'))
   await tx(SYNC, 'readwrite', (s) => s.delete('templates'))
   await tx(SYNC, 'readwrite', (s) => s.delete('tplseed'))
   // The photos on to-dos, places and notes live in a database of their own

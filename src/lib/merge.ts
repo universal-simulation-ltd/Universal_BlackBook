@@ -105,8 +105,8 @@ export function mergeBooks(
  * keeps this device's list (see `adopt`), so none of them can be lost.
  */
 export function unsyncedWork(
-  local: { contacts: Contact[]; todos: Todo[]; pages?: Note[]; places?: { id: string; updatedAt: number }[]; routines?: { id: string; updatedAt: number }[]; dinners?: { id: string; updatedAt: number }[] },
-  online: { contacts?: Contact[]; todos?: Todo[]; pages?: Note[]; places?: { id: string; updatedAt: number }[]; routines?: { id: string; updatedAt: number }[]; dinners?: { id: string; updatedAt: number }[] },
+  local: { contacts: Contact[]; todos: Todo[]; pages?: Note[]; places?: { id: string; updatedAt: number }[]; routines?: { id: string; updatedAt: number }[]; dinners?: { id: string; updatedAt: number }[]; families?: { id: string; updatedAt: number }[] },
+  online: { contacts?: Contact[]; todos?: Todo[]; pages?: Note[]; places?: { id: string; updatedAt: number }[]; routines?: { id: string; updatedAt: number }[]; dinners?: { id: string; updatedAt: number }[]; families?: { id: string; updatedAt: number }[] },
   since: number,
 ): number {
   const count = <T extends { id: string; updatedAt: number }>(mine: T[], theirs: T[]) => {
@@ -123,7 +123,8 @@ export function unsyncedWork(
     (Array.isArray(online.pages) ? count(local.pages ?? [], online.pages) : 0) +
     (Array.isArray(online.places) ? count(local.places ?? [], online.places) : 0) +
     (Array.isArray(online.routines) ? count(local.routines ?? [], online.routines) : 0) +
-    (Array.isArray(online.dinners) ? count(local.dinners ?? [], online.dinners) : 0)
+    (Array.isArray(online.dinners) ? count(local.dinners ?? [], online.dinners) : 0) +
+    (Array.isArray(online.families) ? count(local.families ?? [], online.families) : 0)
   )
 }
 
@@ -140,7 +141,7 @@ export function unsyncedWork(
  */
 export function allOnline(
   meta: { rev: number; pushedAt: number; syncedAt?: number } | null,
-  local: { contacts: Contact[]; todos: Todo[]; pages?: Note[]; places?: { updatedAt: number }[]; routines?: { updatedAt: number }[]; dinners?: { updatedAt: number }[] },
+  local: { contacts: Contact[]; todos: Todo[]; pages?: Note[]; places?: { updatedAt: number }[]; routines?: { updatedAt: number }[]; dinners?: { updatedAt: number }[]; families?: { updatedAt: number }[] },
 ): boolean {
   if (!meta || meta.rev <= 0) return false
   const since = meta.syncedAt ?? meta.pushedAt
@@ -151,6 +152,7 @@ export function allOnline(
     (local.pages ?? []).every((n) => n.updatedAt <= since) &&
     (local.places ?? []).every((p) => p.updatedAt <= since) &&
     (local.routines ?? []).every((r) => r.updatedAt <= since) &&
-    (local.dinners ?? []).every((d) => d.updatedAt <= since)
+    (local.dinners ?? []).every((d) => d.updatedAt <= since) &&
+    (local.families ?? []).every((f) => f.updatedAt <= since)
   )
 }

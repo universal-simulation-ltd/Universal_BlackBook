@@ -28,6 +28,7 @@ import {
   savePlaces,
   saveRoutines,
   saveDinners,
+  saveFamilies,
   saveBackupOff,
   saveSyncMeta,
   saveVaultKey,
@@ -52,6 +53,7 @@ import { useTodoStore } from './todoStore'
 import { usePlaceStore } from './placeStore'
 import { useRoutineStore } from './routineStore'
 import { useDinnerStore } from './dinnerStore'
+import { useFamilyStore } from './familyStore'
 import { useNoteStore } from './noteStore'
 import { mergeNotes, toNotes } from '../lib/notes'
 import { BACKUP_SCHEMA } from '../lib/backup'
@@ -60,6 +62,7 @@ import { mergeTodos, toTodos } from '../lib/todos'
 import { mergePlaces, toPlaces } from '../lib/places'
 import { mergeRoutines, toRoutines } from '../lib/routines'
 import { mergeDinners, toDinners } from '../lib/dinners'
+import { mergeFamilies, toFamilies } from '../lib/families'
 import { parseTabLayout } from '../lib/tabs'
 import { parseTuning } from '../lib/tuning'
 import { useSettingsStore } from './settingsStore'
@@ -164,6 +167,7 @@ function bookPayload(): VaultPayload {
   const place = usePlaceStore.getState()
   const routine = useRoutineStore.getState()
   const dinner = useDinnerStore.getState()
+  const family = useFamilyStore.getState()
   // `categories` is the deprecated mirror of `tags` — see VaultPayload for why
   // a stale PWA build reading this blob makes the duplication necessary.
   // `todos` only once the list has been read off the disk: an empty array
@@ -179,6 +183,7 @@ function bookPayload(): VaultPayload {
     ...(place.loaded && { places: place.places }),
     ...(routine.loaded && { routines: routine.routines }),
     ...(dinner.loaded && { dinners: dinner.dinners }),
+    ...(family.loaded && { families: family.families }),
     ...tuning(),
     savedAt: Date.now(),
   }
@@ -195,6 +200,7 @@ function inputOf(p: VaultPayload): MergeInput {
     ...(Array.isArray(p.places) && { places: toPlaces(p.places) }),
     ...(Array.isArray(p.routines) && { routines: toRoutines(p.routines) }),
     ...(Array.isArray(p.dinners) && { dinners: toDinners(p.dinners) }),
+    ...(Array.isArray(p.families) && { families: toFamilies(p.families) }),
   }
 }
 
@@ -234,6 +240,10 @@ async function applyMerged(merged: MergeInput, online: VaultPayload) {
   if (merged.dinners) {
     useDinnerStore.setState({ dinners: merged.dinners })
     await saveDinners(merged.dinners)
+  }
+  if (merged.families) {
+    useFamilyStore.setState({ families: merged.families })
+    await saveFamilies(merged.families)
   }
   adoptTuning(online)
 }
@@ -319,6 +329,7 @@ async function adopt(payload: VaultPayload) {
   if (Array.isArray(payload.places)) await usePlaceStore.getState().replace(toPlaces(payload.places))
   if (Array.isArray(payload.routines)) await useRoutineStore.getState().replace(toRoutines(payload.routines))
   if (Array.isArray(payload.dinners)) await useDinnerStore.getState().replace(toDinners(payload.dinners))
+  if (Array.isArray(payload.families)) await useFamilyStore.getState().replace(toFamilies(payload.families))
   adoptTuning(payload)
 }
 
@@ -351,6 +362,8 @@ async function mergeIn(payload: VaultPayload) {
   await useRoutineStore.getState().replace(mergeRoutines(toRoutines(payload.routines), useRoutineStore.getState().routines))
   await useDinnerStore.getState().init()
   await useDinnerStore.getState().replace(mergeDinners(toDinners(payload.dinners), useDinnerStore.getState().dinners))
+  await useFamilyStore.getState().init()
+  await useFamilyStore.getState().replace(mergeFamilies(toFamilies(payload.families), useFamilyStore.getState().families))
   adoptTuning(payload)
 }
 
@@ -411,8 +424,8 @@ async function openVault(
 ) {
   // To-dos count as local data too: a device holding only to-dos must be
   // asked, not have them replaced by the online list.
-  await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init()])
-  const local = useBookStore.getState().contacts.length + useTodoStore.getState().todos.length + useNoteStore.getState().notes.length + usePlaceStore.getState().places.length + useRoutineStore.getState().routines.length + useDinnerStore.getState().dinners.length
+  await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init(), useFamilyStore.getState().init()])
+  const local = useBookStore.getState().contacts.length + useTodoStore.getState().todos.length + useNoteStore.getState().notes.length + usePlaceStore.getState().places.length + useRoutineStore.getState().routines.length + useDinnerStore.getState().dinners.length + useFamilyStore.getState().families.length
   const now = Date.now()
   const meta: SyncMeta = {
     userId,
@@ -511,7 +524,7 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
         const meta = await loadSyncMeta()
         if ((meta && meta.userId === userId) || (await loadBackupOff()) === userId) return
         // The book has to be off the disk first, or an empty one goes up.
-        await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init()])
+        await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init(), useFamilyStore.getState().init()])
         await get().enable(supabase, userId, null, false)
         return
       }
@@ -591,10 +604,10 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
       // `since === 0` is an unlock whose question was never answered: the
       // books are unrelated, so it is asked again, or adopted if this device
       // has nothing of its own — never pushed over the online copy.
-      await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init()])
+      await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init(), useFamilyStore.getState().init()])
       const since = meta.syncedAt ?? meta.pushedAt
       const behind = meta.rev !== row.rev || since === 0
-      const book = { contacts: useBookStore.getState().contacts, todos: useTodoStore.getState().todos, pages: useNoteStore.getState().notes, places: usePlaceStore.getState().places, routines: useRoutineStore.getState().routines, dinners: useDinnerStore.getState().dinners }
+      const book = { contacts: useBookStore.getState().contacts, todos: useTodoStore.getState().todos, pages: useNoteStore.getState().notes, places: usePlaceStore.getState().places, routines: useRoutineStore.getState().routines, dinners: useDinnerStore.getState().dinners, families: useFamilyStore.getState().families }
       const ask = behind && unsyncedWork(book, payload, since) > 0
       if (behind && !ask) await adopt(payload)
       // Work this device has that the online copy lacks is merged in, not

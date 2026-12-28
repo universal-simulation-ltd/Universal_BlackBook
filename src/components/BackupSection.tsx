@@ -10,6 +10,7 @@ import { useTodoStore } from '../stores/todoStore'
 import { usePlaceStore } from '../stores/placeStore'
 import { useRoutineStore } from '../stores/routineStore'
 import { useDinnerStore } from '../stores/dinnerStore'
+import { useFamilyStore } from '../stores/familyStore'
 import { useNoteStore } from '../stores/noteStore'
 import { btnDanger, btnGhost, btnPrimary, label, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK } from '../native/kit'
@@ -77,7 +78,7 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
     setSaved(null)
     setError(null)
     try {
-      await Promise.all([useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init()])
+      await Promise.all([useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init(), useFamilyStore.getState().init()])
       const settings = useSettingsStore.getState()
       const packed = await packBackup(
         {
@@ -89,6 +90,7 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
           places: usePlaceStore.getState().places,
           routines: useRoutineStore.getState().routines,
           dinners: useDinnerStore.getState().dinners,
+          families: useFamilyStore.getState().families,
           settings: { emailLists: settings.emailLists, todos: settings.todos, notes: settings.notes, places: settings.places, routines: settings.routines, shownFields: settings.shownFields, tabOrder: settings.tabOrder },
           view: useBookStore.getState().defaultView,
         },
@@ -147,7 +149,7 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
   const apply = async (data: BackupData, mode: 'merge' | 'replace') => {
     setBusy(true)
     try {
-      await Promise.all([useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init()])
+      await Promise.all([useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init(), useFamilyStore.getState().init()])
       const settings = useSettingsStore.getState()
       if (mode === 'replace') {
         await useTodoStore.getState().replace(data.todos)
@@ -158,6 +160,7 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
         // An older file has no routines (null) and leaves this device's alone.
         if (data.routines) await useRoutineStore.getState().replace(data.routines)
         if (data.dinners) await useDinnerStore.getState().replace(data.dinners)
+        if (data.families) await useFamilyStore.getState().replace(data.families)
         if (data.settings) settings.set({ ...data.settings, places: data.settings.places !== false, routines: data.settings.routines !== false })
         await restoreBook(
           { contacts: data.contacts, tags: data.tags, view: data.view },
@@ -173,11 +176,13 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
           places: usePlaceStore.getState().places,
           routines: useRoutineStore.getState().routines,
           dinners: useDinnerStore.getState().dinners,
+          families: useFamilyStore.getState().families,
         }
         const merged = mergeBackup(here, data)
         await usePlaceStore.getState().replace(merged.places)
         await useRoutineStore.getState().replace(merged.routines)
         await useDinnerStore.getState().replace(merged.dinners)
+        await useFamilyStore.getState().replace(merged.families)
         await useTodoStore.getState().replace(merged.todos)
         await useNoteStore.getState().replace(merged.pages)
         await useNoteStore.getState().replaceTemplates(merged.templates)

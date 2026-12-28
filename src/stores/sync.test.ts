@@ -920,3 +920,27 @@ describe('routines travel with the book (2026-12-15)', () => {
     expect(ra.getState().routines[0].doneAt).toBeDefined()
   })
 })
+
+describe('families travel with the book (2026-12-28)', () => {
+  it('a family made on one device is on the other, and somebody added comes back', async () => {
+    const server = newServer()
+    const a = await boot(server)
+    const fa = (await import('./familyStore')).useFamilyStore
+    await seed(a, ['Ada'])
+    use(a)
+    await fa.getState().init()
+    const id = await fa.getState().create('The Lovelaces', ['p1'])
+    await use(a).sync.getState().enable(a.client, USER, PASS, true)
+
+    const b = await boot(server)
+    const fb = (await import('./familyStore')).useFamilyStore
+    await use(b).sync.getState().unlock(b.client, USER, PASS, true)
+    expect(fb.getState().families.map((f) => f.name)).toEqual(['The Lovelaces'])
+
+    use(b)
+    await fb.getState().setContact(id, 'p2', true)
+    await use(b).sync.getState().push(b.client)
+    await use(a).sync.getState().pull(a.client)
+    expect(fa.getState().families[0].contactIds).toEqual(['p1', 'p2'])
+  })
+})

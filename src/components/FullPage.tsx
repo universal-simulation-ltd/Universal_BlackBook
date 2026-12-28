@@ -29,9 +29,10 @@ export function FullPage({
   editTitle?: PhonePageProps['editTitle']
   backLabel: string
   onClose: () => void
-  onFineTune: () => void
+  /** Left out: nothing more to change than what is on the page. */
+  onFineTune?: () => void
   /** The quick actions row (QuickActions). */
-  actions: ReactNode
+  actions?: ReactNode
   children: ReactNode
   /** Sheets opened from the page, drawn over it. */
   layers?: ReactNode
@@ -44,11 +45,13 @@ export function FullPage({
         editTitle={editTitle}
         backLabel={backLabel}
         onBack={onClose}
-        footer={<div className="mx-auto w-full max-w-2xl">{actions}</div>}
+        footer={actions && <div className="mx-auto w-full max-w-2xl">{actions}</div>}
         actions={
-          <button type="button" className="min-h-[44px] px-2 text-[16px] font-semibold text-orange-400" onClick={onFineTune}>
-            {kit.t('fine_tune')}
-          </button>
+          onFineTune && (
+            <button type="button" className="min-h-[44px] px-2 text-[16px] font-semibold text-orange-400" onClick={onFineTune}>
+              {kit.t('fine_tune')}
+            </button>
+          )
         }
       >
         <div className="mx-auto w-full max-w-2xl space-y-5">{children}</div>
@@ -66,7 +69,7 @@ export function FullPage({
   )
 }
 
-function WebPage({ title, onClose, onFineTune, children, layers }: { title: string; onClose: () => void; onFineTune: () => void; children: ReactNode; layers?: ReactNode }) {
+function WebPage({ title, onClose, onFineTune, children, layers }: { title: string; onClose: () => void; onFineTune?: () => void; children: ReactNode; layers?: ReactNode }) {
   const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -111,9 +114,11 @@ function WebPage({ title, onClose, onFineTune, children, layers }: { title: stri
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-base font-semibold text-slate-100">
             {title}
           </h2>
-          <button type="button" className={`${btnPrimary} shrink-0`} onClick={onFineTune}>
-            {t('row.fine_tune')}
-          </button>
+          {onFineTune && (
+            <button type="button" className={`${btnPrimary} shrink-0`} onClick={onFineTune}>
+              {t('row.fine_tune')}
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}

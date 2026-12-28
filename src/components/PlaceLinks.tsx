@@ -7,8 +7,9 @@ import { useNoteStore } from '../stores/noteStore'
 import { openPlace, usePlaceStore } from '../stores/placeStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useT } from '../i18n'
-import { IconNote, IconPerson, IconPlace } from '../native/icons'
+import { IconNote, IconPlace } from '../native/icons'
 import { LinkedRows, LinkPicker } from './Links'
+import { PeopleCards } from './PeopleCards'
 import { btnGhost } from './ui'
 
 /**
@@ -29,12 +30,17 @@ function setNotePlace(noteId: string, placeId: string, on: boolean) {
   void useNoteStore.getState().patch(noteId, { placeIds: ids.size ? [...ids] : undefined })
 }
 
+const NOBODY: string[] = []
+
+/** The last three places added, for the top of a picker. */
+const lastAdded = (places: Place[]) => [...places].sort((a, b) => b.createdAt - a.createdAt).slice(0, 3).map((p) => p.id)
+
 const noteTitle = (n: Note, untitled: string) => n.title || preview(n) || untitled
 
 /**
  * On a place's form: the people and the notes linked to it, and a button to
- * link more of each. `onLeave` closes the form before a person or note opens
- * over it.
+ * link more of each. `onLeave` closes the page before a note opens; a person
+ * opens over it.
  */
 export function PlaceLinks({ place, onLeave }: { place: Place; onLeave: () => void }) {
   const t = useT()
@@ -43,22 +49,11 @@ export function PlaceLinks({ place, onLeave }: { place: Place; onLeave: () => vo
   const notesOn = useSettingsStore((s) => s.notes)
   const setContact = usePlaceStore((s) => s.setContact)
   const [picking, setPicking] = useState<'people' | 'notes' | null>(null)
-  const byId = new Map(contacts.map((c) => [c.id, c]))
-  const people = (place.contactIds ?? []).map((id) => byId.get(id)).filter((c) => c !== undefined)
   const linkedNotes = notes.filter((n) => n.placeIds?.includes(place.id))
   const name = place.name || t('c.unnamed')
   return (
     <div className="space-y-4">
-      <LinkedRows
-        heading={t('nlink.contacts_label')}
-        icon={<IconPerson />}
-        items={people.map((c) => ({ id: c.id, title: c.name || t('c.unnamed'), sub: c.company || c.email || c.phone }))}
-        onOpen={(id) => {
-          onLeave()
-          useBookStore.getState().view(id)
-        }}
-        onLink={(id, on) => void setContact(place.id, id, on)}
-      />
+      <PeopleCards heading={t('nlink.contacts_label')} ids={place.contactIds ?? NOBODY} onLink={(id, on) => void setContact(place.id, id, on)} />
       {notesOn && (
         <LinkedRows
           heading={t('nlink.linked_notes')}
@@ -168,6 +163,7 @@ export function NotePlacePicker({ note, onClose }: { note: Note; onClose: () => 
       onToggle={(id, on) => setNotePlace(note.id, id, on)}
       onClose={onClose}
       searchLabel={t('plink.search_places')}
+      recent={lastAdded(places)}
       emptyText={places.length ? t('plink.no_places') : t('place.none')}
     />
   )
@@ -186,19 +182,6 @@ export function usePersonPlace(contactId: string): { on: boolean; where: Locatio
   return { on: true, where: p?.location }
 }
 
-/**
- * Whether a person is linked to any place, so their card in People shows 📍
- * (James, 2026-12-19: "When linking a place to a person, it should still show
- * the location pin in the list of cards"). Any linked place counts, with or
- * without an address. A boolean selector, so a card redraws only when its own
- * answer changes. Places switched off in Tune: no.
- */
-export function useLinkedToPlace(contactId: string): boolean {
-  const placesOn = useSettingsStore((s) => s.places)
-  const linked = usePlaceStore((s) => s.places.some((p) => p.contactIds?.includes(contactId)))
-  return placesOn && linked
-}
-
 /** "Link to a place" from a person: tick places, or make a new one linked to them. */
 export function PersonPlacePicker({ contactId, name, onClose }: { contactId: string; name: string; onClose: () => void }) {
   const t = useT()
@@ -213,6 +196,7 @@ export function PersonPlacePicker({ contactId, name, onClose }: { contactId: str
       onToggle={(id, on) => void setContact(id, contactId, on)}
       onClose={onClose}
       searchLabel={t('plink.search_places')}
+      recent={lastAdded(places)}
       emptyText={places.length ? t('plink.no_places') : t('place.none')}
       newLabel={t('place.new_title')}
       onNew={(typed) => {

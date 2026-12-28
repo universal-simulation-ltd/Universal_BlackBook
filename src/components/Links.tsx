@@ -17,6 +17,8 @@ export interface LinkItem {
   id: string
   title: string
   sub?: string
+  /** Drawn in place of the plain row (LinkedRows): a person's own card. It opens itself. */
+  card?: ReactNode
 }
 
 /** Tick the ones to link. The linked ones sort first; each tick saves at once. */
@@ -31,6 +33,7 @@ export function LinkPicker({
   emptyText,
   onNew,
   newLabel,
+  recent,
 }: {
   title: string
   backLabel?: string
@@ -43,6 +46,8 @@ export function LinkPicker({
   /** A "+ New …" row above the list, given what was typed in the search. */
   onNew?: (typed: string) => void
   newLabel?: string
+  /** The last few added, by id: shown first, until something is typed. */
+  recent?: string[]
 }) {
   const t = useT()
   const [q, setQ] = useState('')
@@ -52,6 +57,40 @@ export function LinkPicker({
       .filter((x) => !f || fold(`${x.title} ${x.sub ?? ''}`).includes(f))
       .sort((a, b) => Number(linked.has(b.id)) - Number(linked.has(a.id)) || a.title.localeCompare(b.title, t.locale))
   }, [items, q, linked, t.locale])
+  // Fixed as it opens, so a tick does not move the row from under the finger.
+  // A list this short is all on screen anyway.
+  const [recentIds] = useState(() => (items.length > 5 ? (recent ?? []) : []))
+  const recents = q.trim() ? [] : recentIds.map((id) => items.find((x) => x.id === id)).filter((x) => x !== undefined)
+  const rest = recents.length ? shown.filter((x) => !recentIds.includes(x.id)) : shown
+  const row = (x: LinkItem) => {
+    const on = linked.has(x.id)
+    return (
+      <li key={x.id}>
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={on}
+          onClick={() => onToggle(x.id, !on)}
+          className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-slate-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+        >
+          <span
+            aria-hidden
+            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${on ? 'border-orange-500 bg-orange-500 text-slate-950' : 'border-slate-500 bg-slate-950'}`}
+          >
+            {on && (
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.25">
+                <path d="m3.5 8.5 3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] text-slate-100">{x.title}</span>
+            {x.sub && <span className="block truncate text-xs text-slate-500">{x.sub}</span>}
+          </span>
+        </button>
+      </li>
+    )
+  }
   return (
     <Modal title={title} onClose={onClose} backLabel={backLabel}>
       <span className={`${fieldWrap} mb-3`}>
@@ -78,41 +117,19 @@ export function LinkPicker({
           </span>
         </button>
       )}
+      {recents.length > 0 && (
+        <div className="mb-3 border-b border-slate-800 pb-3">
+          <p className={label}>{t('loc.recent')}</p>
+          <ul className="space-y-1">{recents.map(row)}</ul>
+        </div>
+      )}
       {shown.length === 0 ? (
         onNew ? null : (
           <p className="py-6 text-center text-sm text-slate-400">{emptyText}</p>
         )
       ) : (
         <ul className="space-y-1">
-          {shown.map((x) => {
-            const on = linked.has(x.id)
-            return (
-              <li key={x.id}>
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={on}
-                  onClick={() => onToggle(x.id, !on)}
-                  className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-slate-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-                >
-                  <span
-                    aria-hidden
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${on ? 'border-orange-500 bg-orange-500 text-slate-950' : 'border-slate-500 bg-slate-950'}`}
-                  >
-                    {on && (
-                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.25">
-                        <path d="m3.5 8.5 3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] text-slate-100">{x.title}</span>
-                    {x.sub && <span className="block truncate text-xs text-slate-500">{x.sub}</span>}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
+          {rest.map(row)}
         </ul>
       )}
       {!phoneScreens() && (
@@ -169,7 +186,7 @@ export function LinkedRows({
                 right={removeSwipe('unlink', t('nlink.unlink'), t('plink.unlink_label', { name: x.title }), () => unlink([x]))}
                 focus={[{ label: t('plink.unlink_label', { name: x.title }), onClick: () => unlink([x]) }]}
               >
-                <button
+                {x.card ?? <button
                   type="button"
                   onClick={() => onOpen(x.id)}
                   className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-left hover:border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 [&>svg]:h-5 [&>svg]:w-5 [&>svg]:shrink-0 [&>svg]:text-orange-400"
@@ -179,7 +196,7 @@ export function LinkedRows({
                     <span className="block truncate text-sm font-medium text-slate-100">{x.title}</span>
                     {x.sub && <span className="block truncate text-xs text-slate-500">{x.sub}</span>}
                   </span>
-                </button>
+                </button>}
               </SwipeItem>
             </li>
           ))}

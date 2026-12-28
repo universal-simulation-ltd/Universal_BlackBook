@@ -14,6 +14,7 @@ import type { Todo } from './todos'
 import type { Place } from './places'
 import type { Routine } from './routines'
 import type { Dinner } from './dinners'
+import type { Family } from './families'
 import type { Note } from './notes'
 import type { TabLayout } from './tabs'
 import type { Tuning } from './tuning'
@@ -65,6 +66,8 @@ export interface VaultPayload {
   routines?: Routine[]
   /** The Routines tab's Dinners (2026-12-20). Absent means "says nothing about them", as `todos`. */
   dinners?: Dinner[]
+  /** The families people are in (2026-12-28). Absent means "says nothing about them", as `todos`. */
+  families?: Family[]
   /**
    * Which tabs are shown and their order (2026-10-30), so a tab hidden or
    * moved on the phone is hidden or moved on the website too. Absent means

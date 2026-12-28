@@ -10,6 +10,7 @@ import { fold } from '../lib/filter'
 import { mapsUrl, noteText, type Note } from '../lib/notes'
 import { hasLocation, locationLines, type Location } from '../lib/geo'
 import { LocationFields } from './LocationFields'
+import { TapToEdit } from './TapToEdit'
 import { newLocation, useCurrentLocation } from './currentLocation'
 import { formatWhen, nextOccurrence } from '../lib/reminders'
 import { showValue, type NoteTemplate, type TemplateField } from '../lib/templates'
@@ -413,7 +414,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
         }}
       />
 
-      {note.location && hasLocation(note.location) && <LocationBlock loc={note.location} />}
+      {note.location && hasLocation(note.location) && <LocationBlock loc={note.location} onEdit={() => setSheet('place')} />}
 
       <div data-blank>
         <span data-blank className={label}>
@@ -672,8 +673,8 @@ function Linked({ text }: { text: string }) {
   return <LinkifiedText text={text} theme={theme} linkClassName={linkClassName} />
 }
 
-/** The location, and Open in Maps: the phone's own maps app, OpenStreetMap on the website. */
-function LocationBlock({ loc }: { loc: Location }) {
+/** The location (a tap changes it, as a tap on the text does), and Open in Maps: the phone's own maps app, OpenStreetMap on the website. */
+function LocationBlock({ loc, onEdit }: { loc: Location; onEdit: () => void }) {
   const t = useT()
   const url = mapsUrl(loc, Capacitor.getPlatform(), t.locale)
   const native = Capacitor.isNativePlatform()
@@ -681,12 +682,14 @@ function LocationBlock({ loc }: { loc: Location }) {
     <div>
       <span className={label}>{t('nlink.location_label')}</span>
       <div className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5">
-        {loc.place && <p className="break-words text-base font-medium text-slate-100">{loc.place}</p>}
-        {locationLines(loc, t.locale).map((l, i) => (
-          <p key={i} className="break-words text-sm text-slate-300">
-            {l}
-          </p>
-        ))}
+        <TapToEdit title={t('place.change_location')} className="-mx-3 -mt-2.5 px-3 pt-2.5" onEdit={onEdit}>
+          {loc.place && <p className="break-words text-base font-medium text-slate-100">{loc.place}</p>}
+          {locationLines(loc, t.locale).map((l, i) => (
+            <p key={i} className="break-words text-sm text-slate-300">
+              {l}
+            </p>
+          ))}
+        </TapToEdit>
         <a
           href={url}
           target="_blank"
@@ -801,7 +804,7 @@ function LocationEditor({ note, onClose }: { note: Note; onClose: () => void }) 
   const [loc, setLoc] = useState<Location>(() => note.location ?? newLocation())
   // A note made in the last hour counts as new for "Fill in my current location".
   const [isNew] = useState(() => !note.location && Date.now() - note.createdAt < 60 * 60_000)
-  useCurrentLocation(isNew, (here) => setLoc((l) => ({ ...l, ...here })))
+  useCurrentLocation(isNew, (here) => setLoc((l) => (l.place || l.street || l.city ? l : { ...l, ...here })))
   const ok = hasLocation(loc)
   return (
     <Modal phone="sheet" title={t('nlink.location')} onClose={onClose}>

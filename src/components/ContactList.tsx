@@ -22,7 +22,7 @@ import { toRecipients } from '../lib/emailList'
 import { isList, keptOffContacts, listIdsOf } from '../lib/lists'
 import type { Contact, Tag } from '../lib/types'
 import { useBookStore } from '../stores/bookStore'
-import { useLinkedToPlace } from './PlaceLinks'
+import { useLinkedToPlace } from './useLinkedToPlace'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useSyncStore } from '../stores/syncStore'
 import { Modal } from './Modal'
@@ -1284,7 +1284,7 @@ export function ContactRow({
   select?: { checked: boolean; onChange: () => void; label: string }
 }) {
   const t = useT()
-  // A place linked to them shows 📍 too (PlaceLinks.useLinkedToPlace).
+  // A place linked to them shows 📍 too (useLinkedToPlace).
   const linkedPlace = useLinkedToPlace(contact.id)
   const name = contact.name || t('c.this_contact')
   // A dangling id renders as nothing rather than as an "undefined" chip. They

@@ -4,6 +4,10 @@ import { countdownLabel, currentAge, formatBirthday, nextBirthday, todayParts } 
 import { usePageScrollLock } from '../lib/scrollLock'
 import { growToFit, useTypingRoom } from '@unisim/sdk'
 import { isList } from '../lib/lists'
+import { locationText } from '../lib/geo'
+import { newLocation } from './currentLocation'
+import { LocationSheet } from './LocationSheet'
+import { TapToEdit } from './TapToEdit'
 import type { Tag } from '../lib/types'
 import { useBookStore } from '../stores/bookStore'
 import { useEffectiveTheme } from '../stores/themeStore'
@@ -13,6 +17,7 @@ import { BellGlyph, ContactMore, MoreRow } from './ContactMore'
 import { ReminderEditor, ReminderList } from './Reminders'
 import { LinkedNotes } from './NoteView'
 import { LinkedPlaces } from './PlaceLinks'
+import { LinkedFamilies } from './Families'
 import { WebContactActions } from './WebContactActions'
 import { formatWhen, nextOccurrence } from '../lib/reminders'
 import { useNativeNav } from '../native/nav'
@@ -64,6 +69,7 @@ export function ContactView({ id }: { id: string }) {
   const isFresh = useBookStore((s) => s.fresh === id)
   const [more, setMore] = useState(false)
   const [remind, setRemind] = useState(false)
+  const [locating, setLocating] = useState(false)
   const say = useNativeNav((s) => s.say)
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -174,6 +180,18 @@ export function ContactView({ id }: { id: string }) {
     Boolean(contact.email.trim() || contact.company?.trim() || contact.phone.trim() || contact.address?.trim() || contact.birthdate) ||
     chips.length > 0
 
+  // A tap on the address opens it for changing. The parts and their text are
+  // saved together (see Contact.address); one kept as a block is the street.
+  const locationSheet = locating && (
+    <LocationSheet
+      start={contact.location ?? (contact.address?.trim() ? { street: contact.address.trim() } : newLocation())}
+      ask={false}
+      hasOne
+      onSave={(location) => void patchContact(contact.id, { location, address: locationText(location, t.locale) || undefined })}
+      onClose={() => setLocating(false)}
+    />
+  )
+
   const details = (
     <div className="mx-auto w-full max-w-2xl space-y-5">
       {isFresh && (
@@ -258,7 +276,9 @@ export function ContactView({ id }: { id: string }) {
           {contact.address?.trim() && (
             <Row name={fieldLabel('address')}>
               {/* `pre-line`: the line breaks are the address. */}
-              <p className="whitespace-pre-line break-words text-base text-slate-200"><Linked text={contact.address.trim()} /></p>
+              <TapToEdit title={t('place.change_location')} className="-mx-2 -my-1 px-2 py-1" onEdit={() => setLocating(true)}>
+                <p className="whitespace-pre-line break-words text-base text-slate-200"><Linked text={contact.address.trim()} /></p>
+              </TapToEdit>
             </Row>
           )}
 
@@ -347,7 +367,9 @@ export function ContactView({ id }: { id: string }) {
           {contact.address?.trim() && (
             <Row name={fieldLabel('address')}>
               {/* `pre-line`: the line breaks are the address. */}
-              <p className="whitespace-pre-line break-words text-base text-slate-200"><Linked text={contact.address.trim()} /></p>
+              <TapToEdit title={t('place.change_location')} className="-mx-2 -my-1 px-2 py-1" onEdit={() => setLocating(true)}>
+                <p className="whitespace-pre-line break-words text-base text-slate-200"><Linked text={contact.address.trim()} /></p>
+              </TapToEdit>
             </Row>
           )}
 
@@ -472,6 +494,7 @@ export function ContactView({ id }: { id: string }) {
 
       <LinkedNotes contactId={contact.id} />
       <LinkedPlaces contactId={contact.id} />
+      <LinkedFamilies contactId={contact.id} />
 
       <ReminderList reminders={contact.reminders} onChange={(next) => void patchContact(contact.id, { reminders: next })} />
 
@@ -520,6 +543,7 @@ export function ContactView({ id }: { id: string }) {
         }
       >
         {details}
+        {locationSheet}
         {remind && (
           <ReminderEditor
             onClose={() => setRemind(false)}
@@ -631,6 +655,7 @@ export function ContactView({ id }: { id: string }) {
       >
         {details}
       </div>
+      {locationSheet}
       {more && (
           <ContactMore
             contact={contact}

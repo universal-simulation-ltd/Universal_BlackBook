@@ -11,6 +11,7 @@ import { useBookStore } from '../stores/bookStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useT } from '../i18n'
 import { PersonPlacePicker, usePersonPlace } from './PlaceLinks'
+import { FamilyPicker } from './Families'
 import { QuickActions, type QuickButton } from './QuickActions'
 import { TagSheet } from './TagSheet'
 import { TintSheet } from './Tint'
@@ -49,6 +50,7 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
   const linked = usePersonPlace(contact.id)
   const target = located ? place : linked.where
   const [placePicking, setPlacePicking] = useState(false)
+  const [familyPicking, setFamilyPicking] = useState(false)
   const pinned = contact.pinnedAt !== undefined
   const say = (message: string) => {
     setStatus(message)
@@ -84,6 +86,7 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
     copy: { label: t('notes.copy'), emoji: '\u{1F4CB}', onClick: () => void copyText(asText(contact)).then((ok) => say(ok ? t('share_copied') : t('export.copy_failed'))) },
     pin: { label: pinned ? t('more.unpin') : t('more.pin'), emoji: '\u{1F4CC}', pressed: pinned, onClick: () => void setPinned(contact.id, !pinned) },
     colour: { label: t('tint.title'), emoji: '\u{1F3A8}', onClick: () => setSheet('colour') },
+    family: { label: t('fam.label'), emoji: '\u{1F46A}', onClick: () => setFamilyPicking(true) },
   }
 
   return (
@@ -101,6 +104,7 @@ export function WebContactActions({ contact, onRemind, onFineTune }: { contact: 
         />
       )}
       {placePicking && <PersonPlacePicker contactId={contact.id} name={contact.name || t('c.unnamed')} onClose={() => setPlacePicking(false)} />}
+      {familyPicking && <FamilyPicker contactId={contact.id} name={contact.name || t('c.unnamed')} onClose={() => setFamilyPicking(false)} />}
     </>
   )
 }

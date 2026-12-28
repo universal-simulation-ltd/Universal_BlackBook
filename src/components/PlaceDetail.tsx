@@ -20,13 +20,13 @@ import type { Tag } from '../lib/types'
 import { useBookStore } from '../stores/bookStore'
 import { usePlaceStore } from '../stores/placeStore'
 import { useT } from '../i18n'
-import { Modal } from './Modal'
 import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { PlaceLinks } from './PlaceLinks'
 import { TagChip } from './TagChip'
-import { btnGhost, btnPrimary, btnSubtle, label, textareaCls, fieldInput, fieldWrap } from './ui'
-import { LocationFields } from './LocationFields'
-import { currentTown, newLocation } from './currentLocation'
+import { btnGhost, btnSubtle, label, textareaCls, fieldInput, fieldWrap } from './ui'
+import { LocationSheet } from './LocationSheet'
+import { newLocation } from './currentLocation'
+import { TapToEdit } from './TapToEdit'
 
 /**
  * A place's page (James, 2026-11-20: "you put a place in and then you make
@@ -122,13 +122,15 @@ export function PlaceDetail({ id }: { id: string }) {
 
       {located && (
         <div className="flex items-start justify-between gap-3">
-          <address className="text-sm not-italic text-slate-300">
-            {address.map((line, i) => (
-              <span key={i} className="block">
-                {line}
-              </span>
-            ))}
-          </address>
+          <TapToEdit title={t('place.change_location')} className="-mx-2 -my-1 min-w-0 flex-1 px-2 py-1" onEdit={() => setLocating(place.location ?? newLocation())}>
+            <address className="text-sm not-italic text-slate-300">
+              {address.map((line, i) => (
+                <span key={i} className="block">
+                  {line}
+                </span>
+              ))}
+            </address>
+          </TapToEdit>
           <button type="button" className={btnSubtle} onClick={() => setLocating(place.location ?? newLocation())}>
             {t('place.change_location')}
           </button>
@@ -236,92 +238,6 @@ function PlaceQuickActions({ place, onLocate, onSheet }: { place: Place; onLocat
       status={status}
       footer={Boolean(kit)}
     />
-  )
-}
-
-/**
- * A place's address: Street, City, County, Country, with the towns
- * suggested (LocationFields). With none yet, it asks the device where it is
- * and fills in the nearest town, county and country — roughly where you are,
- * worked out on the device, nothing sent — and every box stays editable.
- */
-function LocationSheet({
-  start,
-  ask,
-  hasOne,
-  onSave,
-  onName,
-  onClose,
-}: {
-  start: Location
-  ask: boolean
-  hasOne: boolean
-  onSave: (location: Location | undefined) => void
-  /** A place without a name takes the name of a place found by search. */
-  onName?: (name: string) => void
-  onClose: () => void
-}) {
-  const t = useT()
-  const [loc, setLoc] = useState<Location>(start)
-  const [status, setStatus] = useState<'finding' | 'found' | 'failed' | null>(ask ? 'finding' : null)
-  useEffect(() => {
-    if (!ask) return
-    let live = true
-    void currentTown().then((here) => {
-      if (!live) return
-      if (here) {
-        // What was already typed wins; the town fills the empty boxes.
-        setLoc((l) => ({ ...here, ...Object.fromEntries(Object.entries(l).filter(([k, v]) => v && k !== 'country')) }))
-        setStatus('found')
-      } else setStatus('failed')
-    })
-    return () => {
-      live = false
-    }
-  }, [ask])
-  const ok = hasLocation(loc)
-  return (
-    <Modal phone="sheet" title={t('place.address')} onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          onSave(ok ? loc : undefined)
-          onClose()
-        }}
-      >
-        {status && (
-          <p role="status" className="text-sm text-slate-400">
-            {status === 'finding' ? t('place.locating') : status === 'found' ? t('place.located_rough') : t('place.locate_failed')}
-          </p>
-        )}
-        <LocationFields withPlace={false} value={loc} onChange={setLoc} onFoundName={onName} />
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          {hasOne ? (
-            <button
-              type="button"
-              className={btnSubtle}
-              onClick={() => {
-                onSave(undefined)
-                onClose()
-              }}
-            >
-              {t('place.remove')}
-            </button>
-          ) : (
-            <span />
-          )}
-          <div className="flex gap-2">
-            <button type="button" className={btnGhost} onClick={onClose}>
-              {t('c.cancel')}
-            </button>
-            <button type="submit" className={btnPrimary} disabled={!ok}>
-              {t('c.save')}
-            </button>
-          </div>
-        </div>
-      </form>
-    </Modal>
   )
 }
 

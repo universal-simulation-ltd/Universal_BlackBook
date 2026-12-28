@@ -376,3 +376,16 @@ describe("Add to what's here keeps a colour the file has", () => {
     expect(merged.todos[0]).toMatchObject({ id: 't-here', tint: 'amber' })
   })
 })
+
+describe('backup file, families', () => {
+  it('round-trips families, and an older file without them says nothing about them', async () => {
+    const families = [{ id: 'f1', name: 'The Smiths', contactIds: ['a', 'b'], createdAt: T0, updatedAt: T0 }]
+    const opened = await openBackup((await packBackup({ ...source(), families })).text)
+    expect(opened.ok && opened.data.families).toEqual(families)
+    const older = await openBackup((await packBackup(source())).text)
+    expect(older.ok && older.data.families).toBe(null)
+    if (!older.ok) return
+    const here = [{ ...families[0], name: 'Smith' }]
+    expect(mergeBackup({ contacts: [], tags: [], todos: [], pages: [], families: here }, older.data).families).toEqual(here)
+  })
+})

@@ -1,3 +1,4 @@
+import { useFamilyStore } from './familyStore'
 import { currentT } from '../i18n'
 import { create } from 'zustand'
 import type { Contact, Tag } from '../lib/types'
@@ -352,7 +353,11 @@ export const useBookStore = create<BookState>((set, get) => ({
     // really made: it goes, rather than leaving an "Unnamed" card behind.
     if (fresh && fresh === viewing && id !== fresh) {
       const c = contacts.find((x) => x.id === fresh)
-      if (c && contactIsEmpty(c)) void get().removeContact(c.id)
+      // Put in a family or linked to a place already: kept, and written down
+      // now, as an empty one is not when it is made.
+      const linked =
+        useFamilyStore.getState().families.some((f) => f.contactIds.includes(fresh)) || usePlaceStore.getState().places.some((p) => p.contactIds?.includes(fresh))
+      if (c && contactIsEmpty(c)) void (linked ? putContact(c) : get().removeContact(c.id))
     }
     set((s) => ({ viewing: id, editing: id === null ? s.editing : null, fresh: id === s.fresh ? s.fresh : null }))
   },

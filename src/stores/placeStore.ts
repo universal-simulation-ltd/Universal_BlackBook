@@ -5,6 +5,7 @@ import { loadPlaces, savePlaces } from '../lib/store'
 import { PLACE_LIMITS, type Place, type PlaceComment } from '../lib/places'
 import { useGoTab } from './searchStore'
 import { useNoteStore } from './noteStore'
+import { useFamilyStore } from './familyStore'
 
 /** What the Places form hands back. */
 export interface PlaceDraft {
@@ -279,6 +280,8 @@ export function isEmptyPlace(p: Place): boolean {
 
 /** Open a place's page from anywhere: it lives on the Places tab, so go there first. */
 export function openPlace(id: string) {
+  // A person opened from a family: the family's page would cover the place.
+  void useFamilyStore.getState().closePage()
   useGoTab.getState().go('places')
   usePlaceStore.getState().view(id)
 }

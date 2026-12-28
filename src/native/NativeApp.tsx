@@ -27,6 +27,7 @@ import { CloudPanel } from '../components/CloudPanel'
 import { ContactForm } from '../components/ContactForm'
 import { ContactList } from '../components/ContactList'
 import { ContactView } from '../components/ContactView'
+import { FamilyLayer } from '../components/Families'
 import { DeleteAllData } from '../components/DeleteAllData'
 import { ImportExport } from '../components/ImportExport'
 import { ImportPanel } from '../components/ImportPanel'
@@ -366,6 +367,7 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
 
         {/* The pages, in the order they stack. The contact's page is under its
             form, so saving or backing out of the form lands on the person. */}
+        <FamilyLayer />
         {viewing && <ContactView key={`view-${viewing}`} id={viewing} />}
         {editing && <ContactForm key={`form-${editing}`} id={editing} />}
         <NoteLayers />

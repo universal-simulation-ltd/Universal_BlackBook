@@ -376,6 +376,15 @@ notes from OneNote** has the export steps. The `.docx` reader is
 [fflate](https://github.com/101arrowz/fflate) (MIT) to unzip plus a small XML
 scanner of our own (`src/lib/noteImport.ts`).
 
+### Families
+
+A person's 👪 quick action (under "+" and "…") puts them in a family
+(`src/lib/families.ts`, `src/components/Families.tsx`). The family's page shows
+everybody in it as their People card, as a place's page does for the people
+linked to it (`PeopleCards.tsx`). Somebody can be in more than one. Families
+sync and back up like places; one changed on two devices keeps everybody from
+both sides.
+
 ### Places: comments, people and notes
 
 Tap a place and its page opens: Directions, Call and Website, the address, its

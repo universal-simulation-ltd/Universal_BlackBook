@@ -50,6 +50,7 @@ import { toTodo, mergeTodos, type Todo } from './todos'
 import { mergePlaces, toPlaces, type Place } from './places'
 import { mergeRoutines, ROUTINE_LIMITS, toRoutines, type Routine } from './routines'
 import { DINNER_LIMITS, mergeDinners, toDinners, type Dinner } from './dinners'
+import { FAMILY_LIMITS, mergeFamilies, toFamilies, type Family } from './families'
 import { toReminders } from './reminders'
 import { isPattern } from './patterns'
 import { normaliseOrder, type Tab } from './tabs'
@@ -90,6 +91,8 @@ export interface BackupData {
   routines: Routine[] | null
   /** The Routines tab's Dinners (2026-12-20). Absent or null for an older file, which says nothing about them. */
   dinners?: Dinner[] | null
+  /** The families (2026-12-28). Absent or null for an older file, which says nothing about them. */
+  families?: Family[] | null
   settings: BackupSettings | null
   view: View | null
 }
@@ -130,6 +133,7 @@ export interface BackupSource {
   places: Place[]
   routines: Routine[]
   dinners?: Dinner[]
+  families?: Family[]
   settings: BackupSettings
   view: View
 }
@@ -145,6 +149,7 @@ export function backupData(src: BackupSource): BackupData {
     places: src.places.map((p) => ({ ...p, tagIds: [...p.tagIds], ...(p.location ? { location: { ...p.location } } : {}) })),
     routines: src.routines.map((r) => ({ ...r })),
     ...(src.dinners ? { dinners: src.dinners.map((d) => ({ ...d })) } : {}),
+    ...(src.families ? { families: src.families.map((f) => ({ ...f, contactIds: [...f.contactIds] })) } : {}),
     settings: {
       emailLists: src.settings.emailLists,
       todos: src.settings.todos,
@@ -477,7 +482,10 @@ export function parseBackup(raw: unknown): BackupData | null {
   if (Array.isArray(raw.dinners) && raw.dinners.length > DINNER_LIMITS.entries) return null
   const dinners = Array.isArray(raw.dinners) ? toDinners(raw.dinners) : null
 
-  return { contacts, tags, todos, pages, templates, places, routines, dinners, settings: parseSettings(raw.settings), view: parseView(raw.view, tagIds) }
+  if (Array.isArray(raw.families) && raw.families.length > FAMILY_LIMITS.families) return null
+  const families = Array.isArray(raw.families) ? toFamilies(raw.families) : null
+
+  return { contacts, tags, todos, pages, templates, places, routines, dinners, families, settings: parseSettings(raw.settings), view: parseView(raw.view, tagIds) }
 }
 
 // ── Merging ──────────────────────────────────────────────────────────────────
@@ -491,6 +499,7 @@ export interface MergedBackup {
   places: Place[]
   routines: Routine[]
   dinners: Dinner[]
+  families: Family[]
   /** People, to-dos and notes from the file that were not here. */
   added: number
   /** Ones in both, where the file's copy was edited later. */
@@ -540,7 +549,7 @@ function carryLooks<T extends { id: string; tint?: string; tagIds?: string[]; up
 }
 
 export function mergeBackup(
-  here: { contacts: Contact[]; tags: Tag[]; todos: Todo[]; pages: Note[]; templates?: NoteTemplate[]; places?: Place[]; routines?: Routine[]; dinners?: Dinner[] },
+  here: { contacts: Contact[]; tags: Tag[]; todos: Todo[]; pages: Note[]; templates?: NoteTemplate[]; places?: Place[]; routines?: Routine[]; dinners?: Dinner[]; families?: Family[] },
   file: BackupData,
 ): MergedBackup {
   const book = mergeBooks({ contacts: here.contacts, tags: here.tags }, { contacts: file.contacts, tags: file.tags })
@@ -610,6 +619,14 @@ export function mergeBackup(
   const tags = book.remap.size
     ? book.tags.map((t) => (t.kind === 'list' && t.tagIds ? { ...t, tagIds: [...new Set(t.tagIds.map((x) => book.remap.get(x) ?? x))] } : t))
     : book.tags
+  // Families by id, the later edit winning, counted like the rest.
+  const families = mergeFamilies(here.families ?? [], file.families ?? [])
+  const familiesBefore = new Map((here.families ?? []).map((f) => [f.id, f.updatedAt]))
+  for (const f of families) {
+    const was = familiesBefore.get(f.id)
+    if (was === undefined) todosAdded++
+    else if (f.updatedAt > was) todosUpdated++
+  }
   return {
     contacts: book.contacts,
     tags,
@@ -619,6 +636,7 @@ export function mergeBackup(
     places,
     routines,
     dinners: mergeDinners(here.dinners ?? [], file.dinners ?? []),
+    families,
     added: book.added + todosAdded + routinesAdded,
     updated: book.updated + todosUpdated + routinesUpdated,
   }

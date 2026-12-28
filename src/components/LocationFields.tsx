@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { GrowingTextarea } from "@unisim/sdk";
 import {
   countryName,
   divisionWord,
+  hasLocation,
   loadGeo,
   suggestCountries,
   suggestDivisions,
@@ -11,6 +12,11 @@ import {
   type Location,
   type Suggestion,
 } from "../lib/geo";
+import { recentLocations } from "../lib/recentLocations";
+import { useBookStore } from "../stores/bookStore";
+import { useNoteStore } from "../stores/noteStore";
+import { usePlaceStore } from "../stores/placeStore";
+import { useSettingsStore } from "../stores/settingsStore";
 import { searchPlaces, streetAt, type FoundPlace } from "../lib/placeSearch";
 import { useT, type Key } from "../i18n";
 import { preciseHere } from "./currentLocation";
@@ -76,11 +82,14 @@ export function LocationFields({
     () => setCountryText(countryName(value.country, t.locale)),
     [value.country, t.locale],
   );
+  // Adding one, not changing one: the last few used are offered.
+  const [hadOne] = useState(() => hasLocation(value));
   const word = WORD[divisionWord(value.country)];
 
   return (
     <div className="space-y-4">
       <PlaceFinder
+        recent={!hadOne}
         onFound={(fill) => {
           if (!withPlace && fill.place) onFoundName?.(fill.place);
           onChange(
@@ -197,9 +206,12 @@ const SEARCH_PAUSE = 600;
  * the result has none).
  */
 function PlaceFinder({
+  recent,
   onFound,
   onHere,
 }: {
+  /** Offer the last few locations used, until something is typed. */
+  recent: boolean;
   onFound: (fill: Location) => void;
   onHere: (here: Location) => void;
 }) {
@@ -213,6 +225,24 @@ function PlaceFinder({
   const [here, setHere] = useState<"idle" | "busy" | "failed">("idle");
   const run = useRef<AbortController | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const recents = useMemo(() => {
+    if (!recent) return [];
+    const on = useSettingsStore.getState();
+    return recentLocations(
+      [
+        ...useBookStore.getState().contacts,
+        ...(on.notes ? useNoteStore.getState().notes : []),
+        ...(on.places ? usePlaceStore.getState().places : []),
+      ].map((x) => ({
+        location: x.location,
+        updatedAt: x.updatedAt,
+        // Only a place's own name names its location; a person's is not one.
+        name: "website" in x ? x.name : undefined,
+      })),
+      t.locale,
+    );
+  }, [recent, t.locale]);
 
   const search = (text: string) => {
     clearTimeout(timer.current);
@@ -245,7 +275,7 @@ function PlaceFinder({
     [],
   );
 
-  const pick = (f: FoundPlace) => {
+  const pick = (f: Pick<FoundPlace, "fill">) => {
     onFound(f.fill);
     run.current?.abort();
     setQ("");
@@ -324,6 +354,27 @@ function PlaceFinder({
           />
         </span>
       </div>
+      {recents.length > 0 && !q.trim() && (
+        <div>
+          <p className={label}>{t("loc.recent")}</p>
+          <ul className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+            {recents.map((r, i) => (
+              <li key={i}>
+                <button
+                  type="button"
+                  onClick={() => pick(r)}
+                  className="flex min-h-[44px] w-full flex-col items-start justify-center px-3 py-2 text-left hover:bg-slate-800"
+                >
+                  <span className="text-sm text-slate-100">{r.title}</span>
+                  {r.detail && (
+                    <span className="text-xs text-slate-500">{r.detail}</span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {found.length > 0 && (
         <ul
           id={`${id}-found`}
