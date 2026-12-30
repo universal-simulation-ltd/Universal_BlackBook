@@ -201,6 +201,73 @@ export async function sweepPhotos(live: ReadonlySet<string>, now = Date.now()): 
   return true
 }
 
+/** Photos to hand from one record to another: every photo of `from` becomes `to`'s. */
+export interface PhotoMove {
+  from: string[]
+  to: string
+}
+
+/**
+ * Hand photos to another record (Select ▸ Move makes a new record, and photos
+ * belong to a record's id). Each gets a new id and its old one a tombstone if
+ * it was online, so photo sync sees one photo gone and one new, and never has
+ * to notice that a photo it knows has changed owner.
+ *
+ * Nothing is dropped for being over the per-item cap, which only limits
+ * adding. A person has one photo, so there only the first is handed over; the
+ * rest stay with the old record and go when it does.
+ *
+ * Resolves to the photos as they were, for Undo (giveBackPhotos).
+ *
+ * ⚠️ Call it while the old record AND the new one both exist: then the
+ * clean-up sweep has nothing to bin on either side of it.
+ */
+export async function handPhotos(moves: PhotoMove[]): Promise<HandedPhoto[]> {
+  const rows = (await all()).filter((p) => !p.binnedAt)
+  const handed: HandedPhoto[] = []
+  for (const m of moves) {
+    const theirs = m.from.flatMap((owner) => rows.filter((p) => p.owner === owner).sort((a, b) => a.createdAt - b.createdAt))
+    for (const was of isPortrait(m.to) ? theirs.slice(0, 1) : theirs) {
+      handed.push({ was, now: { ...was, id: newPhotoId(), owner: m.to, syncedAt: undefined } })
+    }
+  }
+  await swapPhotos(handed.map((h) => ({ out: h.was, in: h.now })))
+  return handed
+}
+
+export interface HandedPhoto {
+  was: Photo
+  now: Photo
+}
+
+/** Undo for handPhotos: back to the records they came from. A photo deleted since stays deleted. */
+export async function giveBackPhotos(handed: HandedPhoto[]): Promise<void> {
+  const here = new Map((await all()).map((p) => [p.id, p]))
+  await swapPhotos(
+    handed.flatMap(({ was, now }) => {
+      const out = here.get(now.id)
+      return out ? [{ out, in: { ...was, id: newPhotoId(), binnedAt: undefined, syncedAt: undefined } }] : []
+    }),
+  )
+}
+
+/** One photo out, another in, all together or not at all. */
+async function swapPhotos(swaps: { out: Photo; in: Photo }[]): Promise<void> {
+  if (!swaps.length) return
+  const db = await openDb()
+  const t = db.transaction([PHOTOS, GONE], 'readwrite')
+  for (const s of swaps) {
+    t.objectStore(PHOTOS).put(s.in)
+    t.objectStore(PHOTOS).delete(s.out.id)
+    if (s.out.syncedAt) t.objectStore(GONE).put({ id: s.out.id, at: Date.now() })
+  }
+  await new Promise<void>((resolve, reject) => {
+    t.oncomplete = () => resolve()
+    t.onerror = () => reject(t.error)
+    t.onabort = () => reject(t.error)
+  })
+}
+
 /** Delete for good every photo binned more than PHOTO_BIN_MS ago. Resolves to how many went. */
 export async function purgeBinned(now = Date.now()): Promise<number> {
   const old = (await all()).filter((p) => p.binnedAt !== undefined && now - p.binnedAt >= PHOTO_BIN_MS)

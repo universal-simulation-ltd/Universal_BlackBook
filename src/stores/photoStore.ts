@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { Capacitor } from '@capacitor/core'
-import { addPhoto, deletePhoto, isPortrait, liveOwners, PHOTO_BIN_MS, photoCounts, purgeBinned, restorePhoto, shrinkPhoto, sweepPhotos, type Photo } from '../lib/photos'
+import { addPhoto, deletePhoto, giveBackPhotos, handPhotos, isPortrait, liveOwners, PHOTO_BIN_MS, photoCounts, purgeBinned, restorePhoto, shrinkPhoto, sweepPhotos, type HandedPhoto, type Photo, type PhotoMove } from '../lib/photos'
 import { currentT } from '../i18n'
 import { commitPhotos, type PhotoPlan } from '../lib/photoBackup'
 import { photosChanged } from '../lib/photoOnline'
@@ -37,6 +37,9 @@ interface PhotoState {
   /** Delete one at once; resolves to it, for Undo. */
   remove: (id: string) => Promise<Photo | null>
   restore: (photo: Photo) => Promise<void>
+  /** Hand records' photos to the records they were moved to (stores/move.ts); resolves to what Undo needs. */
+  hand: (moves: PhotoMove[]) => Promise<HandedPhoto[]>
+  giveBack: (handed: HandedPhoto[]) => Promise<void>
   /** A backup's photos (lib/photoBackup.ts), once every list is as the backup leaves it. */
   fromBackup: (plan: PhotoPlan) => Promise<void>
 }
@@ -133,6 +136,27 @@ export const usePhotoStore = create<PhotoState>((set, get) => {
     },
     restore: async (photo) => {
       await restorePhoto(photo)
+      await refresh()
+      photosChanged()
+    },
+    hand: async (moves) => {
+      try {
+        const handed = await handPhotos(moves)
+        if (!handed.length) return []
+        await refresh()
+        photosChanged()
+        return handed
+      } catch {
+        return [] // no IndexedDB here: no photos to move
+      }
+    },
+    giveBack: async (handed) => {
+      if (!handed.length) return
+      try {
+        await giveBackPhotos(handed)
+      } catch {
+        return
+      }
       await refresh()
       photosChanged()
     },

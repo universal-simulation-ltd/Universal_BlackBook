@@ -61,3 +61,69 @@ describe('Move and the Places tab', () => {
     expect(usePlaceStore.getState().places[0]).not.toHaveProperty('contactIds')
   })
 })
+
+describe('Move and photos', () => {
+  const pic = (n: number) => ({ blob: new Blob([String(n)]), width: 1, height: 1 })
+  const ids = (xs: { createdAt: number }[]) => xs.map((x) => x.createdAt)
+
+  it('a note keeps all its photos as a place, and Undo gives them back', async () => {
+    const { useNoteStore, usePlaceStore, moveItems, undoMove, t } = await stores()
+    const { addPhoto, listPhotos } = await import('../lib/photos')
+    await useNoteStore.getState().restoreMany([{ id: 'n1', title: 'Door', details: '', createdAt: 1, updatedAt: 1 }])
+    await addPhoto('note:n1', pic(1), 1)
+    await addPhoto('note:n1', pic(2), 2)
+    const done = await moveItems('notes', 'places', ['n1'], t)
+    const place = `place:${usePlaceStore.getState().places[0].id}`
+    expect(ids(await listPhotos(place))).toEqual([1, 2])
+    expect(await listPhotos('note:n1')).toEqual([])
+    await undoMove(done!)
+    expect(ids(await listPhotos('note:n1'))).toEqual([1, 2])
+    expect(await listPhotos(place)).toEqual([])
+  })
+
+  it("a to-do's lines' photos come too, past the six that can be added, and Undo puts each on its own line", async () => {
+    const { useNoteStore, moveItems, undoMove, t } = await stores()
+    const { useTodoStore } = await import('./todoStore')
+    const { addPhoto, listPhotos } = await import('../lib/photos')
+    await useTodoStore.getState().init()
+    await useTodoStore.getState().replace([{ id: 't1', title: 'Fix', details: '', tagIds: [], items: [{ id: 'a', title: 'Tap' }, { id: 'b', title: 'Roof' }], createdAt: 1, updatedAt: 1 }])
+    for (let n = 1; n <= 6; n++) await addPhoto('todo:t1', pic(n), n)
+    await addPhoto('item:t1:a', pic(7), 7)
+    await addPhoto('item:t1:b', pic(8), 8)
+    const done = await moveItems('todos', 'notes', ['t1'], t)
+    const note = useNoteStore.getState().notes.find((n) => n.title === 'Fix')!
+    expect(ids(await listPhotos(`note:${note.id}`))).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    await undoMove(done!)
+    expect(await listPhotos('todo:t1')).toHaveLength(6)
+    expect(ids(await listPhotos('item:t1:a'))).toEqual([7])
+    expect(ids(await listPhotos('item:t1:b'))).toEqual([8])
+  })
+
+  it('a person takes the first photo; the clean-up bins only what was left behind', async () => {
+    const { useBookStore, usePlaceStore, moveItems, t } = await stores()
+    const { addPhoto, listPhotos, sweepPhotos } = await import('../lib/photos')
+    const { liveNow } = await import('./photoStore')
+    await usePlaceStore.getState().save({ name: 'The Crown', phone: '', website: '', details: '', tagIds: [] })
+    const id = usePlaceStore.getState().places[0].id
+    await addPhoto(`place:${id}`, pic(1), 1)
+    await addPhoto(`place:${id}`, pic(2), 2)
+    await moveItems('places', 'contacts', [id], t)
+    const person = useBookStore.getState().contacts.find((c) => c.name === 'The Crown')!
+    await sweepPhotos(liveNow())
+    expect(ids(await listPhotos(`contact:${person.id}`))).toEqual([1])
+    expect(await listPhotos(`place:${id}`)).toEqual([])
+  })
+
+  it('a photo already online is deleted there and goes up again under its new record', async () => {
+    const { useNoteStore, moveItems, t } = await stores()
+    const { addPhoto, allPhotos, listGone, putPhoto } = await import('../lib/photos')
+    await useNoteStore.getState().restoreMany([{ id: 'n1', title: 'Door', details: '', createdAt: 1, updatedAt: 1 }])
+    const photo = (await addPhoto('note:n1', pic(1), 1))!
+    await putPhoto({ ...photo, syncedAt: 5 })
+    await moveItems('notes', 'places', ['n1'], t)
+    expect(await listGone()).toEqual([photo.id])
+    const [moved] = await allPhotos()
+    expect(moved.id).not.toBe(photo.id)
+    expect(moved.syncedAt).toBeUndefined()
+  })
+})

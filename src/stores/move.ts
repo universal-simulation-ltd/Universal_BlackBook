@@ -1,6 +1,7 @@
 import { newId } from '../lib/id'
 import { formatBirthday } from '../lib/birthday'
 import { fromContact, fromNote, fromPlace, fromTodo, tagsForTodo, textFor, type Moved, type MoveKind, type MoveWords } from '../lib/move'
+import { photoOwner, type HandedPhoto, type PhotoKind, type PhotoMove } from '../lib/photos'
 import type { Contact } from '../lib/types'
 import type { Note } from '../lib/notes'
 import type { Todo } from '../lib/todos'
@@ -11,17 +12,29 @@ import { useNoteStore } from './noteStore'
 import { useSettingsStore } from './settingsStore'
 import { useTodoStore } from './todoStore'
 import { usePlaceStore } from './placeStore'
+import { usePhotoStore } from './photoStore'
 
 /**
  * Move picked contacts, notes or to-dos to another kind (lib/move.ts says how
- * each is read): the new ones are made, the originals deleted, and what comes
- * back is what Undo needs to put it all as it was.
+ * each is read): the new ones are made, given the originals' photos, the originals
+ * deleted, and what comes back is what Undo needs to put it all as it was.
  */
 export interface MoveUndo {
   from: MoveKind
   to: MoveKind
   originals: Contact[] | Note[] | Todo[] | Place[]
   created: string[]
+  photos: HandedPhoto[]
+}
+
+const PHOTO_KIND = { contacts: 'contact', notes: 'note', todos: 'todo', places: 'place' } as const satisfies Record<MoveKind, PhotoKind>
+
+/** Whose photos go where: a to-do's own first, then its lines', to the one record it becomes. */
+function photoMoves(from: MoveKind, to: MoveKind, originals: MoveUndo['originals'], created: string[]): PhotoMove[] {
+  return originals.map((o, i) => ({
+    from: [photoOwner(PHOTO_KIND[from], o.id), ...(from === 'todos' ? ((o as Todo).items ?? []).map((line) => photoOwner('item', o.id, line.id)) : [])],
+    to: photoOwner(PHOTO_KIND[to], created[i]),
+  }))
 }
 
 function words(t: Translator): MoveWords {
@@ -131,8 +144,9 @@ export async function moveItems(from: MoveKind, to: MoveKind, ids: string[], t: 
     created = todos.map((x) => x.id)
   }
 
+  const photos = await usePhotoStore.getState().hand(photoMoves(from, to, originals, created))
   await remove(from, ids)
-  return { from, to, originals, created }
+  return { from, to, originals, created, photos }
 }
 
 async function remove(kind: MoveKind, ids: string[]) {
@@ -147,9 +161,8 @@ async function remove(kind: MoveKind, ids: string[]) {
   }
 }
 
-/** Undo: the new ones gone, the originals back as they were. */
+/** Undo: the originals back as they were, with their photos, then the new ones gone. */
 export async function undoMove(u: MoveUndo) {
-  await remove(u.to, u.created)
   if (u.from === 'contacts') await useBookStore.getState().restoreContacts(u.originals as Contact[])
   else if (u.from === 'notes') await useNoteStore.getState().restoreMany(u.originals as Note[])
   else if (u.from === 'places') {
@@ -161,4 +174,6 @@ export async function undoMove(u: MoveUndo) {
     const back = (u.originals as Todo[]).filter((x) => !here.has(x.id))
     await useTodoStore.getState().replace([...useTodoStore.getState().todos, ...back])
   }
+  await usePhotoStore.getState().giveBack(u.photos)
+  await remove(u.to, u.created)
 }
