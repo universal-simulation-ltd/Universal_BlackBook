@@ -20,6 +20,8 @@ export interface QuickButton {
   muted?: boolean
   /** A switch that is on (a pinned contact). */
   pressed?: boolean
+  /** Works on the text being typed (Formatting): a press leaves the caret there. */
+  keepFocus?: boolean
   onClick: () => void
 }
 
@@ -254,6 +256,7 @@ export function QuickActions<K extends string>({
               aria-label={b.label}
               aria-pressed={b.pressed}
               title={b.label}
+              onMouseDown={b.keepFocus ? (e) => e.preventDefault() : undefined}
               onClick={b.onClick}
               onTouchStart={startHold(i)}
               onContextMenu={(e) => kit && e.preventDefault()}

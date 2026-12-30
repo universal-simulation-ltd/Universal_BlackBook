@@ -6,6 +6,8 @@ import { deleteSwipe, pinSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useAs
 import { useMove } from './MoveTo'
 import { usePhoneKit } from '../native/kit'
 import { isList } from '../lib/lists'
+import { addedWhen, lastOf, RECENT_CARDS_FROM } from '../lib/filter'
+import { RecentCards } from './RecentCards'
 import { comparePlaces, matchesPlace, matchesPlaceTags, newestComments, placeWhere, type Place } from '../lib/places'
 import type { Tag } from '../lib/types'
 import { useBookStore } from '../stores/bookStore'
@@ -25,7 +27,7 @@ import { useSettingsStore } from '../stores/settingsStore'
 import type { Contact } from '../lib/types'
 import { newLocation } from './currentLocation'
 import { useT } from '../i18n'
-import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, label, PlusIcon, tabHeading, textareaCls, fieldInput, fieldWrap } from './ui'
+import { btnDanger, emptyBox, onWeb, btnGhost, btnPrimary, btnSubtle, BtnKey, label, PlusIcon, tabHeading, textareaCls, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK } from '../native/kit'
 import { phoneScreens } from '../native/shell'
 import { saveKeyLabel } from '../lib/saveKey'
@@ -117,6 +119,14 @@ export function PlacesView() {
   const ticked = web ? shown.filter((p) => wsel.has(p.id)) : []
   const holdTick = useHold((id) => wsel.setMany([id], true))
   const askDelete = useAskDelete(t('psel.delete_title'), (n) => t.plural('psel.delete_body', n))
+
+  // The last added and the last edited, over the list as on People (James, 2026-12-30).
+  const recentId = useId()
+  const recent = useMemo(() => (places.length < RECENT_CARDS_FROM ? {} : lastOf(places)), [places])
+  const recentCards = [
+    ...(recent.added ? [{ place: recent.added, label: t('list.card_added', { when: addedWhen(recent.added.createdAt) }) }] : []),
+    ...(recent.edited ? [{ place: recent.edited, label: t('list.card_edited', { when: addedWhen(recent.edited.updatedAt) }) }] : []),
+  ]
 
   return (
     <div className="space-y-4">
@@ -225,6 +235,21 @@ export function PlacesView() {
               { label: t('c.delete'), danger: true, onClick: (ids) => removeManyWithUndo(shown.filter((p) => ids.includes(p.id))) },
             ]}
           />
+          )}
+          {!query.trim() && activeFilter.length === 0 && !sel.selecting && (
+            <RecentCards
+              headingId={recentId}
+              heading={t('list.last_two')}
+              cards={recentCards.map(({ place, label }) => ({
+                id: place.id,
+                label,
+                card: (
+                  <div className={`h-full bg-slate-900 p-1 ${onWeb('rounded-[14px]', 'rounded-xl')}`}>
+                    <PlaceRow place={place} byId={byId} contactsById={contactsById} noteCount={noteCounts.get(place.id) ?? 0} onOpen={() => view(place.id)} />
+                  </div>
+                ),
+              }))}
+            />
           )}
           <SwipeGroup>
             <ul className="max-w-4xl" aria-describedby={hintId}>

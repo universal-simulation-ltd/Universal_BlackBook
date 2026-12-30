@@ -267,7 +267,7 @@ export function BackupSection({ part, onDone }: { part: 'save' | 'open'; onDone:
         {/* Encrypted or Plain, both the whole book (James, 2026-12-09: "you just
             want to know the contents (totals) and then a choice"). Encrypted
             is picked to start with; the totals are BookTotals, above. */}
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('bk.save')}>
+        <div className="u-chips" data-u-density="regular" role="radiogroup" aria-label={t('bk.save')}>
           {([false, true] as const).map((p) => (
             <PickChip
               key={String(p)}

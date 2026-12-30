@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Pair } from '@unisim/sdk'
 import { ActionChip } from './SuiteChips'
+import { PullBar } from './ListSearch'
 import { phoneScreens } from '../native/shell'
 import { useDinnerStore } from '../stores/dinnerStore'
 import { DINNER_MORE, DINNER_NIGHTS, dinnerOn, menuId, nightsFrom, rotaStart, weekOf } from '../lib/dinners'
@@ -43,6 +44,12 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
   const thisWeek = weekOf(dinners, new Date(today))
   const menuWeeks: (1 | 2)[] = twoWeeks ? (thisWeek === 1 ? [1, 2] : [2, 1]) : [1]
   const [menuOpen, setMenuOpen] = useState(menuEmpty)
+  const menuBox = useRef<HTMLElement>(null)
+  const openMenu = () => {
+    setMenuOpen(true)
+    // Once it is drawn open, so its whole height is there to go to.
+    requestAnimationFrame(() => menuBox.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+  }
 
   const dayName = (at: Date, i: number) =>
     i === 0 ? t('dinner.tonight') : i === 1 ? t('dinner.tomorrow') : new Intl.DateTimeFormat(t.locale, { weekday: 'long' }).format(at)
@@ -60,6 +67,13 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
         {!phone && <p className="text-sm text-slate-500">{t('dinner.intro')}</p>}
       </div>
       {viewPicker}
+      {/* The weekly menu's way in, in the hidden bar a pull down shows (James,
+          2026-12-30): it opens the menu at the foot and goes to it. */}
+      <PullBar>
+        <ActionChip onClick={openMenu}>
+          <span aria-hidden>{'\u{1F37D}\u{FE0F}'}</span> {t('dinner.set_menu')}
+        </ActionChip>
+      </PullBar>
 
       <ul className="space-y-2">
         {nights.map((at, i) => {
@@ -104,7 +118,7 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
       </ul>
       <ActionChip onClick={() => setExtra((n) => n + DINNER_MORE)}>{t('dinner.more')}</ActionChip>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-2">
+      <section ref={menuBox} className="scroll-mt-20 rounded-2xl border border-slate-800 bg-slate-900/40 p-2">
         <h2 className="px-0.5">
           <button
             type="button"

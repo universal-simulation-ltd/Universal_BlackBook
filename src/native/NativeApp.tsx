@@ -44,6 +44,8 @@ import { usePlaceStore } from '../stores/placeStore'
 import { PlacesView } from '../components/PlacesView'
 import { RoutinesView } from '../components/RoutinesView'
 import { useRoutineStore } from '../stores/routineStore'
+import { barOrder, fromBar, type NavButton } from '../lib/navButtons'
+import { NavGlyph, navName, NavView, useNavButton } from '../components/navButton'
 import { useNoteStore } from '../stores/noteStore'
 import { useGoTab, useSearchReset } from '../stores/searchStore'
 import { usePanelStore } from '../stores/panelStore'
@@ -85,6 +87,7 @@ if (typeof history !== 'undefined') history.scrollRestoration = 'manual'
 const MapView = lazy(() => import('../components/MapView').then((m) => ({ default: m.MapView })))
 
 type PhoneTab = Tab | 'tune'
+const isTab = (x: string): x is Tab => (TABS as readonly string[]).includes(x)
 
 const TAB_LABEL: Record<PhoneTab, Key> = { contacts: 'tab_contacts', places: 'tab_places', lists: 'tab_lists', todos: 'tab_todos', notes: 'tab_notes', routines: 'tab_routines', tune: 'tab_tune' }
 const TAB_ICON: Record<PhoneTab, () => JSX.Element> = { contacts: IconBook, places: IconPlace, lists: IconLists, todos: IconTodo, notes: IconNote, routines: IconRoutine, tune: IconTune }
@@ -131,6 +134,9 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
   // Follows the default when it arrives from another device after start-up
   // (components/tuneLook.ts), until a tab is tapped.
   const pickedTab = useFollowDefaultTab(tabDefault.defaultView, setTab)
+  // Your own buttons (lib/navButtons.ts): one on show opens its tab its own way.
+  const own = useNavButton()
+  const openOwn = own.open
   // A tab asked for from inside another (components/Elsewhere: a to-do found
   // from the Notes tab opens on To-do).
   const goN = useGoTab((s) => s.n)
@@ -138,6 +144,7 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
     const want = useGoTab.getState().tab
     if (!goN || !want) return
     pickedTab()
+    openOwn(null)
     setTab(want)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request moves the tab
   }, [goN])
@@ -152,20 +159,38 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
   // A binned tab goes where the eye in Tune ▸ Tab order puts a hidden one, the
   // bottom of the Hidden group (2026-11-20), and Undo puts the order back too.
   const beforeBin = useRef<Tab[] | null>(null)
-  const binned = useUndo<Tab>(async (x) => setSettings({ [TAB_SWITCH[x]]: true, ...(beforeBin.current && { tabOrder: beforeBin.current }) }))
-  const reorder = useTabReorder<Tab>({
-    tabs: shownTabs,
-    onReorder: (order) => setSettings({ tabOrder: withShownOrder(tabOrder, order) }),
+  // One of your own goes for good, with the same Undo.
+  const beforeOwn = useRef<NavButton[]>([])
+  const binned = useUndo<{ id: string; name: string }>(async ({ id }) =>
+    setSettings(isTab(id) ? { [TAB_SWITCH[id]]: true, ...(beforeBin.current && { tabOrder: beforeBin.current }) } : { navButtons: beforeOwn.current }),
+  )
+  const reorder = useTabReorder<string>({
+    tabs: barOrder(shownTabs, own.buttons),
+    onReorder: (order) => {
+      const next = fromBar(order, own.buttons)
+      setSettings({ tabOrder: withShownOrder(tabOrder, next.tabs), ...(own.buttons.length > 0 && { navButtons: next.buttons }) })
+    },
     onBin: (x) => {
+      const mine = own.buttons.find((b) => b.id === x)
+      if (mine) {
+        beforeOwn.current = own.buttons
+        setSettings({ navButtons: own.buttons.filter((b) => b !== mine) })
+        binned.deleted({ id: x, name: navName(t, mine) })
+        return
+      }
+      if (!isTab(x)) return
       beforeBin.current = tabOrder
       setSettings({ [TAB_SWITCH[x]]: false, tabOrder: toggleTabInOrder(tabOrder, x, true, (y) => !shownTabs.includes(y)) })
-      binned.deleted(x)
+      binned.deleted({ id: x, name: t(TAB_LABEL[x]) })
     },
   })
-  const tabs: PhoneTab[] = [...reorder.order, 'tune']
+  const tabs: string[] = [...reorder.order, 'tune']
   // A tab whose switch has since gone off opens on the first one shown
   // (Contacts, unless that is hidden too).
-  const current: PhoneTab = tabs.includes(tab) ? tab : (shownTabs[0] ?? 'tune')
+  // One of your own opens its tab even while that tab is hidden.
+  const current: PhoneTab = own.active ? own.active.tab : tabs.includes(tab) ? tab : (shownTabs[0] ?? 'tune')
+  /** The bar's lit button. */
+  const lit = own.active?.id ?? current
   const { canPick, picking, pick } = useContactPicker()
   const newList = useBookStore((s) => s.newList)
   const editTodo = useTodoStore((s) => s.edit)
@@ -211,31 +236,34 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
   const viewContact = useBookStore((s) => s.view)
   const openNote = useNoteStore((s) => s.view)
   useEffect(
-    () => onNotificationTap((kind, id) => (kind === 'todos' || kind === 'contacts' ? setTab(kind) : kind === 'contact' ? viewContact(id) : openNote(id))),
-    [viewContact, openNote],
+    () => onNotificationTap((kind, id) => (kind === 'todos' || kind === 'contacts' ? (openOwn(null), setTab(kind)) : kind === 'contact' ? viewContact(id) : openNote(id))),
+    [viewContact, openNote, openOwn],
   )
 
   // Every tab opens at its top, and with its search empty (searchStore).
-  const lastTab = useRef(current)
+  const lastTab = useRef(lit)
   useEffect(() => {
-    if (lastTab.current !== current) {
+    if (lastTab.current !== lit) {
       window.scrollTo(0, 0)
       useSearchReset.getState().clearAll()
     }
-    lastTab.current = current
-  }, [current])
+    lastTab.current = lit
+  }, [lit])
 
-  const tapTab = (target: PhoneTab) => {
+  const tapTab = (target: string) => {
     pickedTab()
-    const double = target !== 'tune' && tabDefault.tap(target as Tab)
-    if (target === current) {
+    const double = isTab(target) && tabDefault.tap(target)
+    if (target === lit) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       // Contacts tapped while on it opens the search, keyboard up (Jukebox's
       // tab tap); the second tap of a double tap shuts it again. Sent inside
       // the tap, which iOS needs to raise the keyboard.
       if (target !== 'tune') requestSearch(!double)
     }
-    setTab(target)
+    if (isTab(target) || target === 'tune') {
+      openOwn(null)
+      setTab(target)
+    } else openOwn(target)
   }
 
   const article = nav.article ? articles?.find((a) => a.id === nav.article) : undefined
@@ -273,7 +301,7 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
               </button>
             )}
             {current === 'routines' && routinesView !== 'dinners' && (
-              <button type="button" className="bb-iconbtn" aria-label={t('add_routine')} onClick={() => editRoutine('new', 'day')}>
+              <button type="button" className="bb-iconbtn" aria-label={t('add_routine')} onClick={() => editRoutine('new', routinesView === 'schedule' ? 'week' : 'day')}>
                 <IconPlus />
               </button>
             )}
@@ -314,11 +342,14 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
             {loaded && <ContactList onImport={() => openPanel('import')} />}
           </div>
 
-          {current === 'places' && <PlacesView />}
-          {current === 'lists' && loaded && <ListsView />}
-          {current === 'todos' && <TodoView />}
-          {current === 'notes' && <NotesView />}
-          {current === 'routines' && <RoutinesView />}
+          {/* The view goes with the button that opened it, so each opens afresh. */}
+          <NavView.Provider value={own.view}>
+            {current === 'places' && <PlacesView key={own.viewKey} />}
+            {current === 'lists' && loaded && <ListsView />}
+            {current === 'todos' && <TodoView key={own.viewKey} />}
+            {current === 'notes' && <NotesView key={own.viewKey} />}
+            {current === 'routines' && <RoutinesView key={own.viewKey} />}
+          </NavView.Provider>
           {current === 'tune' && (
             <>
               <h1 className="bb-h1">{t('tab_tune_title')}</h1>
@@ -336,29 +367,30 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
         {binned.item && (
           <UndoBar
             title=""
-            text={t('tab_binned', { tab: t(TAB_LABEL[binned.item]) })}
+            text={isTab(binned.item.id) ? t('tab_binned', { tab: binned.item.name }) : t('nav.deleted', { name: binned.item.name })}
             onUndo={() => void binned.undo()}
           />
         )}
 
-        <nav ref={reorder.barRef} className="bb-tabs" aria-label={t('tabs_label')}>
+        <nav ref={reorder.barRef} className="bb-tabs" data-many={tabs.length > 7 || undefined} aria-label={t('tabs_label')}>
           {tabs.map((target) => {
-            const Icon = TAB_ICON[target]
-            const props = target === 'tune' ? {} : tabDefault.buttonProps(target as Tab, t(TAB_LABEL[target]))
+            const mine = own.buttons.find((b) => b.id === target)
+            const Icon = TAB_ICON[target as PhoneTab]
+            const props = isTab(target) ? tabDefault.buttonProps(target, t(TAB_LABEL[target])) : {}
             return (
               <button
                 key={target}
                 type="button"
                 data-tab={target}
                 className={`bb-tab${reorder.dragging === target ? ' lifted' : ''}`}
-                aria-current={current === target ? 'page' : undefined}
+                aria-current={lit === target ? 'page' : undefined}
                 {...props}
-                {...(target === 'tune' ? {} : reorder.tabProps(target as Tab))}
+                {...(target === 'tune' ? {} : reorder.tabProps(target))}
                 onContextMenu={(e) => e.preventDefault()}
                 onClick={() => tapTab(target)}
               >
-                <Icon />
-                <span>{t(TAB_LABEL[target])}</span>
+                {mine ? <NavGlyph icon={mine.icon} /> : <Icon />}
+                <span>{mine ? navName(t, mine) : t(TAB_LABEL[target as PhoneTab])}</span>
                 {target !== 'tune' && tabs.length > 2 && tabDefault.defaultView === target && <i className="bb-default" aria-hidden />}
               </button>
             )

@@ -15,12 +15,14 @@ interface RoutineState {
   editing: string | null
   /** The period a new routine's form starts on (the block its + was in). */
   newEvery: Period
-  /** The tab's View: Commitments (the routines) or Dinners. Not kept: RoutinesView's useOrder keeps the default. */
-  view: 'commitments' | 'dinners'
+  /** What a new routine's form starts with: a day of the Schedule's, or words typed in its search. */
+  draft: { title?: string; on?: number }
+  /** The tab's View: Commitments (the routines), Schedule or Dinners. Not kept: RoutinesView's useOrder keeps the default. */
+  view: 'commitments' | 'schedule' | 'dinners'
   init: () => Promise<void>
-  edit: (id: string | null, every?: Period) => void
-  add: (title: string, every: Period, due?: number) => Promise<string | null>
-  patch: (id: string, fields: Partial<Pick<Routine, 'title' | 'every' | 'due'>>) => Promise<void>
+  edit: (id: string | null, every?: Period, draft?: { title?: string; on?: number }) => void
+  add: (title: string, every: Period, due?: number, when?: { on?: number; at?: string }) => Promise<string | null>
+  patch: (id: string, fields: Partial<Pick<Routine, 'title' | 'every' | 'due' | 'on' | 'at'>>) => Promise<void>
   /** Tick it for this period, or untick it. */
   setDone: (ids: string[], done: boolean) => Promise<void>
   remove: (ids: string[]) => Promise<void>
@@ -43,6 +45,7 @@ export const useRoutineStore = create<RoutineState>((set, get) => {
     loaded: false,
     editing: null,
     newEvery: 'day',
+    draft: {},
     view: 'commitments',
 
     init: async () => {
@@ -53,13 +56,13 @@ export const useRoutineStore = create<RoutineState>((set, get) => {
       set({ routines, loaded: true })
     },
 
-    edit: (editing, every) => set({ editing, ...(every ? { newEvery: every } : {}) }),
+    edit: (editing, every, draft = {}) => set({ editing, draft, ...(every ? { newEvery: every } : {}) }),
 
-    add: async (title, every, due) => {
+    add: async (title, every, due, when) => {
       const name = clean(title)
       if (!name) return null
       const now = Date.now()
-      const r: Routine = { id: newId(), title: name, every, ...(every === 'year' && due ? { due } : {}), createdAt: now, updatedAt: now }
+      const r: Routine = { id: newId(), title: name, every, ...(every === 'year' && due ? { due } : {}), ...(when?.on ? { on: when.on } : {}), ...(when?.at ? { at: when.at } : {}), createdAt: now, updatedAt: now }
       await commit([...get().routines, r])
       return r.id
     },

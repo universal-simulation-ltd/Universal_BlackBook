@@ -61,6 +61,7 @@ import { mergeTemplates, toTemplates } from '../lib/templates'
 import { mergeTodos, toTodos } from '../lib/todos'
 import { mergePlaces, toPlaces } from '../lib/places'
 import { mergeRoutines, toRoutines } from '../lib/routines'
+import { keepSchedule } from '../lib/schedule'
 import { mergeDinners, toDinners } from '../lib/dinners'
 import { mergeFamilies, toFamilies } from '../lib/families'
 import { parseTabLayout } from '../lib/tabs'
@@ -198,7 +199,7 @@ function inputOf(p: VaultPayload): MergeInput {
     ...(Array.isArray(p.pages) && { pages: toNotes(p.pages) }),
     ...(Array.isArray(p.templates) && { templates: toTemplates(p.templates) }),
     ...(Array.isArray(p.places) && { places: toPlaces(p.places) }),
-    ...(Array.isArray(p.routines) && { routines: toRoutines(p.routines) }),
+    ...(Array.isArray(p.routines) && { routines: keepSchedule(toRoutines(p.routines), useRoutineStore.getState().routines) }),
     ...(Array.isArray(p.dinners) && { dinners: toDinners(p.dinners) }),
     ...(Array.isArray(p.families) && { families: toFamilies(p.families) }),
   }
@@ -272,6 +273,7 @@ function tuning(): Pick<VaultPayload, 'tabs' | 'tune'> {
       todayPinned: s.todayPinned,
       ongoingPinned: s.ongoingPinned,
       orderChips: s.orderChips,
+      navButtons: s.navButtons,
       ...(s.look && { look: s.look }),
       at: s.tunedAt,
     },
@@ -304,6 +306,7 @@ function adoptTuning(payload: VaultPayload) {
       ...(tune.todayPinned !== undefined && { todayPinned: tune.todayPinned }),
       ...(tune.ongoingPinned !== undefined && { ongoingPinned: tune.ongoingPinned }),
       ...(tune.orderChips && { orderChips: tune.orderChips }),
+      ...(tune.navButtons && { navButtons: tune.navButtons }),
       ...(tune.look && { look: tune.look }),
     }),
     tunedAt: at,
@@ -327,7 +330,7 @@ async function adopt(payload: VaultPayload) {
   if (Array.isArray(payload.pages)) await useNoteStore.getState().replace(toNotes(payload.pages))
   if (Array.isArray(payload.templates)) await useNoteStore.getState().replaceTemplates(toTemplates(payload.templates))
   if (Array.isArray(payload.places)) await usePlaceStore.getState().replace(toPlaces(payload.places))
-  if (Array.isArray(payload.routines)) await useRoutineStore.getState().replace(toRoutines(payload.routines))
+  if (Array.isArray(payload.routines)) await useRoutineStore.getState().replace(keepSchedule(toRoutines(payload.routines), useRoutineStore.getState().routines))
   if (Array.isArray(payload.dinners)) await useDinnerStore.getState().replace(toDinners(payload.dinners))
   if (Array.isArray(payload.families)) await useFamilyStore.getState().replace(toFamilies(payload.families))
   adoptTuning(payload)
@@ -359,7 +362,7 @@ async function mergeIn(payload: VaultPayload) {
   await usePlaceStore.getState().init()
   await usePlaceStore.getState().replace(mergePlaces(toPlaces(payload.places), usePlaceStore.getState().places, merged.remap))
   await useRoutineStore.getState().init()
-  await useRoutineStore.getState().replace(mergeRoutines(toRoutines(payload.routines), useRoutineStore.getState().routines))
+  await useRoutineStore.getState().replace(mergeRoutines(keepSchedule(toRoutines(payload.routines), useRoutineStore.getState().routines), useRoutineStore.getState().routines))
   await useDinnerStore.getState().init()
   await useDinnerStore.getState().replace(mergeDinners(toDinners(payload.dinners), useDinnerStore.getState().dinners))
   await useFamilyStore.getState().init()

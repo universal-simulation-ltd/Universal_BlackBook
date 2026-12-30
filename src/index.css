@@ -487,6 +487,10 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
    "decrease the amount of space between each chip"), as the SDK's .u-chips
    do: the 6px row gap plus each face's 5px inset at both ends was 16px. */
 .bb-orderrow > :is(.u-chip, .bb-ordergroup) + :is(.u-chip, .bb-ordergroup) { margin-inline-start: calc(4px - 2 * 5px - 6px); }
+/* A chip row that scrolls sideways instead of wrapping: the SDK's .u-chips
+   (its 4px between slants), kept to one line. */
+.u-chips.bb-onerow { flex-wrap: nowrap; }
+.u-chips.bb-onerow > * { flex-shrink: 0; }
 .bb-ordergroup { display: inline-flex; flex-shrink: 0; align-items: center; }
 .bb-ordergroup > :not(:first-child) { margin-inline-start: -11.5px; }
 .bb-ordergroup .u-pair__opt { min-height: 28px; }

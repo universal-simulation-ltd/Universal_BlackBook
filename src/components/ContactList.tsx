@@ -1,3 +1,5 @@
+import { plainFormat } from '../lib/format'
+import { RecentCards } from './RecentCards'
 import { useId, useMemo, useRef, useState } from 'react'
 import { useDefaultView } from '@unisim/sdk'
 import { DirectionSwitch, OrderPicker } from './OrderPicker'
@@ -34,7 +36,7 @@ import { FocusActions, SelectFrame, selectAct, selectDanger, UndoBar, useHold, u
 import { ListChip } from './ListChip'
 import { TagChip, TagDot } from './TagChip'
 import { TagPicker } from './TagPicker'
-import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, onWeb, orbitRow, PlusIcon } from './ui'
+import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, orbitRow, PlusIcon } from './ui'
 import { currentT, useT } from '../i18n'
 import { usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
@@ -356,8 +358,9 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
   )
   const topCards: { c: Contact; label: string }[] = [
     ...pins.slice(0, SLOTS).map((c) => ({ c, label: t('list.pinned') })),
-    ...(edited && edited.id !== queried[0]?.id ? [{ c: edited, label: t('list.card_edited', { when: addedWhen(edited.updatedAt) }) }] : []),
+    // The last added, then the last edited beside it (James, 2026-12-30).
     ...(added && added.id !== queried[0]?.id ? [{ c: added, label: t('list.card_added', { when: addedWhen(added.createdAt) }) }] : []),
+    ...(edited && edited.id !== queried[0]?.id ? [{ c: edited, label: t('list.card_edited', { when: addedWhen(edited.updatedAt) }) }] : []),
   ]
   const showRecent = topCards.length > 0 && !birthdays && !searching && !showingPins
   // ⚠️ What an action acts on is the selection AS SEEN — the ticked people
@@ -554,12 +557,11 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
       {!phoneKit && !selecting && orderPicker}
       {searching && !selecting && <AddFromSearch text={query.text} className="mb-3" />}
       {showRecent && !selecting && (
-        <section aria-labelledby={recentId} className="mb-3">
-          {/* Each card says what it is, so the heading is for screen readers. */}
-          <h2 id={recentId} className="sr-only">
-            {pins.length ? t('list.pinned_and_last') : t('list.last_added')}
-          </h2>
-          {pins.length > SLOTS && (
+        <RecentCards
+          headingId={recentId}
+          heading={pins.length ? t('list.pinned_and_last') : t('list.last_added')}
+          before={
+            pins.length > SLOTS && (
             <div className="mb-1.5 flex justify-end px-1">
               <button
                 type="button"
@@ -572,38 +574,14 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
                 {t('list.see_all_pinned', { count: pins.length })}
               </button>
             </div>
-          )}
-          {/* A carousel: on a phone the next card shows at the edge, which is
-              what says it swipes; from sm the cards are the width of the
-              list's own columns. A lone card fills the phone's width. The
-              orange ring is drawn outside the card, so the row has 4px of room
-              all round and snaps short of its edge by as much (scroll-p-1):
-              without it a snapped card lost that side of its ring. */}
-          <ul className="-m-1 flex snap-x snap-mandatory scroll-p-1 gap-2 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] sm:[scrollbar-width:thin] [&::-webkit-scrollbar]:hidden sm:[&::-webkit-scrollbar]:block">
-            {topCards.map(({ c, label }) => (
-              <li
-                key={c.id}
-                className={`flex shrink-0 snap-start flex-col ${topCards.length > 1 ? 'w-[88%]' : 'w-full'} sm:w-[calc((100%-0.5rem)/2)] xl:w-[calc((100%-1rem)/3)]`}
-              >
-                <p className="mb-1 px-1 text-xs text-slate-500">{label}</p>
-                {/* The orange ring says "this one is not part of the list": the
-                    same person is in their usual place below, and two
-                    identical cards read as a duplicate entry. */}
-                <div className={`flex-1 ${onWeb('rounded-[14px]', 'rounded-xl')} ring-1 ring-orange-500/40`}>
-                  {/* No swipe row: this is a second copy of a card that is also
-                      in the list below, and here sideways moves the carousel. */}
-                  <ContactRow
-                    contact={c}
-                    byId={byId}
-                    onOpen={() => openContact(c.id)}
-                    countdown={null}
-                    age={currentAge(c.birthdate, today)}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+            )
+          }
+          cards={topCards.map(({ c, label }) => ({
+            id: c.id,
+            label,
+            card: <ContactRow contact={c} byId={byId} onOpen={() => openContact(c.id)} countdown={null} age={currentAge(c.birthdate, today)} />,
+          }))}
+        />
       )}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <p className="text-xs text-slate-500 tabular-nums" aria-live="polite">
@@ -1407,7 +1385,7 @@ export function ContactRow({
         {/* Lists keep their chip: a list is a different kind of thing from a
             tag (see ListChip) and has no colour of its own to be a light. */}
         {listChips.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="u-chips" data-u-density="regular">
             {listChips.map((t) => (
               <ListChip key={t.id} name={t.name} />
             ))}
@@ -1418,7 +1396,7 @@ export function ContactRow({
           // `line-clamp-2` and not a JS truncation: clamping in JS needs a
           // character count, and a character count is wrong at every width the
           // card is actually rendered at.
-          <p className="line-clamp-2 whitespace-pre-wrap break-words text-sm text-slate-500">{contact.notes}</p>
+          <p className="line-clamp-2 whitespace-pre-wrap break-words text-sm text-slate-500">{plainFormat(contact.notes)}</p>
         )}
       </button>
 

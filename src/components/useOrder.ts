@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { NavView } from './navButton'
 import { useDefaultView } from '@unisim/sdk'
 
 /**
@@ -34,10 +35,14 @@ export function useOrder<T extends string>(id: string, fallback: T, views: reado
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, [])
-  const [order, setOrder] = useState<T>(legacy ?? dv.defaultView)
+  // Opened by one of your own nav buttons (navButton.tsx): on that button's
+  // view. The tab's default is the plain tab's, so nothing here changes it.
+  const nav = useContext(NavView)
+  const preset = nav?.id === id && (views as readonly string[]).includes(nav.view) ? (nav.view as T) : null
+  const [order, setOrder] = useState<T>(preset ?? legacy ?? dv.defaultView)
   // The default arriving from another device (Tune sync) moves the list,
   // until somebody picks an order here.
-  const picked = useRef(false)
+  const picked = useRef(preset !== null)
   const seen = useRef(dv.defaultView)
   useEffect(() => {
     if (seen.current === dv.defaultView) return
@@ -47,7 +52,7 @@ export function useOrder<T extends string>(id: string, fallback: T, views: reado
   /** Order by `o`; true when this tap was the second of a double tap and made it the default. */
   const pick = (o: T): boolean => {
     picked.current = true
-    const madeDefault = dv.tap(o)
+    const madeDefault = preset === null && dv.tap(o)
     setOrder(o)
     return madeDefault
   }

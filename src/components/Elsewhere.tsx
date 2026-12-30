@@ -1,3 +1,4 @@
+import { plainFormat } from '../lib/format'
 import { useMemo, type ReactNode } from 'react'
 import { isList, keptOffContacts, listIdsOf } from '../lib/lists'
 import { matchesText, tagNames } from '../lib/filter'
@@ -102,7 +103,7 @@ export function Elsewhere({ here, query }: { here: Here; query: string }) {
           <Row
             key={x.id}
             title={x.title || t('c.untitled')}
-            sub={x.details}
+            sub={plainFormat(x.details)}
             done={Boolean(x.doneAt)}
             tags={chips(x.tagIds)}
             onClick={() => {

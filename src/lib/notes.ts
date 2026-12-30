@@ -12,6 +12,7 @@ import { toReminders, type Reminder } from './reminders'
 import { toFieldValues } from './templates'
 import { locationLines, toLocation, type Location } from './geo'
 import { toTint } from './tint'
+import { plainFormat } from './format'
 
 /**
  * The system maps app for a location, no map service of our own (James,
@@ -241,7 +242,7 @@ export function matchesNote(note: Note, text: string, extra = ''): boolean {
 
 /** The first line of the text that has anything on it, for the list. */
 export function preview(note: Note): string {
-  return note.details.split('\n').find((l) => l.trim())?.trim() ?? ''
+  return plainFormat(note.details.split('\n').find((l) => l.trim())?.trim() ?? '')
 }
 
 /**
@@ -285,6 +286,6 @@ export function blankNote(n: Note): boolean {
 /** A note as plain text for the clipboard: the title, a blank line, the details. */
 export function noteText(title: string, details: string): string {
   const head = title.trim()
-  const body = details.replace(/\s+$/, '')
+  const body = plainFormat(details).replace(/\s+$/, '')
   return head && body.trim() ? `${head}\n\n${body}` : head || body
 }

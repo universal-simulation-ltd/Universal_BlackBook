@@ -384,13 +384,24 @@ export function hiddenFromList(contacts: Contact[]): Contact[] {
  */
 export function lastEditedAndAdded(contacts: Contact[], listIds: Set<string> = new Set()): { edited?: Contact; added?: Contact } {
   const shown = contacts.filter((c) => !c.hideFromList && !keptOffContacts(c, listIds))
-  const latest = (from: Contact[], when: (c: Contact) => number): Contact | undefined => {
-    const top = from.reduce<Contact | undefined>((a, c) => (a && when(a) >= when(c) ? a : c), undefined)
+  return lastOf(shown)
+}
+
+/** At least this many in a tab before its last added and last edited get cards of their own over it. */
+export const RECENT_CARDS_FROM = 4
+
+/**
+ * The last one added, and the last edited of the others (never one that was
+ * only added). A moment several share (an import) is nobody's.
+ */
+export function lastOf<T extends { createdAt: number; updatedAt: number }>(items: T[]): { edited?: T; added?: T } {
+  const latest = (from: T[], when: (x: T) => number): T | undefined => {
+    const top = from.reduce<T | undefined>((a, c) => (a && when(a) >= when(c) ? a : c), undefined)
     return top && from.filter((c) => when(c) === when(top)).length === 1 ? top : undefined
   }
-  const added = latest(shown, (c) => c.createdAt)
+  const added = latest(items, (c) => c.createdAt)
   const edited = latest(
-    shown.filter((c) => c !== added && c.updatedAt > c.createdAt),
+    items.filter((c) => c !== added && c.updatedAt > c.createdAt),
     (c) => c.updatedAt,
   )
   return { edited, added }

@@ -27,8 +27,8 @@ describe('quick buttons', () => {
     // People: phone, email, location, then the + (James, 2026-12-19).
     expect(DEFAULT_CONTACT_ACTIONS).toEqual(['call', 'email', 'place'])
     expect(DEFAULT_QUICK_ACTIONS).not.toEqual(DEFAULT_CONTACT_ACTIONS)
-    expect(hiddenActions(NOTE_ACTIONS, normaliseQuickActions(undefined))).toEqual(['tags', 'places', 'copy', 'copyDelete', 'share', 'photo', 'colour'])
-    expect(hiddenActions(CONTACT_ACTIONS, normaliseContactActions(undefined))).toEqual(['message', 'tags', 'share', 'remind', 'copy', 'pin', 'colour', 'family', 'photo'])
+    expect(hiddenActions(NOTE_ACTIONS, normaliseQuickActions(undefined))).toEqual(['format', 'tags', 'places', 'copy', 'copyDelete', 'share', 'photo', 'colour'])
+    expect(hiddenActions(CONTACT_ACTIONS, normaliseContactActions(undefined))).toEqual(['message', 'tags', 'share', 'remind', 'copy', 'pin', 'colour', 'family', 'photo', 'format'])
   })
 
   it('give to-dos and places the same row: three buttons, a +, the rest under the "…"', () => {

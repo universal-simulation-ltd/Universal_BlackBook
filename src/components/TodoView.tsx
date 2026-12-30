@@ -8,7 +8,7 @@ import { usePhoneKit } from '../native/kit'
 import { todayParts } from '../lib/birthday'
 import { isList } from '../lib/lists'
 import { addDays, dayBlock, DEADLINE_BOXES, deadlineBoxOf, groupByDeadline, periodLastDays, type DeadlineBox, compareDaily, compareDone, compareOpen, compareSnoozed, compareTodoName, groupByQuadrant, groupTodosByTag, isSorted, matrixBoxOf, quadrantMarks, quadrantOf, QUADRANTS, type MatrixBox, type Quadrant, type TodoGroup, daysUntil, dueLabel, dueShort, groupProgress, isSnoozed, matchesTodo, matchesTodoTags, shortDate, snoozeChoices, type Todo, type TodoItem } from '../lib/todos'
-import { fold } from '../lib/filter'
+import { addedWhen, fold, lastOf, RECENT_CARDS_FROM } from '../lib/filter'
 import { dropClass, useListDrag, type Drag } from './useListDrag'
 import { DirectionSwitch, OrderPicker } from './OrderPicker'
 import { useOrder, useStoredFlag } from './useOrder'
@@ -21,6 +21,9 @@ import { FullPage } from './FullPage'
 import { QuickActions, type QuickButton } from './QuickActions'
 import { TagSheet } from './TagSheet'
 import { TintSheet, tintProps } from './Tint'
+import { FormatBar, FormattedText, TextInPlaceBox, useFormatButton, useSavedText } from './TextInPlace'
+import { plainFormat, toggleTick } from '../lib/format'
+import { RecentCards } from './RecentCards'
 import { TODO_ACTIONS, type TodoAction } from '../lib/quickActions'
 import { copyText } from '../lib/clipboard'
 import { shareText } from '../lib/share'
@@ -967,6 +970,12 @@ export function TodoView() {
       </div>
     )
   }
+  const recentId = useId()
+  const recent = useMemo(() => (open.length < RECENT_CARDS_FROM ? {} : lastOf(open)), [open])
+  const recentCards = [
+    ...(recent.added ? [{ todo: recent.added, label: t('list.card_added', { when: addedWhen(recent.added.createdAt) }) }] : []),
+    ...(recent.edited ? [{ todo: recent.edited, label: t('list.card_edited', { when: addedWhen(recent.edited.updatedAt) }) }] : []),
+  ]
   const orderPicker = (
     <OrderPicker
       id="todo"
@@ -1103,7 +1112,7 @@ export function TodoView() {
           2026-12-10: "let people use a tag in the search box to quickly
           filter"). "#work" and Return does the same. */}
       {tagHits.length > 0 && (
-        <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={t('tags.filter_by')}>
+        <div className="mb-2 u-chips" data-u-density="regular" role="group" aria-label={t('tags.filter_by')}>
           <span className="text-xs text-slate-500">{t('tags.filter_by')}</span>
           {tagHits.map((tag) => (
             <TagChip key={tag.id} name={tag.name} colour={tag.colour} pattern={tag.pattern} onClick={() => filterByHit(tag.id)} />
@@ -1198,6 +1207,17 @@ export function TodoView() {
             }
           />
         </div>
+      )}
+
+      {/* The last added and the last edited of the open ones, as on People
+          (James, 2026-12-30). Not over the matrix or the deadline boxes, which
+          fill the screen with their own blocks. */}
+      {!categorised && (layout === 'grid' || layout === 'cards' || layout === 'list') && !query.trim() && activeFilter.length === 0 && !openSel.selecting && (
+        <RecentCards
+          headingId={recentId}
+          heading={t('list.last_two')}
+          cards={recentCards.map(({ todo, label }) => ({ id: todo.id, label, card: <TodoRow todo={todo} byId={byId} today={today} look="card" brief /> }))}
+        />
       )}
 
       {daily.length > 0 && (
@@ -1995,7 +2015,7 @@ function TodoDetail({ todo, byId, today, onSnooze, firstOpen = false, onFirstDon
             </p>
           )}
           {chips.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="u-chips" data-u-density="regular">
               {chips.map((c) => (
                 <TagChip key={c.id} name={c.name} colour={c.colour} pattern={c.pattern} />
               ))}
@@ -2011,7 +2031,7 @@ function TodoDetail({ todo, byId, today, onSnooze, firstOpen = false, onFirstDon
           </button>
         </div>
       </div>
-      {todo.details && <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-300">{todo.details}</p>}
+      {todo.details && <FormattedText text={todo.details} className="mt-4 text-sm leading-relaxed text-slate-300" onTick={(off) => void useTodoStore.getState().patch(todo.id, { details: toggleTick(todo.details, off) })} />}
       <PhotoStrip owner={photoOwner('todo', todo.id)} name={title} className="mt-4" />
       {grouped && (
         <div className="mt-4 border-t border-slate-800 pt-3">
@@ -2243,7 +2263,7 @@ function TodoRow({
             }}
             onBlur={() => finishTitle(true)}
           />
-          {todo.details && <span className="line-clamp-1 break-words px-0.5 text-sm text-slate-400">{todo.details}</span>}
+          {todo.details && <span className="line-clamp-1 break-words px-0.5 text-sm text-slate-400">{plainFormat(todo.details)}</span>}
         </div>
       ) : (
       <button
@@ -2300,7 +2320,7 @@ function TodoRow({
             </span>
           )}
         </span>
-        {todo.details && <span className="line-clamp-1 break-words text-sm text-slate-400">{todo.details}</span>}
+        {todo.details && <span className="line-clamp-1 break-words text-sm text-slate-400">{plainFormat(todo.details)}</span>}
       </button>
       )}
       <button
@@ -3041,7 +3061,7 @@ function QuadrantSheet({
 function SnoozeButtons({ today, value, onPick }: { today: ReturnType<typeof todayParts>; value?: string; onPick: (until: string) => void }) {
   const t = useT()
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="u-chips" data-u-density="regular">
       {snoozeChoices(today).map((c) => (
         <PickChip key={c.key} selected={value === c.until} onClick={() => onPick(c.until)}>
           {t(`todo.snooze_${c.key}` as const)}
@@ -3130,17 +3150,12 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
   const today = useMemo(() => todayParts(), [])
   const [sheet, setSheet] = useState<'tags' | 'colour' | 'snooze' | 'due' | 'priority' | null>(null)
   const [status, setStatus] = useState<string | null>(null)
-  const [typing, setTyping] = useState(false)
   // ☑️ Sub-tasks (James, 2026-12-17: "add a quick action for add sub tasks"):
   // the add line opens, focused, under the details; a plain to-do becomes a
   // group with its first one. Counts up so a second tap opens it again.
   const [addingItems, setAddingItems] = useState(0)
-  const [draft, setDraft] = useState(todo?.details ?? '')
-  const stored = todo?.details ?? ''
-  // Saved from Fine-tune or by a sync while not typing here: take the new text.
-  useEffect(() => {
-    if (!typing) setDraft(stored)
-  }, [stored, typing])
+  const { text, flush } = useSavedText({ stored: todo?.details ?? '', save: (details) => void patch(id, { details }) })
+  const formatButton = useFormatButton(text)
   // Deleted (here, from Fine-tune or by another device's sync): nothing to show.
   useEffect(() => {
     if (!todo) view(null)
@@ -3159,12 +3174,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
     setStatus(message)
     setTimeout(() => setStatus(null), 2000)
   }
-  const asText = () => [todo.title, todo.details, ...(todo.items ?? []).map((i) => `${i.doneAt ? '☑' : '☐'} ${i.title}`)].filter((v) => v.trim()).join('\n')
-  const saveDetails = () => {
-    setTyping(false)
-    if (draft.trim() !== todo.details) void patch(todo.id, { details: draft.trim() })
-  }
-
+  const asText = () => [todo.title, plainFormat(todo.details), ...(todo.items ?? []).map((i) => `${i.doneAt ? '☑' : '☐'} ${i.title}`)].filter((v) => v.trim()).join('\n')
   const buttons: Record<TodoAction, QuickButton> = {
     done: {
       emoji: '\u{2705}',
@@ -3200,6 +3210,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
           else if (r === 'failed') tell(t('export.copy_failed'))
         }),
     },
+    format: formatButton,
   }
 
   return (
@@ -3210,6 +3221,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
       onClose={close}
       onFineTune={() => edit(todo.id)}
       actions={
+        kit && text.formatting ? <FormatBar text={text} footer /> :
         <QuickActions buttons={buttons} all={TODO_ACTIONS} order={order} onChange={(todoActions) => setSettings({ todoActions })} label={t('actions_label')} status={status} footer={Boolean(kit)} />
       }
       layers={
@@ -3281,7 +3293,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
         </div>
       )}
       {chips.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="u-chips" data-u-density="regular">
           {chips.map((c) => (
             <TagChip key={c.id} name={c.name} colour={c.colour} pattern={c.pattern} />
           ))}
@@ -3291,42 +3303,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
       <PhotoStrip owner={photoOwner('todo', todo.id)} name={title} addable={false} />
       <div>
         <span className={label}>{t('todo.details')}</span>
-        {typing ? (
-          <GrowingTextarea
-            aria-label={t('todo.details')}
-            rows={3}
-            autoFocus
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={saveDetails}
-            onFocus={(e) => {
-              const end = e.currentTarget.value.length
-              e.currentTarget.setSelectionRange(end, end)
-            }}
-            className="-mx-2 block w-[calc(100%+1rem)] resize-none rounded-lg border-0 bg-slate-900 px-2 py-1 text-base leading-7 text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60"
-          />
-        ) : (
-          <div
-            role="textbox"
-            aria-multiline="true"
-            aria-readonly="false"
-            aria-label={t('todo.details')}
-            tabIndex={0}
-            onClick={() => setTyping(true)}
-            onKeyDown={(e) => {
-              if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
-              e.preventDefault()
-              setTyping(true)
-            }}
-            className="-mx-2 cursor-text rounded-lg px-2 py-1 hover:bg-slate-900/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60"
-          >
-            {draft.trim() ? (
-              <p className="whitespace-pre-wrap break-words text-base leading-7 text-slate-200">{draft}</p>
-            ) : (
-              <p className="text-base leading-7 text-slate-500">{t('view.nothing_yet')}</p>
-            )}
-          </div>
-        )}
+        <TextInPlaceBox text={text} name={t('todo.details')} onLeave={flush} />
       </div>
       {(todo.items !== undefined || addingItems > 0) && (
         <div className="rounded-2xl border border-slate-800 bg-slate-900 pt-2">

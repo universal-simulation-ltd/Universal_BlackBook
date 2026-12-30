@@ -211,8 +211,10 @@ html:has(.bb-wholegrid) {
   backdrop-filter: saturate(1.4) blur(14px);
   border-top: 1px solid var(--color-slate-800);
 }
+
 .bb-tab {
   position: relative;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -223,6 +225,22 @@ html:has(.bb-wholegrid) {
   font-weight: 600;
   color: var(--color-slate-500);
   touch-action: manipulation;
+}
+/* Your own buttons can take the bar past what fits: it slides sideways then,
+   and a long name is cut short rather than running into the next. */
+.bb-tabs[data-many] {
+  grid-auto-columns: minmax(54px, 1fr);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.bb-tabs[data-many]::-webkit-scrollbar { display: none; }
+.bb-tabs[data-many] .bb-default { top: 0; }
+.bb-tab > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .bb-tab {
   -webkit-user-select: none;

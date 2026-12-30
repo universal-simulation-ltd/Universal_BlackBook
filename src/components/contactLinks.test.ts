@@ -8,17 +8,25 @@ import { classifyLink, linkifyText } from '@unisim/sdk/link-safety'
 // SDK's shared link check). A book is often filled from a CSV or a phone's
 // contacts, i.e. text nobody here typed — so the hostile shapes matter.
 
-const view = readFileSync(fileURLToPath(new URL('./ContactView.tsx', import.meta.url)), 'utf8')
+const read = (f: string) => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')
+const view = read('./ContactView.tsx')
 
 describe('ContactView renders typed fields through <Linked>', () => {
   it.each([
-    // `notes`, not `contact.notes`: the view shows its own draft, typed in place.
-    ['notes', '<Linked text={notes} />', /(^\s*|>)\{(contact\.)?notes\}(\s*$|<)/m],
     ['company', '<Linked text={contact.company} />', /(^\s*|>)\{contact\.company\}(\s*$|<)/m],
     ['address', '<Linked text={contact.address.trim()} />', /(^\s*|>)\{contact\.address\.trim\(\)\}(\s*$|<)/m],
   ])('%s', (_field, uses, raw) => {
     expect(view).toContain(uses)
     expect(view).not.toMatch(raw)
+  })
+
+  // The notes box is shared with notes, to-dos and places (TextInPlace).
+  it('notes', () => {
+    const box = read('./TextInPlace.tsx')
+    expect(view).toContain('<TextInPlaceBox')
+    expect(view).not.toMatch(/(^\s*|>)\{(contact\.)?notes\}(\s*$|<)/m)
+    expect(box).toContain('<Linked text={r.text} />')
+    expect(box).not.toMatch(/href=/)
   })
 
   it('builds no href from a field except the fixed mailto:/tel: ones', () => {

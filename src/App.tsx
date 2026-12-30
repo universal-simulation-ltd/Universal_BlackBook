@@ -32,6 +32,8 @@ import { SearchDrawer } from './components/SearchDrawer'
 import { TodoView } from './components/TodoView'
 import { PlacesView } from './components/PlacesView'
 import { RoutinesView } from './components/RoutinesView'
+import { barOrder, fromBar } from './lib/navButtons'
+import { navName, NavView, useNavButton } from './components/navButton'
 import { NotesView } from './components/NotesView'
 import { LockPanel, LockScreen } from './components/Lock'
 import { DueReminders } from './components/Reminders'
@@ -39,7 +41,7 @@ import { NoteLayers } from './components/NoteView'
 import { TemplateManager } from './components/TemplateManager'
 import { btnPrimary, BtnKey, PlusIcon } from './components/ui'
 import { allOnline } from './lib/merge'
-import { moveTab, withShownOrder } from './lib/tabs'
+import { withShownOrder } from './lib/tabs'
 import { forgetVault, loadSyncMeta } from './lib/store'
 import { useBookStore } from './stores/bookStore'
 import { useLockStore } from './stores/lockStore'
@@ -84,6 +86,11 @@ const TRAY_COLS: Record<number, string> = {
   4: 'grid-cols-4 sm:max-w-md',
   5: 'grid-cols-5 sm:max-w-xl',
   6: 'grid-cols-6 sm:max-w-2xl',
+  // With your own buttons (lib/navButtons.ts).
+  7: 'grid-cols-7 sm:max-w-3xl',
+  8: 'grid-cols-8 sm:max-w-4xl',
+  9: 'grid-cols-9 sm:max-w-5xl',
+  10: 'grid-cols-10 sm:max-w-6xl',
 }
 
 /**
@@ -93,6 +100,13 @@ const TRAY_COLS: Record<number, string> = {
  * it too; index.html's pre-paint sets it in the shell before this runs.
  */
 const PHONE = phoneScreens()
+const isTab = (x: string): x is Tab => (TABS as readonly string[]).includes(x)
+/** One button of the bar moved to `to`. */
+const moveItem = (order: string[], x: string, to: number) => {
+  const next = order.filter((y) => y !== x)
+  next.splice(to, 0, x)
+  return next
+}
 if (PHONE) {
   document.documentElement.classList.add('bb-phone')
   // From the start, so the lock screen's clock is legible in Dark too.
@@ -143,6 +157,9 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(tabDefault.defaultView)
   // …and follows it when it arrives from another device after start-up.
   const pickedTab = useFollowDefaultTab(tabDefault.defaultView, setTab)
+  // Your own buttons (lib/navButtons.ts): one on show opens its tab its own way.
+  const own = useNavButton()
+  const openOwn = own.open
   // A tab asked for from inside another (components/Elsewhere: a to-do found
   // from the Notes tab opens on To-do).
   const goN = useGoTab((s) => s.n)
@@ -151,14 +168,17 @@ export default function App() {
     if (!goN || !want) return
     pickedTab()
     useSearchReset.getState().clearAll()
+    openOwn(null)
     setTab(want)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request moves the tab
   }, [goN])
-  const onLists = emailLists && tab === 'lists'
-  const onTodos = todosOn && tab === 'todos'
-  const onNotes = notesOn && tab === 'notes'
-  const onPlaces = placesOn && tab === 'places'
-  const onRoutines = routinesOn && tab === 'routines'
+  // One of your own buttons opens its tab even while that tab is hidden.
+  const mine = own.active?.tab
+  const onLists = !mine && emailLists && tab === 'lists'
+  const onTodos = mine ? mine === 'todos' : todosOn && tab === 'todos'
+  const onNotes = mine ? mine === 'notes' : notesOn && tab === 'notes'
+  const onPlaces = mine ? mine === 'places' : placesOn && tab === 'places'
+  const onRoutines = mine ? mine === 'routines' : routinesOn && tab === 'routines'
   const offContacts = onLists || onTodos || onNotes || onPlaces || onRoutines
   const tabOrder = useSettingsStore((s) => s.tabOrder)
   const shownTabs = availableTabs(emailLists, todosOn, notesOn, tabOrder, true, placesOn, routinesOn)
@@ -167,13 +187,21 @@ export default function App() {
   // land; letting go writes it back into the whole order, so hidden tabs keep
   // their slots (withShownOrder). Tune ▸ Tab order is the way without a mouse.
   const setSettings = useSettingsStore((s) => s.set)
-  const [dragTabs, setDragTabs] = useState<{ tab: Tab; order: Tab[] } | null>(null)
-  const tabs = dragTabs?.order ?? shownTabs
+  const [dragTabs, setDragTabs] = useState<{ tab: string; order: string[] } | null>(null)
+  const bar = barOrder(shownTabs, own.buttons)
+  const tabs = dragTabs?.order ?? bar
   const dropTabs = () => {
-    if (dragTabs && dragTabs.order.join() !== shownTabs.join()) setSettings({ tabOrder: withShownOrder(tabOrder, dragTabs.order) })
+    if (dragTabs && dragTabs.order.join() !== bar.join()) {
+      const next = fromBar(dragTabs.order, own.buttons)
+      setSettings({ tabOrder: withShownOrder(tabOrder, next.tabs), ...(own.buttons.length > 0 && { navButtons: next.buttons }) })
+    }
     setDragTabs(null)
   }
-  const current = offContacts ? tab : 'contacts'
+  const current: string = own.active?.id ?? (offContacts ? tab : 'contacts')
+  const barName = (x: string) => {
+    const b = own.buttons.find((y) => y.id === x)
+    return b ? navName(tr, b) : tabName(tr, x as Tab)
+  }
   const initTodos = useTodoStore((s) => s.init)
   const initNotes = useNoteStore((s) => s.init)
   const initPlaces = usePlaceStore((s) => s.init)
@@ -390,7 +418,7 @@ export default function App() {
             // the two-column case and stack in three rows (2026-11-20). Below
             // 768px the dock lays them out as a flex row instead (they fit at
             // 390px, about 72px each), so these only shape the wider tray.
-            className={`u-tabs u-tabs--dock bb-slant-tabs mx-auto mb-5 grid w-full ${TRAY_COLS[Math.min(tabs.length, 6)] ?? TRAY_COLS[2]}`}
+            className={`u-tabs u-tabs--dock bb-slant-tabs mx-auto mb-5 grid w-full ${TRAY_COLS[Math.min(tabs.length, 10)] ?? TRAY_COLS[2]}`}
           >
             {tabs.map((t) => (
               <button
@@ -398,22 +426,22 @@ export default function App() {
                 type="button"
                 role="tab"
                 aria-selected={t === current}
-                {...tabDefault.buttonProps(t, tabName(tr, t))}
+                {...(isTab(t) ? tabDefault.buttonProps(t, barName(t)) : {})}
                 draggable
                 onDragStart={(e) => {
                   e.dataTransfer.effectAllowed = 'move'
                   // Firefox starts no drag without some data.
-                  e.dataTransfer.setData('text/plain', tabName(tr, t))
-                  setDragTabs({ tab: t, order: shownTabs })
+                  e.dataTransfer.setData('text/plain', barName(t))
+                  setDragTabs({ tab: t, order: bar })
                 }}
                 onDragEnter={() => {
-                  if (dragTabs && dragTabs.tab !== t) setDragTabs({ ...dragTabs, order: moveTab(dragTabs.order, dragTabs.tab, dragTabs.order.indexOf(t)) })
+                  if (dragTabs && dragTabs.tab !== t) setDragTabs({ ...dragTabs, order: moveItem(dragTabs.order, dragTabs.tab, dragTabs.order.indexOf(t)) })
                 }}
                 // Dropped outside the bar, or Escape: nothing moves.
                 onDragEnd={() => setDragTabs(null)}
                 onClick={() => {
                   pickedTab()
-                  const double = tabDefault.tap(t)
+                  const double = isTab(t) && tabDefault.tap(t)
                   // Contacts tapped while already on it: open the search, keyboard
                   // up (Jukebox's tab tap). Sent here, inside the tap, which iOS
                   // needs to raise the keyboard. The second tap of a double tap
@@ -422,21 +450,27 @@ export default function App() {
                   if (t === current) requestSearch(!double)
                   // Another tab: its search starts empty (searchStore).
                   else useSearchReset.getState().clearAll()
-                  setTab(t)
+                  if (isTab(t)) {
+                    openOwn(null)
+                    setTab(t)
+                  } else openOwn(t)
                 }}
-                className={`u-tab min-w-0 cursor-grab justify-center px-3 ${dragTabs?.tab === t ? 'opacity-50' : ''}`}
+                className={`u-tab min-w-0 cursor-grab justify-center ${tabs.length > 7 ? 'px-1.5' : 'px-3'} ${dragTabs?.tab === t ? 'opacity-50' : ''}`}
               >
-                {tabName(tr, t)}
+                <span className="min-w-0 truncate">{barName(t)}</span>
               </button>
             ))}
           </div>
         )}
 
         {onLists && loaded && <ListsView />}
-        {onPlaces && <PlacesView />}
-        {onTodos && <TodoView />}
-        {onNotes && <NotesView />}
-        {onRoutines && <RoutinesView />}
+        {/* The view goes with the button that opened it, so each opens afresh. */}
+        <NavView.Provider value={own.view}>
+          {onPlaces && <PlacesView key={own.viewKey} />}
+          {onTodos && <TodoView key={own.viewKey} />}
+          {onNotes && <NotesView key={own.viewKey} />}
+          {onRoutines && <RoutinesView key={own.viewKey} />}
+        </NavView.Provider>
 
         {/* Hidden with a class, not unmounted, while Lists or To-do is showing,
             so the search, the Filters and the list are as they were left. */}

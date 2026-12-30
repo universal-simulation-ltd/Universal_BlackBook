@@ -17,7 +17,8 @@ import { useNoteStore } from '../stores/noteStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { usePlaceStore } from '../stores/placeStore'
 import { useBookStore } from '../stores/bookStore'
-import { tagNames } from '../lib/filter'
+import { addedWhen, lastOf, RECENT_CARDS_FROM, tagNames } from '../lib/filter'
+import { RecentCards } from './RecentCards'
 import { Elsewhere } from './Elsewhere'
 import { TagChip, TagDot } from './TagChip'
 import { TagCombo } from './TagCombo'
@@ -211,6 +212,15 @@ export function NotesView() {
     },
   )
 
+  // The last added and the last edited, over the list as on People (James,
+  // 2026-12-30). Not while filtering or picking several: the list is the answer.
+  const recentId = useId()
+  const recent = useMemo(() => (notes.length < RECENT_CARDS_FROM ? {} : lastOf(notes)), [notes])
+  const recentCards = [
+    ...(recent.added ? [{ note: recent.added, label: t('list.card_added', { when: addedWhen(recent.added.createdAt) }) }] : []),
+    ...(recent.edited ? [{ note: recent.edited, label: t('list.card_edited', { when: addedWhen(recent.edited.updatedAt) }) }] : []),
+  ]
+
   const orderPicker = notes.length > 1 && (
     <OrderPicker
       id="notes"
@@ -392,6 +402,17 @@ export function NotesView() {
               copied={copied}
             />
           )}
+          {!searching && !active && activeTags.length === 0 && !selecting && (
+            <RecentCards
+              headingId={recentId}
+              heading={t('list.last_two')}
+              cards={recentCards.map(({ note, label }) => ({
+                id: note.id,
+                label,
+                card: <NoteRow note={note} template={note.templateId ? byTemplate.get(note.templateId) : undefined} tags={tagById} onOpen={() => view(note.id)} />,
+              }))}
+            />
+          )}
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-describedby={hintId} data-across="">
             {shown.map((n, i) => {
               const tpl = n.templateId ? byTemplate.get(n.templateId) : undefined
@@ -557,7 +578,8 @@ function TemplateFilter({
       // open drawer froze every touch on it, so the row could not be swiped
       // on the phone (James, 2026-12-10). "row": a pull may still start here.
       data-swipe-x="row"
-      className={`-mx-1 flex gap-2 overflow-x-auto px-1 py-0.5 ${hint.className}`}
+      data-u-density="regular"
+      className={`u-chips bb-onerow -mx-1 overflow-x-auto px-1 py-0.5 ${hint.className}`}
       style={hint.style}
     >
       {templates.length > 0 && (

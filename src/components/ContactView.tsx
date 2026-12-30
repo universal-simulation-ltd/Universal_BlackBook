@@ -1,16 +1,14 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { LinkifiedText } from '@unisim/sdk'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { countdownLabel, currentAge, formatBirthday, nextBirthday, todayParts } from '../lib/birthday'
 import { usePageScrollLock } from '../lib/scrollLock'
-import { growToFit, useTypingRoom } from '@unisim/sdk'
 import { isList } from '../lib/lists'
 import { locationText } from '../lib/geo'
 import { newLocation } from './currentLocation'
 import { LocationSheet } from './LocationSheet'
 import { TapToEdit } from './TapToEdit'
+import { FormatBar, Linked, TextInPlaceBox, useTextInPlace } from './TextInPlace'
 import type { Tag } from '../lib/types'
 import { useBookStore } from '../stores/bookStore'
-import { useEffectiveTheme } from '../stores/themeStore'
 import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { CloseGlyph } from './Modal'
 import { ReminderEditor, ReminderList } from './Reminders'
@@ -111,8 +109,6 @@ export function ContactView({ id }: { id: string }) {
   const [notes, setDraft] = useState(contact?.notes ?? '')
   // Made from a search: the note is typed into at once (see the effect below).
   const [typeNote] = useState(() => useBookStore.getState().typeNote === id)
-  const [typing, setTyping] = useState(typeNote)
-  const notesRef = useRef<HTMLTextAreaElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const draftRef = useRef(notes)
   draftRef.current = notes
@@ -133,13 +129,19 @@ export function ContactView({ id }: { id: string }) {
   useEffect(() => () => {
     if (timer.current !== undefined) flushRef.current()
   }, [])
-  // Grows with its text, so the view keeps ONE scroll — the page's — rather
-  // than a box inside it. `field-sizing: content` would do this, but not on
-  // the iOS Safari this mostly runs on.
-  useLayoutEffect(() => {
-    if (notesRef.current) growToFit(notesRef.current)
-  }, [notes, typing])
-  useTypingRoom(notesRef, phoneScreens())
+  const text = useTextInPlace({
+    value: notes,
+    startTyping: typeNote,
+    onChange: (v) => {
+      setDraft(v)
+      draftRef.current = v
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => flushRef.current(), 500)
+    },
+  })
+  const startRef = useRef(text.start)
+  startRef.current = text.start
+  const { areaRef: notesRef } = text
   // After the effect above that opens the dialog, which moves the focus: the
   // caller flushes this inside the key press, so on the phone the keyboard
   // goes straight from the search to the note.
@@ -147,10 +149,10 @@ export function ContactView({ id }: { id: string }) {
     if (!typeNote) return
     // Typing on again too: a dialog closed and reopened under it (StrictMode
     // does exactly that in development) blurs the box, which stops typing.
-    setTyping(true)
+    startRef.current()
     notesRef.current?.focus()
     useBookStore.setState({ typeNote: null })
-  }, [typeNote])
+  }, [typeNote, notesRef])
 
   const families = usePersonFamilies(id)
   const today = useMemo(() => todayParts(), [])
@@ -221,7 +223,7 @@ export function ContactView({ id }: { id: string }) {
       )}
       {/* The quick actions (the phone app has them in the page's footer). */}
       {!kit && (
-        <WebContactActions contact={contact} onRemind={() => setRemind(true)} />
+        <WebContactActions contact={contact} onRemind={() => setRemind(true)} text={text} />
       )}
       {contact.listOnly && listChips.length > 0 && (
         // Somebody who came in on a list and is not in Contacts — say so,
@@ -313,7 +315,7 @@ export function ContactView({ id }: { id: string }) {
 
           {tagChips.length > 0 && (
             <Row name={fieldLabel('tags')}>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="u-chips" data-u-density="regular">
                 {tagChips.map((t) => (
                   <TagChip key={t.id} name={t.name} colour={t.colour} pattern={t.pattern} />
                 ))}
@@ -323,7 +325,7 @@ export function ContactView({ id }: { id: string }) {
 
           {listChips.length > 0 && (
             <Row name={fieldLabel('lists')}>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="u-chips" data-u-density="regular">
                 {listChips.map((t) => (
                   <ListChip key={t.id} name={t.name} />
                 ))}
@@ -410,7 +412,7 @@ export function ContactView({ id }: { id: string }) {
 
           {tagChips.length > 0 && (
             <Row name={fieldLabel('tags')}>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="u-chips" data-u-density="regular">
                 {tagChips.map((t) => (
                   <TagChip key={t.id} name={t.name} colour={t.colour} pattern={t.pattern} />
                 ))}
@@ -420,7 +422,7 @@ export function ContactView({ id }: { id: string }) {
 
           {listChips.length > 0 && (
             <Row name={fieldLabel('lists')}>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="u-chips" data-u-density="regular">
                 {listChips.map((t) => (
                   <ListChip key={t.id} name={t.name} />
                 ))}
@@ -436,71 +438,17 @@ export function ContactView({ id }: { id: string }) {
         <label htmlFor={`${titleId}-notes`} className={label}>
           {t('form.notes')}
         </label>
-        {typing ? (
-          // Typed into directly (owner's request, 2026-10-08). Borderless,
-          // so a note still reads as a note and not as a form; no clamp
-          // and no inner scroll (see the height effect above).
-          <textarea
-            id={`${titleId}-notes`}
-            ref={notesRef}
-            rows={3}
-            autoFocus
-            // The caret goes to the END: the usual reason to tap a note is to
-            // add the next entry under the last one, as in the dated log
-            // that prompted this.
-            onFocus={(e) => {
-              const end = e.currentTarget.value.length
-              e.currentTarget.setSelectionRange(end, end)
-            }}
-            value={notes}
-            onChange={(e) => {
-              const v = e.target.value
-              setDraft(v)
-              draftRef.current = v
-              clearTimeout(timer.current)
-              timer.current = setTimeout(() => flushRef.current(), 500)
-            }}
-            onBlur={() => {
-              if (timer.current !== undefined) flush()
-              setTyping(false)
-            }}
-            placeholder={t('form.notes_placeholder')}
-            className="-mx-2 block w-[calc(100%+1rem)] resize-none overflow-hidden rounded-lg border-0 bg-slate-900 px-2 py-1 text-base leading-7 text-slate-100 placeholder:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60"
-          />
-        ) : (
-          // ⚠️ Read with its links live until tapped — a textarea cannot
-          // hold a link, and the links in a note are half of why it is
-          // opened. A tap on the words (not on a link) starts typing; the
-          // keyboard only comes up then, never just for opening somebody.
-          // A div and not a button: a button may not hold links.
-          <div
-            id={`${titleId}-notes`}
-            role="textbox"
-            aria-multiline="true"
-            aria-readonly="false"
-            tabIndex={0}
-            onClick={(e) => {
-              if ((e.target as HTMLElement).closest('a, button')) return
-              setTyping(true)
-            }}
-            onKeyDown={(e) => {
-              if (e.target !== e.currentTarget) return
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setTyping(true)
-              }
-            }}
-            className="-mx-2 cursor-text rounded-lg px-2 py-1 hover:bg-slate-900/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60"
-          >
-            {notes.trim() ? (
-              <p className="whitespace-pre-wrap break-words text-base leading-7 text-slate-200">
-                <Linked text={notes} />
-              </p>
-            ) : (
-              <p className="text-base leading-7 text-slate-500">{t('view.nothing_yet')}</p>
-            )}
-          </div>
-        )}
+        {/* Typed into directly (owner's request, 2026-10-08), and read with its
+            links live until tapped: the keyboard only comes up then, never just
+            for opening somebody. */}
+        <TextInPlaceBox
+          text={text}
+          id={`${titleId}-notes`}
+          placeholder={t('form.notes_placeholder')}
+          onLeave={() => {
+            if (timer.current !== undefined) flush()
+          }}
+        />
       </div>
 
       <LinkedNotes contactId={contact.id} />
@@ -548,7 +496,7 @@ export function ContactView({ id }: { id: string }) {
         // (James, 2026-11-26).
         footer={
           <div className="mx-auto w-full max-w-2xl">
-            <kit.ContactActions contact={contact} onRemind={() => setRemind(true)} />
+            {text.formatting ? <FormatBar text={text} footer /> : <kit.ContactActions contact={contact} onRemind={() => setRemind(true)} text={text} />}
           </div>
         }
       >
@@ -683,32 +631,5 @@ function Row({ name, children }: { name: string; children: ReactNode }) {
       <span className={label}>{name}</span>
       {children}
     </div>
-  )
-}
-
-/**
- * Typed text with its web links made tappable — notes, company, address.
- *
- * Through the suite's shared link check (@unisim/sdk's LinkifiedText, lifted
- * from Universal QR's scanner): an ordinary link opens in a new tab; one that
- * hides where it goes (`bank.com@evil.example`, letters from another alphabet,
- * a bare IP address, a shortener, plain http) stops first and names the
- * website it really opens. Only `http(s)://` and `www.` become links, so a
- * `javascript:` pasted into a note from a CSV import stays text. The words
- * read exactly as typed; the link takes the email row's orange.
- */
-function Linked({ text }: { text: string }) {
-  const theme = useEffectiveTheme()
-  const kit = usePhoneKit()
-  const linkClassName =
-    'break-all text-orange-300 underline underline-offset-4 hover:text-orange-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'
-  // The phone guards the same way but warns in a bottom sheet, not a dialog.
-  if (kit) return <kit.Linkified text={text} linkClassName={linkClassName} />
-  return (
-    <LinkifiedText
-      text={text}
-      theme={theme}
-      linkClassName="break-all text-orange-300 underline underline-offset-4 hover:text-orange-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-    />
   )
 }

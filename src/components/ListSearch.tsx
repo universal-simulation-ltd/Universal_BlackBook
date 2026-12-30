@@ -175,6 +175,29 @@ function PhoneSearch({ value, onChange, label, children, filtering, onEnter, asi
 }
 
 /**
+ * The same pull-down with no search in it (Dinners' weekly menu, James
+ * 2026-12-30): on a phone folded away over the list until it is pulled down or
+ * the tab is tapped again; elsewhere on show.
+ */
+export function PullBar({ children }: { children: ReactNode }) {
+  const phone = useMediaQuery(TOUCH_PHONE_QUERY)
+  const [pulled, setPulled] = useState(false)
+  const open = useCallback(() => setPulled(true), [])
+  const close = useCallback(() => setPulled(false), [])
+  const epoch = useSearchReset((s) => s.epoch)
+  useEffect(() => {
+    setPulled(false)
+  }, [epoch])
+  useSearchRequests({ onOpen: open, onShut: close })
+  if (!phone) return <>{children}</>
+  return (
+    <PullDrawer shown={pulled} onOpen={open} onScrolledAway={close} ignoreTouch={notAPull} containOverscroll innerClassName="pb-1">
+      {children}
+    </PullDrawer>
+  )
+}
+
+/**
  * Open this tab's search, ready to type: on a phone the pull-down, keyboard
  * up (its `useSearchRequests`); elsewhere the box on show, scrolled to and
  * focused. Call it inside the tap, so iOS raises the keyboard.

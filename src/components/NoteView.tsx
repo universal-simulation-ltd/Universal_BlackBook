@@ -1,23 +1,22 @@
-import { GrowingTextarea, growToFit, useTypingRoom } from '@unisim/sdk'
+import { GrowingTextarea } from '@unisim/sdk'
 import { PhotoStrip, useAddPhotos } from './Photos'
 import { TintSheet } from './Tint'
 import { photoOwner } from '../lib/photos'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { LinkifiedText } from '@unisim/sdk'
 import { copyText } from '../lib/clipboard'
 import { fold } from '../lib/filter'
 import { mapsUrl, noteText, type Note } from '../lib/notes'
 import { hasLocation, locationLines, type Location } from '../lib/geo'
 import { LocationFields } from './LocationFields'
 import { TapToEdit } from './TapToEdit'
+import { FormatBar, Linked, TextInPlaceBox, useFormatButton, useTextInPlace } from './TextInPlace'
 import { newLocation, useCurrentLocation } from './currentLocation'
 import { formatWhen, nextOccurrence } from '../lib/reminders'
 import { showValue, type NoteTemplate, type TemplateField } from '../lib/templates'
 import { usePageScrollLock } from '../lib/scrollLock'
 import { useBookStore } from '../stores/bookStore'
 import { useNoteStore } from '../stores/noteStore'
-import { useEffectiveTheme } from '../stores/themeStore'
 import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { useNativeNav } from '../native/nav'
 import { askForNotifications } from '../native/notify'
@@ -229,7 +228,6 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
     const f = useNoteStore.getState().fresh
     return f?.id === id ? f : null
   })
-  const [typing, setTyping] = useState(() => Boolean(fresh && !fresh.typeTitle))
   const [titleTyping, setTitleTyping] = useState(() => Boolean(fresh?.typeTitle))
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const draftRef = useRef(draft)
@@ -252,11 +250,18 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
   useEffect(() => () => {
     if (timer.current !== undefined) flushRef.current()
   }, [])
-  const areaRef = useRef<HTMLTextAreaElement>(null)
-  useLayoutEffect(() => {
-    if (areaRef.current) growToFit(areaRef.current)
-  }, [draft, typing])
-  useTypingRoom(areaRef, Boolean(kit))
+  const text = useTextInPlace({
+    value: draft,
+    startTyping: Boolean(fresh && !fresh.typeTitle),
+    onChange: (v) => {
+      setDraft(v)
+      draftRef.current = v
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => flushRef.current(), 500)
+    },
+  })
+  const startRef = useRef(text.start)
+  startRef.current = text.start
   // A tap anywhere in the page's empty room types into the text, not only a
   // tap on the words already there (James, 2026-11-03: "clicking anywhere
   // below the title should open the details"). Empty room is the scroller
@@ -272,7 +277,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
     if (!body || !scroller) return
     const onClick = (e: MouseEvent) => {
       const el = e.target as HTMLElement
-      if (el === scroller || el === body || el.dataset.blank !== undefined) setTyping(true)
+      if (el === scroller || el === body || el.dataset.blank !== undefined) startRef.current({ x: e.clientX, y: e.clientY })
     }
     scroller.addEventListener('click', onClick)
     return () => scroller.removeEventListener('click', onClick)
@@ -281,6 +286,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts])
   const allTags = useBookStore((s) => s.tags)
   const addPhotos = useAddPhotos(photoOwner('note', id))
+  const formatButton = useFormatButton(text)
   if (!note) return null
   const noteTags = (note.tagIds ?? []).map((tid) => allTags.find((x) => x.id === tid)).filter((x): x is Tag => Boolean(x) && !isList(x!))
   const people = (note.contactIds ?? []).map((cid) => byId.get(cid)).filter((c) => c !== undefined)
@@ -343,6 +349,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
     share: { label: t('action_share'), emoji: '\u{1F4E4}', onClick: () => void share() },
     photo: { label: t('photo.add'), emoji: '\u{1F4F7}', onClick: () => void addPhotos() },
     colour: { label: t('tint.title'), emoji: '\u{1F3A8}', onClick: () => setSheet('colour') },
+    format: formatButton,
   }
 
   const actionRow = (
@@ -357,7 +364,9 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
     />
   )
 
-  const footerRow = (
+  const footerRow = text.formatting ? (
+    <FormatBar text={text} footer />
+  ) : (
     <QuickActions
       buttons={buttons}
       all={placesOn ? NOTE_ACTIONS : NOTE_ACTIONS.filter((k) => k !== 'places')}
@@ -376,7 +385,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
 
       {/* Its tags, as chips; 🏷️ Tags or Fine-tune changes them. */}
       {noteTags.length > 0 && (
-        <div data-blank className="flex flex-wrap gap-1.5">
+        <div data-blank className="u-chips" data-u-density="regular">
           {noteTags.map((x) => (
             <TagChip key={x.id} name={x.name} colour={x.colour} pattern={x.pattern} />
           ))}
@@ -420,58 +429,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
         <span data-blank className={label}>
           {t('todo.details')}
         </span>
-        {typing ? (
-          <textarea
-            ref={areaRef}
-            aria-label={t('todo.details')}
-            rows={3}
-            autoFocus
-            value={draft}
-            onFocus={(e) => {
-              const end = e.currentTarget.value.length
-              e.currentTarget.setSelectionRange(end, end)
-            }}
-            onChange={(e) => {
-              setDraft(e.target.value)
-              draftRef.current = e.target.value
-              clearTimeout(timer.current)
-              timer.current = setTimeout(() => flushRef.current(), 500)
-            }}
-            onBlur={() => {
-              flush()
-              setTyping(false)
-            }}
-            className="-mx-2 block w-[calc(100%+1rem)] resize-none overflow-hidden rounded-lg border-0 bg-slate-900 px-2 py-1 text-base leading-7 text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60"
-          />
-        ) : (
-          <div
-            role="textbox"
-            aria-multiline="true"
-            aria-readonly="false"
-            aria-label={t('todo.details')}
-            tabIndex={0}
-            onClick={(e) => {
-              if ((e.target as HTMLElement).closest('a, button')) return
-              setTyping(true)
-            }}
-            onKeyDown={(e) => {
-              if (e.target !== e.currentTarget) return
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setTyping(true)
-              }
-            }}
-            className="-mx-2 cursor-text rounded-lg px-2 py-1 hover:bg-slate-900/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/60"
-          >
-            {draft.trim() ? (
-              <p className="whitespace-pre-wrap break-words text-base leading-7 text-slate-200">
-                <Linked text={draft} />
-              </p>
-            ) : (
-              <p className="text-base leading-7 text-slate-500">{t('view.nothing_yet')}</p>
-            )}
-          </div>
-        )}
+        <TextInPlaceBox text={text} name={t('todo.details')} onLeave={flush} />
       </div>
 
       <ReminderList reminders={note.reminders} onChange={(next) => void patch(note.id, { reminders: next })} />
@@ -520,7 +478,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
           placeholder: t('notes.title_placeholder'),
           onSave: (title) => void patch(note.id, { title }),
           startEditing: fresh?.typeTitle,
-          onEnter: () => setTyping(true),
+          onEnter: () => text.start(),
         }}
         backLabel={kit.t('tab_notes')}
         onBack={back}
@@ -562,7 +520,7 @@ function NoteView({ id, onBinned }: { id: string; onBinned: (note: Note) => void
               onSave={(title) => title !== note.title && void patch(note.id, { title })}
               onDone={(toText) => {
                 setTitleTyping(false)
-                if (toText) setTyping(true)
+                if (toText) text.start()
               }}
             />
           ) : (
@@ -662,15 +620,6 @@ function WebTitleBox({
       />
     </span>
   )
-}
-
-function Linked({ text }: { text: string }) {
-  const theme = useEffectiveTheme()
-  const kit = usePhoneKit()
-  const linkClassName =
-    'break-all text-orange-300 underline underline-offset-4 hover:text-orange-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'
-  if (kit) return <kit.Linkified text={text} linkClassName={linkClassName} />
-  return <LinkifiedText text={text} theme={theme} linkClassName={linkClassName} />
 }
 
 /** The location (a tap changes it, as a tap on the text does), and Open in Maps: the phone's own maps app, OpenStreetMap on the website. */

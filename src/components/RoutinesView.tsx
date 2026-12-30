@@ -15,6 +15,9 @@ import { useRoutineStore } from '../stores/routineStore'
 import { OrderPicker } from './OrderPicker'
 import { useOrder } from './useOrder'
 import { DinnersView } from './DinnersView'
+import { ScheduleView } from './ScheduleView'
+import { dayOf, timeOf, timeText, weekdayName } from '../lib/schedule'
+import { isoWeekday } from '../lib/dinners'
 import { useT, type Key } from '../i18n'
 import { btnDanger, BtnKey, btnPrimary, fieldInput, fieldWrap, label, PlusIcon, tabHeading } from './ui'
 
@@ -51,7 +54,7 @@ const REPEATS = PERIODS.filter((p) => p !== 'once')
  * Now, kept fresh: every minute, and as the app comes back to the front, so
  * the list moves on to a new day, week or month while it is open.
  */
-function useNow(): number {
+export function useNow(): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const tick = () => setNow(Date.now())
@@ -92,16 +95,18 @@ export function RoutinesView() {
       label={t('routine.view')}
       options={[
         { id: 'commitments', label: t('routine.view_commitments') },
+        { id: 'schedule', label: t('routine.view_schedule') },
         { id: 'dinners', label: t('routine.view_dinners') },
       ]}
       state={state}
     />
   )
+  if (state.order === 'schedule') return <ScheduleView viewPicker={picker} />
   return state.order === 'dinners' ? <DinnersView viewPicker={picker} /> : <CommitmentsView viewPicker={picker} />
 }
 
-type RoutineView = 'commitments' | 'dinners'
-const ROUTINE_VIEWS = ['commitments', 'dinners'] as const
+type RoutineView = 'commitments' | 'schedule' | 'dinners'
+const ROUTINE_VIEWS = ['commitments', 'schedule', 'dinners'] as const
 
 function CommitmentsView({ viewPicker }: { viewPicker: ReactNode }) {
   const t = useT()
@@ -228,11 +233,17 @@ function CommitmentsView({ viewPicker }: { viewPicker: ReactNode }) {
     const due = yearly
       ? [t('routine.by_end', { month: monthName(t.locale, dueMonth(r.due), 'long') }), ...(left > 0 && left <= DUE_SOON_DAYS && !tagged ? [t.plural('routine.days_left', left)] : [])].join(' · ')
       : ''
+    // Its day and time, on the Schedule (lib/schedule.ts): "Mon 10:00".
+    const day = dayOf(r)
+    const at = timeOf(r)
+    const when = [day && weekdayName(day, t.locale, 'short'), at && timeText(at, t.locale)].filter(Boolean).join(' ')
     const tag = tagged
-      ? { text: [t(EVERY[r.every]), ...(due ? [due] : [])].join(' · '), className: LOOK[r.every].text }
+      ? { text: [t(EVERY[r.every]), ...(due ? [due] : []), ...(when ? [when] : [])].join(' · '), className: LOOK[r.every].text }
       : yearly
         ? { text: due, className: left > 0 && left <= DUE_SOON_DAYS ? 'text-amber-300' : LOOK.year.text }
-        : undefined
+        : when
+          ? { text: when, className: LOOK[r.every].text }
+          : undefined
     return (
       <li
         key={r.id}
@@ -595,8 +606,9 @@ function UntilMidnight() {
  * there is no box to see (VoiceOver still has it): a swipe right along the
  * name strikes it through and ticks it off, as on the To-do tab (useStrike).
  */
-function RoutineRow({
+export function RoutineRow({
   title,
+  time,
   done,
   onTick,
   onOpen,
@@ -607,10 +619,13 @@ function RoutineRow({
   tag,
 }: {
   title: string
+  /** The Schedule's: its time, before its name. */
+  time?: string
   done: boolean
   /** A small label after the name: how often, in that period's colour. */
   tag?: { text: string; className: string }
-  onTick: () => void
+  /** Absent: another week's, nothing to tick yet. */
+  onTick?: () => void
   onOpen: () => void
   onStrike?: () => void
   /** Being dragged: drawn raised. */
@@ -634,23 +649,26 @@ function RoutineRow({
       onTouchEnd={strike.end}
       onTouchCancel={strike.cancel}
     >
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={done}
-        aria-label={done ? t('todo.mark_undone', { title }) : t('todo.mark_done', { title })}
-        onClick={onTick}
-        className={noTick ? 'sr-only' : 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'}
-      >
-        <Tick on={done} />
-      </button>
+      {onTick && (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={done}
+          aria-label={done ? t('todo.mark_undone', { title }) : t('todo.mark_done', { title })}
+          onClick={onTick}
+          className={noTick ? 'sr-only' : 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'}
+        >
+          <Tick on={done} />
+        </button>
+      )}
       <button
         type="button"
         onClick={onOpen}
-        className={`min-w-0 flex-1 rounded-lg py-2.5 pr-2 ${noTick ? 'pl-3' : ''} text-left text-[15px] transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+        className={`min-w-0 flex-1 rounded-lg py-2.5 pr-2 ${noTick || !onTick ? 'pl-3' : ''} text-left text-[15px] transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
           done ? 'text-slate-400 line-through' : 'text-slate-100'
         }`}
       >
+        {time && <span className="mr-2 whitespace-nowrap text-xs font-semibold tabular-nums text-sky-300">{time}</span>}
         <span className="break-words" style={strike.style}>
           {title}
         </span>
@@ -678,7 +696,7 @@ function RoutineRow({
  * save as they are made, and closing is done (no Done button). A new one is
  * added when the form closes or on Return, once it has a name.
  */
-function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routine) => void }) {
+export function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routine) => void }) {
   const t = useT()
   const fresh = id === 'new'
   const routine = useRoutineStore((s) => (fresh ? undefined : s.routines.find((r) => r.id === id)))
@@ -686,9 +704,15 @@ function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routine) => v
   const edit = useRoutineStore((s) => s.edit)
   const add = useRoutineStore((s) => s.add)
   const patch = useRoutineStore((s) => s.patch)
-  const [title, setTitle] = useState(routine?.title ?? '')
+  const draft = useRoutineStore((s) => s.draft)
+  const scheduling = useRoutineStore((s) => s.view === 'schedule')
+  const [title, setTitle] = useState(routine?.title ?? draft.title ?? '')
   const [every, setEvery] = useState<Period>(routine?.every ?? newEvery)
   const [due, setDue] = useState<number>(dueMonth(routine?.due))
+  // Its day and time, which put it on the Schedule. A new one made there is on
+  // the day its + was in, else today.
+  const [on, setOn] = useState<number>(routine ? (routine.on ?? 0) : (draft.on ?? (scheduling ? isoWeekday(new Date()) : 0)))
+  const [at, setAt] = useState(routine?.at ?? '')
   const closed = useRef(false)
   // The twelve months on one line that swipes, with the SDK's edge fade.
   const monthsHint = useScrollHint<HTMLDivElement>()
@@ -708,7 +732,7 @@ function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routine) => v
   const close = () => {
     if (closed.current) return
     closed.current = true
-    if (fresh) void add(title, every, due)
+    if (fresh) void add(title, every, due, { on: every === 'week' ? on : 0, at: every === 'week' || every === 'day' ? at : '' })
     else if (routine && title.trim() && title.trim() !== routine.title) void patch(routine.id, { title })
     edit(null)
   }
@@ -742,7 +766,7 @@ function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routine) => v
         </label>
         <div role="group" aria-label={t('routine.how_often')}>
           <span className={label}>{t('routine.how_often')}</span>
-          <div className="flex flex-wrap gap-2">
+          <div className="u-chips" data-u-density="regular">
             {PERIODS.map((p) => (
               <PickChip
                 key={p}
@@ -757,6 +781,45 @@ function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routine) => v
             ))}
           </div>
         </div>
+        {/* Which day and what time (James, 2026-12-30: "Monday 10am Woking
+            rhyme time"): a weekly one with a day, or a daily one with a
+            time, is on the Schedule. */}
+        {every === 'week' && (
+          <div role="group" aria-label={t('sched.day')}>
+            <span className={label}>{t('sched.day')}</span>
+            <div className="u-chips" data-u-density="regular">
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
+                <PickChip
+                  key={n}
+                  selected={on === n}
+                  aria-label={n ? weekdayName(n, t.locale, 'long') : undefined}
+                  onClick={() => {
+                    setOn(n)
+                    if (routine && (routine.on ?? 0) !== n) void patch(routine.id, { on: n })
+                  }}
+                >
+                  {n ? weekdayName(n, t.locale, 'short') : t('sched.any_day')}
+                </PickChip>
+              ))}
+            </div>
+          </div>
+        )}
+        {(every === 'week' || every === 'day') && (
+          <label className="block">
+            <span className={label}>{t('sched.time')}</span>
+            <span className={`${fieldWrap} max-w-44`}>
+              <input
+                type="time"
+                value={at}
+                onChange={(e) => {
+                  setAt(e.target.value)
+                  if (routine && (routine.at ?? '') !== e.target.value) void patch(routine.id, { at: e.target.value })
+                }}
+                className={fieldInput}
+              />
+            </span>
+          </label>
+        )}
         {/* Every year: due by the end of a month (James, 2026-12-17: "do
             accounts with deadlines possible by month e.g. end of January").
             December, the calendar year, unless another is picked. */}

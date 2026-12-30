@@ -190,7 +190,7 @@ function ListTags({ list, byId }: { list: Tag; byId: Map<string, Tag> }) {
   const own = (list.tagIds ?? []).map((id) => byId.get(id)).filter((t): t is Tag => Boolean(t))
   if (own.length === 0) return null
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="u-chips" data-u-density="regular">
       {own.map((t) => (
         <TagChip key={t.id} name={t.name} colour={t.colour} pattern={t.pattern} />
       ))}

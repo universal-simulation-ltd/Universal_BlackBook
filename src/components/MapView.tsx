@@ -150,7 +150,8 @@ export function MapView({ onClose }: { onClose: () => void }) {
       <div
         ref={hint.ref}
         style={hint.style}
-        className={`flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-slate-800 px-3 py-2 ${hint.className}`}
+        data-u-density="regular"
+        className={`u-chips bb-onerow shrink-0 overflow-x-auto border-b border-slate-800 px-3 py-2 ${hint.className}`}
         role="group"
         aria-label={t('map.filter')}
       >

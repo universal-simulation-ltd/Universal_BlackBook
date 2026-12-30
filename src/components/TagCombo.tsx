@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { fold } from '../lib/filter'
 import { fieldInput, fieldWrap } from './ui'
 import { noteRecentTag, quickTags, readRecentTags } from '../lib/recentTags'
@@ -149,11 +149,11 @@ export function TagCombo<T extends ComboOption>({
       {lead && lead.options.length > 0 && (
         <div className="mb-3" role="group" aria-label={lead.label}>
           <p className="mb-1.5 text-xs font-semibold text-slate-500">{lead.label}</p>
-          <div className="flex flex-wrap gap-1.5">{lead.options.map((o) => <span key={o.id}>{chip(o)}</span>)}</div>
+          <div className="u-chips" data-u-density="regular">{lead.options.map((o) => <Fragment key={o.id}>{chip(o)}</Fragment>)}</div>
         </div>
       )}
       {lead && restLabel && rest.length > 0 && <p className="mb-1.5 text-xs font-semibold text-slate-500">{restLabel}</p>}
-      {!open && chosen.length > 0 && <div className="mb-2 flex flex-wrap gap-1.5">{chosen.map((o) => <span key={o.id}>{chip(o)}</span>)}</div>}
+      {!open && chosen.length > 0 && <div className="mb-2 u-chips" data-u-density="regular">{chosen.map((o) => <Fragment key={o.id}>{chip(o)}</Fragment>)}</div>}
       {options.length === 0 && !onCreate ? (
         noneYet && <p className="text-sm text-slate-500">{noneYet}</p>
       ) : (
@@ -236,9 +236,9 @@ export function TagCombo<T extends ComboOption>({
           )}
           {text !== '' && belowInput?.(draft, willCreate)}
           {full && (
-            <div id={fullId} className="mt-2.5 flex flex-wrap gap-1.5">
+            <div id={fullId} className="mt-2.5 u-chips" data-u-density="regular">
               {rest.map((o) => (
-                <span key={o.id}>{chip(o)}</span>
+                <Fragment key={o.id}>{chip(o)}</Fragment>
               ))}
               {extraFull}
             </div>

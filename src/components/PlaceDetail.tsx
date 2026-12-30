@@ -29,6 +29,7 @@ import { LocationSheet } from './LocationSheet'
 import { Modal } from './Modal'
 import { newLocation } from './currentLocation'
 import { TapToEdit } from './TapToEdit'
+import { FormatBar, TextInPlaceBox, useFormatButton, useSavedText, type TextInPlace } from './TextInPlace'
 
 /** What a place's quick actions open over its page. */
 type PlaceSheet = 'tags' | 'colour' | 'phone' | 'website'
@@ -59,6 +60,8 @@ export function PlaceDetail({ id }: { id: string }) {
   const detailsId = useId()
   const [locating, setLocating] = useState<Location | null>(null)
   const [sheet, setSheet] = useState<PlaceSheet | null>(null)
+  const kit = usePhoneKit()
+  const { text, flush } = useSavedText({ stored: place?.details ?? '', save: (details) => void patch(id, { details }) })
   // Deleted (here or by another device's sync): nothing to show.
   useEffect(() => {
     if (!place) view(null)
@@ -69,7 +72,10 @@ export function PlaceDetail({ id }: { id: string }) {
   const located = hasLocation(place.location)
   const address = located ? locationLines(place.location!, t.locale) : []
   const title = fresh && !place.name.trim() ? t('place.new_title') : place.name || t('c.unnamed')
-  const close = () => void closePage()
+  const close = () => {
+    flush()
+    void closePage()
+  }
 
   return (
     <FullPage
@@ -81,8 +87,11 @@ export function PlaceDetail({ id }: { id: string }) {
       }
       backLabel={t('tab_places')}
       onClose={close}
-      onFineTune={() => edit(place.id)}
-      actions={<PlaceQuickActions place={place} onLocate={() => setLocating(place.location ?? newLocation())} onSheet={setSheet} />}
+      onFineTune={() => {
+        flush()
+        edit(place.id)
+      }}
+      actions={kit && text.formatting ? <FormatBar text={text} footer /> : <PlaceQuickActions place={place} text={text} onLocate={() => setLocating(place.location ?? newLocation())} onSheet={setSheet} />}
       layers={
         <>
           {locating && (
@@ -156,7 +165,7 @@ export function PlaceDetail({ id }: { id: string }) {
         </div>
       )}
       {chips.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="u-chips" data-u-density="regular">
           {chips.map((c) => (
             <TagChip key={c.id} name={c.name} colour={c.colour} pattern={c.pattern} />
           ))}
@@ -164,23 +173,12 @@ export function PlaceDetail({ id }: { id: string }) {
       )}
       {/* Photos, on this device only; 📷 in the quick actions adds one. */}
       <PhotoStrip owner={photoOwner('place', place.id)} name={place.name || t('c.untitled')} addable={false} />
-      {fresh ? (
-        <div>
-          <label htmlFor={detailsId} className={label}>
-            {t('place.details')}
-          </label>
-          <GrowingTextarea
-            id={detailsId}
-            className={textareaCls}
-            rows={2}
-            value={place.details}
-            placeholder={t('place.details_placeholder')}
-            onChange={(e) => void patch(place.id, { details: e.target.value })}
-          />
-        </div>
-      ) : (
-        place.details.trim() && <p className="whitespace-pre-wrap break-words text-sm text-slate-300">{place.details}</p>
-      )}
+      <div>
+        <span id={detailsId} className={label}>
+          {t('place.details')}
+        </span>
+        <TextInPlaceBox text={text} name={t('place.details')} placeholder={t('place.details_placeholder')} boxed={fresh} onLeave={flush} />
+      </div>
 
       <PlaceComments place={place} />
 
@@ -197,7 +195,7 @@ export function PlaceDetail({ id }: { id: string }) {
  * share and copy. Call and Website with nothing to use ask for just that in a
  * small box, as on a person (James, 2026-12-28), never the whole Fine-tune.
  */
-function PlaceQuickActions({ place, onLocate, onSheet }: { place: Place; onLocate: () => void; onSheet: (sheet: PlaceSheet) => void }) {
+function PlaceQuickActions({ place, text: details, onLocate, onSheet }: { place: Place; text: TextInPlace; onLocate: () => void; onSheet: (sheet: PlaceSheet) => void }) {
   const t = useT()
   const setPinned = usePlaceStore((s) => s.setPinned)
   const order = useSettingsStore((s) => s.placeActions)
@@ -222,6 +220,7 @@ function PlaceQuickActions({ place, onLocate, onSheet }: { place: Place; onLocat
     setTimeout(() => setStatus(null), 2000)
   }
   const text = () => [place.name, ...(located ? locationLines(place.location!, t.locale) : []), place.phone, place.website].map((v) => v.trim()).filter(Boolean).join('\n')
+  const formatButton = useFormatButton(details)
   const buttons: Record<PlaceAction, QuickButton> = {
     place: { emoji: '\u{1F4CD}', label: located ? t('place.directions') : t('qa.add_short'), listLabel: located ? undefined : t('nlink.location_label'), muted: !located, onClick: () => (maps ? go(maps, true) : onLocate()) },
     call: { emoji: '\u{1F4DE}', label: tel ? t('place.call') : t('qa.add_short'), listLabel: t('place.call'), muted: !tel, onClick: () => (tel ? go(`tel:${tel}`, false) : onSheet('phone')) },
@@ -245,6 +244,7 @@ function PlaceQuickActions({ place, onLocate, onSheet }: { place: Place; onLocat
         }),
     },
     copy: { emoji: '\u{1F4CB}', label: t('notes.copy'), onClick: () => void copyText(text()).then((ok) => tell(ok ? t('notes.copied') : t('export.copy_failed'))) },
+    format: formatButton,
   }
   return (
     <QuickActions

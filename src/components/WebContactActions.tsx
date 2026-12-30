@@ -22,6 +22,7 @@ import { photoOwner } from '../lib/photos'
 import { QuickActions, type QuickButton } from './QuickActions'
 import { TagSheet } from './TagSheet'
 import { TintSheet } from './Tint'
+import { useFormatButton, type TextInPlace } from './TextInPlace'
 
 /** The person as plain text, never the note (it is private): what Copy and Share hand on. */
 function asText(c: Contact): string {
@@ -40,7 +41,7 @@ function asText(c: Contact): string {
  * to use yet — a call with no number — asks for just that in a small dialog,
  * as the phone does, never the whole Fine-tune form (James, 2026-12-28).
  */
-export function WebContactActions({ contact, onRemind }: { contact: Contact; onRemind: () => void }) {
+export function WebContactActions({ contact, onRemind, text }: { contact: Contact; onRemind: () => void; text: TextInPlace }) {
   const t = useT()
   const patch = useBookStore((s) => s.patchContact)
   const setPinned = useBookStore((s) => s.setPinned)
@@ -73,6 +74,7 @@ export function WebContactActions({ contact, onRemind }: { contact: Contact; onR
   }
 
   const photo = usePortraitAction(photoOwner('contact', contact.id), contact.name || t('c.unnamed'))
+  const formatButton = useFormatButton(text)
   const buttons: Record<ContactAction, QuickButton> = {
     call: { label: phone ? t('action_call') : t('qa.add_short'), listLabel: t('action_call'), emoji: '\u{1F4DE}', muted: !phone, onClick: () => (phone ? go(`tel:${dial}`) : setSheet('phone')) },
     message: { label: phone ? t('action_message') : t('qa.add_short'), listLabel: t('action_message'), emoji: '\u{1F4AC}', muted: !phone, onClick: () => (phone ? go(`sms:${dial}`) : setSheet('phone')) },
@@ -100,6 +102,7 @@ export function WebContactActions({ contact, onRemind }: { contact: Contact; onR
     colour: { label: t('tint.title'), emoji: '\u{1F3A8}', onClick: () => setSheet('colour') },
     family: { label: inFamily ? t('fam.label') : t('qa.add_short'), listLabel: t('fam.label'), emoji: '\u{1F46A}', muted: !inFamily, onClick: () => setFamilyPicking(true) },
     photo: photo.button,
+    format: formatButton,
   }
 
   // Only ever in the "…": what the page's own "⋯" held that this row did not

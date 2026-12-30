@@ -11,6 +11,8 @@ import { FormFieldsPreference } from './components/FormFieldsPreference'
 import { MatrixNamesPreference } from './components/MatrixNamesPreference'
 import { TemplatesPreference } from './components/TemplateManager'
 import { TabOrderPreference } from './components/TabOrderPreference'
+import { NavButtonsPreference } from './components/NavButtonsPreference'
+import { availableTabs } from './lib/shownTabs'
 import { OpenSourceNote } from './components/OpenSourceNote'
 import { phoneScreens } from './native/shell'
 import { contactsAvailability, ContactsPermissionError, pickOneContact } from './lib/deviceContacts'
@@ -44,6 +46,7 @@ export const PREFERENCE_ROWS = (
     {/* Which tabs show (the eye) and their order, then which one opens:
         the tab rows together (James, 2026-11-20). */}
     <TabOrderPreference />
+    <NavButtonsPreference />
     <OpensOnPreference />
     {/* The phone's To-do is always its one-column list. */}
     <TodoLayoutPreference />
@@ -215,15 +218,7 @@ export function useContactPicker() {
   return { canPick: where !== 'none', picking, pick: () => void pick() }
 }
 
-/**
- * The tabs the landing screen shows, in their order, given the switch for
- * each (Tune this app ▸ Tab order's eye, or the phone's bin); the website
- * always has Contacts.
- */
-export function availableTabs(emailLists: boolean, todos: boolean, notes = false, order: readonly Tab[] = TABS, contacts = true, places = false, routines = false): Tab[] {
-  const on: Record<Tab, boolean> = { contacts, places, lists: emailLists, todos, notes, routines }
-  return order.filter((t) => on[t])
-}
+export { availableTabs }
 
 /**
  * Tune this app ▸ "Opens on": the double-tapped default tab as a row, for

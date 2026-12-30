@@ -16,6 +16,7 @@ import { isSupportedLanguage, type ThemePref } from '@unisim/sdk'
 import { FORM_FIELDS, isFormField, type FormField } from './formFields'
 import { normaliseContactActions, normalisePlaceActions, normaliseQuickActions, normaliseTodoActions, type ContactAction, type PlaceAction, type QuickAction, type Slots, type TodoAction } from './quickActions'
 import { TABS, type Tab } from './tabs'
+import { normaliseNavButtons, type NavButton } from './navButtons'
 
 /**
  * The look, as BlackBook's own choices: null in each means "follow the
@@ -49,6 +50,8 @@ export interface Tuning {
   ongoingPinned?: boolean
   /** The Order by chips' layout (2026-12-14). Absent from an older build: ours stands. */
   orderChips?: OrderChips
+  /** Your own nav buttons (2026-12-30). Absent from an older build: ours stand. */
+  navButtons?: NavButton[]
   /** Absent from a device that has not seen its look yet: it then says nothing about it. */
   look?: Look
   at: number
@@ -94,6 +97,7 @@ export function parseTuning(raw: unknown): Tuning | null {
     ...(typeof r.todayPinned === 'boolean' && { todayPinned: r.todayPinned }),
     ...(typeof r.ongoingPinned === 'boolean' && { ongoingPinned: r.ongoingPinned }),
     ...(typeof r.orderChips === 'object' && r.orderChips !== null && { orderChips: normaliseOrderChips(r.orderChips) }),
+    ...(Array.isArray(r.navButtons) && { navButtons: normaliseNavButtons(r.navButtons) }),
     look: parseLook(r.look),
     at: r.at,
   }

@@ -25,6 +25,8 @@
 // build reading the to-do list would show a weekly routine as a plain to-do,
 // and Clear done would delete it.
 
+import { isTime, isWeekday } from './schedule'
+
 /** How often: the period a routine is done once in, or `once`, a one-off. */
 export const PERIODS = ['day', 'week', 'month', 'year', 'once'] as const
 export type Period = (typeof PERIODS)[number]
@@ -38,6 +40,10 @@ export interface Routine {
   every: Period
   /** A yearly one's deadline: due by the end of this month (1 January to 12 December). None: December. */
   due?: number
+  /** A weekly one's day, Monday 1 to Sunday 7 (lib/schedule.ts); 0 is any day, once one was taken off. */
+  on?: number
+  /** A daily or weekly one's time, "10:00"; empty once one was taken off. */
+  at?: string
   /** Epoch ms it was last ticked. Done while that falls in the period on now. */
   doneAt?: number
   createdAt: number
@@ -152,6 +158,8 @@ export function toRoutine(raw: unknown): Routine | null {
     title: typeof r.title === 'string' ? r.title.slice(0, ROUTINE_LIMITS.title) : '',
     every: isPeriod(r.every) ? r.every : 'day',
     ...(isMonth(r.due) ? { due: r.due } : {}),
+    ...(isWeekday(r.on) ? { on: r.on } : {}),
+    ...(isTime(r.at) || r.at === '' ? { at: r.at as string } : {}),
     ...(typeof r.doneAt === 'number' && Number.isFinite(r.doneAt) ? { doneAt: r.doneAt } : {}),
     createdAt,
     updatedAt: typeof r.updatedAt === 'number' && Number.isFinite(r.updatedAt) ? r.updatedAt : createdAt,

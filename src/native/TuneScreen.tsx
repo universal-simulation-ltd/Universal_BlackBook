@@ -19,6 +19,7 @@ import {
   type ThemePref,
 } from '@unisim/sdk'
 import { OpensOnPreference, TodoLayoutPreference } from '../appParts'
+import { NavButtonsPreference } from '../components/NavButtonsPreference'
 import { AppSwitchesPreference } from '../components/AppSwitchesPreference'
 import { FormFieldsPreference } from '../components/FormFieldsPreference'
 import { MatrixNamesPreference } from '../components/MatrixNamesPreference'
@@ -167,6 +168,7 @@ export function TuneSubPage({ which, backLabel, onBack }: { which: TuneSub; back
           {which === 'tabs' && (
             <>
               <TabOrderPreference />
+              <NavButtonsPreference />
               <OpensOnPreference />
               <TodoLayoutPreference />
             </>

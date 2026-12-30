@@ -16,6 +16,7 @@
 
 import { createContext, useContext, type ComponentType, type ReactNode } from 'react'
 import type { Contact } from '../lib/types'
+import type { TextInPlace } from '../components/TextInPlace'
 import { phoneScreens } from './shell'
 
 export interface PhonePageProps {
@@ -66,7 +67,7 @@ export interface PhoneKit {
   /** Sign in as a page (Online backup's way in), in place of the SDK's dialog. */
   SignIn: ComponentType<{ onClose: () => void }>
   /** The emoji buttons at the top of a contact's page (Call, Message, Share, "+"). */
-  ContactActions: ComponentType<{ contact: Contact; onRemind: () => void }>
+  ContactActions: ComponentType<{ contact: Contact; onRemind: () => void; text: TextInPlace }>
   /** A note's links, guarded, with the warning as a sheet (the SDK's is a dialog). */
   Linkified: ComponentType<{ text: string; linkClassName?: string }>
   /** A translated string from the phone screens' own dictionary. */

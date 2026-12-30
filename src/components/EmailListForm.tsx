@@ -146,7 +146,7 @@ export function EmailListForm({
           />
         </span>
         {lists.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <div className="mt-2 u-chips" data-u-density="regular">
             <span className="text-xs text-slate-500">{t('el.or_add_to')}</span>
             {lists.map((t) => (
               <ListChip
@@ -470,7 +470,7 @@ function LinkPicker({ tags, onClose, onPick }: { tags: Tag[]; onClose: () => voi
                     <span className="block text-sm font-medium text-slate-100">{c.name || c.email}</span>
                     {c.email && <span className="block text-xs text-slate-400">{c.email}</span>}
                     {onLists.length > 0 && (
-                      <span className="flex flex-wrap gap-1 pt-0.5">
+                      <span className="pt-0.5 u-chips" data-u-density="regular">
                         {onLists.map((t) => (
                           <ListChip key={t.id} name={t.name} />
                         ))}
