@@ -694,7 +694,7 @@ export const appEs: Partial<Record<AppKey, string>> = {
   'pin.turn_off_title': "Desactivar el bloqueo con PIN",
   'pin.lock_title': "Establece un PIN de 4 dígitos que BlackBook pide al iniciarse",
   'pin.locked': "Bloqueo con PIN activado",
-  'pin.tap_off': "— toca para desactivar el bloqueo con PIN",
+  'pin.tap_off': ": toca para desactivar el bloqueo con PIN",
   'st.off': "Sin copia",
   'st.locked': "La copia necesita tu frase de contraseña",
   'st.problem': "Sin sincronizar",

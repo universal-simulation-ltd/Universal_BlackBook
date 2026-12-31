@@ -95,6 +95,10 @@ html:not(.dark) {
    off the cream. Read only by the chips' dark tokens. */
 html.dark { --u-chip-fill-dark: var(--color-slate-950); }
 
+/* Dark: the quiet grey (notes, captions, placeholders) a step lighter than
+   Tailwind's, which is too faint to read on these near-black surfaces. */
+html.dark { --color-slate-500: oklch(62.5% 0.043 257.3); }
+
 /* The phone app, Light: cream paper, white slips, ink, and the ribbon. */
 html.bb-phone:not(.dark) {
   --color-slate-950: #faf7f1;

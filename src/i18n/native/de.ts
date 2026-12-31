@@ -81,7 +81,7 @@ export const de: Dict = {
   signin_password: "Passwort",
   signin_use_password: "Stattdessen mit Passwort anmelden",
   signin_use_code: "Stattdessen Code senden",
-  signin_password_wrong: "Das ist nicht das Passwort für diese E-Mail. Nutze stattdessen einen Code – er funktioniert mit oder ohne Passwort.",
+  signin_password_wrong: "Das ist nicht das Passwort für diese E-Mail. Nutze stattdessen einen Code. Er funktioniert mit oder ohne Passwort.",
   about_title: "Über BlackBook",
   about_version: "Version {version}",
   about_what: "Ein kleines schwarzes Buch für die Menschen, mit denen du in Kontakt bleiben willst: ihre Nummern, ihre Geburtstage und das, was du dir über sie merken möchtest, abgelegt unter deinen eigenen Schlagwörtern.",

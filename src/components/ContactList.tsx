@@ -780,7 +780,7 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
           </LongPressButton>
           {showHidden && (
             <>
-              <p className="mb-2 mt-1 px-1.5 text-xs text-slate-600">
+              <p className="mb-2 mt-1 px-1.5 text-xs text-slate-500">
                 {t('list.hidden_note')}
               </p>
               <ul id={tidiedId} className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -840,7 +840,7 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
           </LongPressButton>
           {showHidden && (
             <>
-              <p className="mb-2 mt-1 px-1.5 text-xs text-slate-600">
+              <p className="mb-2 mt-1 px-1.5 text-xs text-slate-500">
                 {t('list.hidden_birthdays_note')}
               </p>
               <ul id={hiddenBirthdaysId} className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">

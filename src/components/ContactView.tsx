@@ -443,6 +443,7 @@ export function ContactView({ id }: { id: string }) {
             for opening somebody. */}
         <TextInPlaceBox
           text={text}
+          name={t('form.notes')}
           id={`${titleId}-notes`}
           placeholder={t('form.notes_placeholder')}
           onLeave={() => {

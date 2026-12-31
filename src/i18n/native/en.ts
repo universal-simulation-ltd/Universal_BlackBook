@@ -88,7 +88,7 @@ export const en = {
   signin_password: 'Password',
   signin_use_password: 'Sign in with a password instead',
   signin_use_code: 'Email me a code instead',
-  signin_password_wrong: 'That isn’t the password for this email. Use a code instead — it works whether or not you have a password.',
+  signin_password_wrong: 'That isn’t the password for this email. Use a code instead. It works whether or not you have a password.',
 
   about_title: 'About BlackBook',
   about_version: 'Version {version}',

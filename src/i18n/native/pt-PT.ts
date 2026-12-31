@@ -81,7 +81,7 @@ export const ptPT: Dict = {
   signin_password: "Palavra-passe",
   signin_use_password: "Entrar com palavra-passe",
   signin_use_code: "Enviar-me um código",
-  signin_password_wrong: "Essa não é a palavra-passe deste e-mail. Use um código — funciona com ou sem palavra-passe.",
+  signin_password_wrong: "Essa não é a palavra-passe deste e-mail. Use um código. Funciona com ou sem palavra-passe.",
   about_title: "Sobre o BlackBook",
   about_version: "Versão {version}",
   about_what: "Uma pequena agenda preta para as pessoas com quem vale a pena manter contacto: os números, os aniversários e aquilo de que quer lembrar-se, arrumados em etiquetas suas.",

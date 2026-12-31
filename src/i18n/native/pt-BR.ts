@@ -81,7 +81,7 @@ export const ptBR: Dict = {
   signin_password: "Senha",
   signin_use_password: "Entrar com senha",
   signin_use_code: "Me envie um código",
-  signin_password_wrong: "Essa não é a senha deste e-mail. Use um código — funciona com ou sem senha.",
+  signin_password_wrong: "Essa não é a senha deste e-mail. Use um código. Funciona com ou sem senha.",
   about_title: "Sobre o BlackBook",
   about_version: "Versão {version}",
   about_what: "Uma pequena agenda preta para as pessoas com quem vale a pena manter contato: os números, os aniversários e aquilo que você quer lembrar, organizados em etiquetas suas.",
