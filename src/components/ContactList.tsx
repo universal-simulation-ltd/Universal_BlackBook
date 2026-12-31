@@ -1314,7 +1314,7 @@ export function ContactRow({
         // (BRANDING.md → Boxes, A; ui.tsx's orbitRow).
         className={`${orbitRow} flex h-full w-full flex-col gap-2 border bg-slate-900 p-3.5 text-left transition-colors hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
           isToday ? 'border-orange-500/50 hover:border-orange-500/70' : 'border-slate-800 hover:border-slate-700'
-        } ${dimmed ? 'opacity-60' : ''} ${select ? 'pl-11' : ''} ${tinted.className}`}
+        } ${dimmed ? 'opacity-60' : ''} ${select ? 'pl-[52px]' : ''} ${tinted.className}`}
         style={tinted.style}
       >
         <div className="flex min-w-0 items-start gap-3">

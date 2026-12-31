@@ -651,7 +651,7 @@ function NoteRow({
       {...(selected !== undefined ? { role: 'checkbox', 'aria-checked': selected } : {})}
       className={`${orbitRow} relative flex h-full w-full flex-col gap-1 border bg-slate-900 p-3.5 text-left transition-colors hover:border-slate-700 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
         selected ? 'border-orange-500 bg-orange-500/10' : 'border-slate-800'
-      } ${selected !== undefined || select ? 'pl-11' : ''} ${tinted.className}`}
+      } ${selected !== undefined ? 'pl-[46px]' : select ? 'pl-[52px]' : ''} ${tinted.className}`}
       style={tinted.style}
     >
       {selected !== undefined && (

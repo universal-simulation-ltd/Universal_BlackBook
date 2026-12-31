@@ -182,8 +182,11 @@ export function SwipeItem({
     const on = select.isSelected(id)
     return (
       <div className="relative h-full">
-        {/* The row as it is, under one tick box the size of the row. */}
-        <div aria-hidden className={`pointer-events-none h-full rounded-xl ${on ? 'ring-2 ring-orange-500' : ''}`} ref={(el) => el?.setAttribute('inert', '')}>
+        {/* The row as it is, under one tick box the size of the row. It steps
+            right to make way for the box: 8px in, the 20px box, then 12px
+            clear before the row's picture or words (BRANDING.md ▸ "the tick
+            box has room of its own"); the box was laid over its top right. */}
+        <div aria-hidden className={`pointer-events-none h-full rounded-xl pl-10 ${on ? 'ring-2 ring-orange-500' : ''}`} ref={(el) => el?.setAttribute('inert', '')}>
           {children}
         </div>
         <button
@@ -192,7 +195,7 @@ export function SwipeItem({
           aria-checked={on}
           aria-label={name}
           onClick={(e) => select.toggle(id, e.shiftKey)}
-          className={`absolute inset-0 z-10 flex items-start justify-end rounded-xl p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${on ? 'bg-orange-500/10' : ''}`}
+          className={`absolute inset-0 z-10 flex items-center justify-start rounded-xl p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${on ? 'bg-orange-500/10' : ''}`}
         >
           <span
             aria-hidden
