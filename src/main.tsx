@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import { UniversalProvider, installBoxStyles, installButtonStyles, installFieldStyles, installTabStyles } from '@unisim/sdk'
 import App from './App'
+import { useLockStore } from './stores/lockStore'
 import './index.css'
 import { installThemeColour } from '@unisim/sdk'
 
@@ -46,6 +47,9 @@ const universalConfig = {
   product: 'blackbook' as const,
   cookieDomain: !isDesktop && import.meta.env.PROD ? '.unisim.co.uk' : undefined,
   openCount: !isPhoneApp,
+  // The SDK's free Universal ID card after two minutes: the website only, and not on the
+  // PIN screen.
+  guestPrompt: () => !isPhoneApp && ['off', 'open'].includes(useLockStore.getState().status),
   // Sign in stays a row in the Actions menu for a guest, although the navbar
   // keeps the account in Tune (`accountInTune`, SDK 0.241.0). An account is
   // what brings the online copy to every device (James, 2026-11-22:
