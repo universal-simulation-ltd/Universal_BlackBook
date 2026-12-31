@@ -1075,7 +1075,13 @@ function SelectBar({
   )
 }
 
-/** A card in select mode: the whole card is the tick box. */
+/**
+ * A card in select mode: the whole row is the tick box. The card steps right
+ * to make way for the box, as every other list's row does (SwipeActions ▸
+ * SwipeItem): 8px in, the 20px box at the row's middle, then 12px clear before
+ * the card (BRANDING.md ▸ "the tick box has room of its own"). The box was
+ * laid over the card's top right (James, 2026-12-31: People matches the rest).
+ */
 function SelectableRow({
   contact,
   byId,
@@ -1095,13 +1101,18 @@ function SelectableRow({
     <div
       // The card's own button carries `aria-pressed`, so a screen reader hears
       // "selected" on it; the tick box here is only the visible half of that.
-      className={`relative h-full rounded-xl ${selected ? 'ring-2 ring-orange-500' : ''}`}
+      // A tap on the strip the box stands in ticks too (the box itself lets
+      // the tap through); a tap on the card is the card's own.
+      className={`relative h-full rounded-xl pl-10 ${selected ? 'bg-orange-500/10 ring-2 ring-orange-500' : ''}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onToggle()
+      }}
     >
       <ContactRow contact={contact} byId={byId} onOpen={onToggle} countdown={countdown} age={age} pressed={selected} />
       <span
         aria-hidden
-        className={`pointer-events-none absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-md border ${
-          selected ? 'border-orange-500 bg-orange-500 text-slate-950' : 'border-slate-600 bg-slate-950'
+        className={`pointer-events-none absolute left-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md border ${
+          selected ? 'border-orange-500 bg-orange-500 text-slate-950' : 'border-slate-500 bg-slate-950'
         }`}
       >
         {selected && (
@@ -1277,7 +1288,7 @@ export function ContactRow({
   const hideAt = 'right-1'
   const kit = usePhoneKit()
   const hideIcon = Boolean(onToggleHidden) && !(kit && swipeHides)
-  const namePad = hideIcon || pressed !== undefined ? 'pr-8' : ''
+  const namePad = hideIcon ? 'pr-8' : ''
   // Its pastel: from its tags, or its own (lib/tint.ts).
   const tinted = tintProps(contact.tint, tagChips)
 

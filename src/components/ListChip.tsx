@@ -29,7 +29,10 @@ export function ListChip({
 }) {
   const ground = useEffectiveTheme()
   const chip = (
-    <ValueChip ground={ground} label={selected ? <Tick /> : <ListGlyph />} className="max-w-full">
+    // The chip and its value half may shrink, or the name's `truncate` never
+    // bites and a long name pushes what follows the chip out of its card (the
+    // Emailer's "1 person ›" ran off the right edge in select mode).
+    <ValueChip ground={ground} label={selected ? <Tick /> : <ListGlyph />} className="min-w-0 max-w-full [&>:last-child]:min-w-0">
       <span className="min-w-0 truncate">{name}</span>
       {trailing}
     </ValueChip>
