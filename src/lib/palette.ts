@@ -97,8 +97,15 @@ export function swatch(key: string): Swatch {
   return BY_KEY.get(key) ?? BY_KEY.get(key.toLowerCase()) ?? (CUSTOM.test(key) ? customSwatch(key) : FALLBACK)
 }
 
+/**
+ * The order a new tag's colour is picked in when nobody chose one: the seven
+ * the app began with first, as it always was, then the six added later.
+ */
+const AUTO_ORDER = ['amber', 'rose', 'violet', 'sky', 'emerald', 'lime', 'slate']
+const AUTO: Swatch[] = [...AUTO_ORDER.map((k) => BY_KEY.get(k)!), ...SWATCHES.filter((s) => !AUTO_ORDER.includes(s.key))]
+
 /** The swatch to offer next, given what is already used. Falls back to cycling. */
 export function nextSwatch(usedKeys: string[]): string {
-  const unused = SWATCHES.find((s) => !usedKeys.includes(s.key))
-  return (unused ?? SWATCHES[usedKeys.length % SWATCHES.length]).key
+  const unused = AUTO.find((s) => !usedKeys.includes(s.key))
+  return (unused ?? AUTO[usedKeys.length % AUTO.length]).key
 }
