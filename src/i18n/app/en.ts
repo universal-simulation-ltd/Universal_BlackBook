@@ -243,6 +243,10 @@ export const appEn = {
   'colour.blue': "Blue",
   'colour.indigo': "Indigo",
   'colour.pink': "Pink",
+  'colour.rainbow': "Rainbow",
+  'colour.sunset': "Sunset",
+  'colour.ocean': "Ocean",
+  'colour.pastel': "Pastel",
 
   // ── Backup & export ───────────────────────────────────────────────
   'io.title': "Backup & export",

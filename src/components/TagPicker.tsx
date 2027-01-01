@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTodoStore } from '../stores/todoStore'
 import type { Tag } from '../lib/types'
-import { SWATCHES } from '../lib/palette'
+import { TAG_SWATCHES, swatchBackground } from '../lib/palette'
 import { useBookStore } from '../stores/bookStore'
 import { isList } from '../lib/lists'
 import { ListChip } from './ListChip'
@@ -142,7 +142,7 @@ export function TagPicker({
   const swatches = (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
       <span className="mr-0.5 text-xs text-slate-500">{t('tags.colour')}</span>
-      {SWATCHES.map((s) => (
+      {TAG_SWATCHES.map((s) => (
         <button
           key={s.key}
           type="button"
@@ -152,7 +152,7 @@ export function TagPicker({
           className={`h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
             colour === s.key ? 'border-slate-100' : 'border-transparent'
           }`}
-          style={{ background: s.dot }}
+          style={{ background: swatchBackground(s) }}
         />
       ))}
       <CustomColour value={colour} onPick={setColour} label={t('tags.custom_colour')} />

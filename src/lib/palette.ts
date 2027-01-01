@@ -29,6 +29,12 @@ export interface Swatch {
   border: string
   /** Chip text. Lighter than `dot`: the dot is a shape, this has to be read. */
   text: string
+  /**
+   * A multi-coloured swatch's colours, in order (rainbow…). The mark and the
+   * chip's arc are drawn in these; `dot` is the one colour that stands for it
+   * wherever a single colour is needed (the label, a card's wash).
+   */
+  stops?: readonly string[]
 }
 
 // In rainbow order (James, 2027-01-01: "Add rainbow colour options to tags"):
@@ -55,7 +61,34 @@ export const SWATCHES: Swatch[] = [
   { key: 'slate', name: 'slate', label: 'Slate', dot: '#94a3b8', bg: 'rgba(148,163,184,0.14)', border: 'rgba(148,163,184,0.38)', text: '#cbd5e1' },
 ]
 
-const BY_KEY = new Map(SWATCHES.map((s) => [s.key, s]))
+/**
+ * Multi-coloured tags (James, 2027-01-01: "meant as a multi-coloured tag"):
+ * a rainbow, and three more runs of colour. The mark is filled with the run
+ * and the chip's arc sweeps through it.
+ *
+ * A tag stores the swatch's `key`, which is a plain `#rrggbb` chosen to stand
+ * for the run (and unlikely to be picked by hand: each ends in an odd digit
+ * no Tailwind colour uses). A build that does not know these draws the tag in
+ * that one colour, and keeps it through a backup and a sync, so nothing is
+ * lost on an older phone. The cost: someone who picks exactly that hex as
+ * their own colour gets the run.
+ */
+export const MULTI_SWATCHES: Swatch[] = [
+  { key: '#a855f5', name: 'rainbow', label: 'Rainbow', dot: '#a855f5', bg: 'rgba(168,85,245,0.14)', border: 'rgba(168,85,245,0.38)', text: '#d8b4fe', stops: ['#ef4444', '#fe8c01', '#facc15', '#34d399', '#38bdf8', '#a78bfa'] },
+  { key: '#f97317', name: 'sunset', label: 'Sunset', dot: '#f97317', bg: 'rgba(249,115,23,0.14)', border: 'rgba(249,115,23,0.38)', text: '#fdba74', stops: ['#f43f5e', '#fe8c01', '#facc15'] },
+  { key: '#0ea5e8', name: 'ocean', label: 'Ocean', dot: '#0ea5e8', bg: 'rgba(14,165,232,0.14)', border: 'rgba(14,165,232,0.38)', text: '#7dd3fc', stops: ['#2dd4bf', '#38bdf8', '#6366f1'] },
+  { key: '#f0abfb', name: 'pastel', label: 'Pastel', dot: '#f0abfb', bg: 'rgba(240,171,251,0.14)', border: 'rgba(240,171,251,0.38)', text: '#f5d0fe', stops: ['#fda4af', '#fde68a', '#a7f3d0', '#bae6fd', '#ddd6fe'] },
+]
+
+/** Every colour a tag can be given from the row: the plain ones, then the multi-coloured. */
+export const TAG_SWATCHES: Swatch[] = [...SWATCHES, ...MULTI_SWATCHES]
+
+/** A swatch as a CSS background: its one colour, or its run left to right. */
+export function swatchBackground(s: Swatch): string {
+  return s.stops ? `linear-gradient(90deg, ${s.stops.join(', ')})` : s.dot
+}
+
+const BY_KEY = new Map(TAG_SWATCHES.map((s) => [s.key, s]))
 /** Amber: what an unknown colour is drawn in, and the first seed tag's. */
 const FALLBACK = BY_KEY.get('amber')!
 

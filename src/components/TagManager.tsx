@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useRevealOnOpen } from '@unisim/sdk'
 import { isList } from '../lib/lists'
-import { SWATCHES, swatch } from '../lib/palette'
+import { TAG_SWATCHES, swatch, swatchBackground } from '../lib/palette'
 import { CustomColour } from './CustomColour'
 import { PATTERNS } from '../lib/patterns'
 import { TagMark } from './TagMark'
@@ -134,7 +134,7 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                     onClick={() => setOpen(open === c.id ? null : c.id)}
                     className="flex min-h-[48px] w-full items-center gap-3 rounded-lg px-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
                   >
-                    <TagMark colour={swatch(c.colour).dot} pattern={c.pattern} className="h-4 w-4 shrink-0" />
+                    <TagMark colour={swatch(c.colour).dot} stops={swatch(c.colour).stops} pattern={c.pattern} className="h-4 w-4 shrink-0" />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-100">{c.name}</span>
                     <span className="shrink-0 text-xs text-slate-500 tabular-nums">
                       {t.plural('c.contacts', count)}
@@ -165,7 +165,7 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {SWATCHES.map((s) => (
+                    {TAG_SWATCHES.map((s) => (
                       <button
                         key={s.key}
                         type="button"
@@ -175,7 +175,7 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                         className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
                           c.colour === s.key ? 'border-slate-100' : 'border-transparent'
                         }`}
-                        style={{ background: s.dot }}
+                        style={{ background: swatchBackground(s) }}
                       />
                     ))}
                     <CustomColour value={c.colour} onPick={(hex) => void recolourTag(c.id, hex)} label={t('tags.custom_colour_for', { name: c.name })} />
@@ -195,7 +195,7 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                           (c.pattern ?? undefined) === p ? 'border-slate-100 bg-slate-800' : 'border-slate-700 hover:border-slate-500'
                         }`}
                       >
-                        <TagMark colour={swatch(c.colour).dot} pattern={p} className="h-5 w-5" />
+                        <TagMark colour={swatch(c.colour).dot} stops={swatch(c.colour).stops} pattern={p} className="h-5 w-5" />
                       </button>
                     ))}
                   </div>

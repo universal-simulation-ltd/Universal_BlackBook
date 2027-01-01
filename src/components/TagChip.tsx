@@ -19,6 +19,14 @@ function readable(s: Swatch, theme: 'light' | 'dark'): string {
 }
 
 /**
+ * A run of colours as the chip arc's colour stops: the first where the arc
+ * begins (9%), the last where its sweep ends, the rest spread between.
+ */
+function arcRun(stops: readonly string[]): string {
+  return stops.map((c, i) => (i === 0 ? `${c} 9%` : i === stops.length - 1 ? `${c} var(--u-chip-sweep)` : c)).join(', ')
+}
+
+/**
  * A tag, as the suite's Orbit chip — a `ChipToggle` when it can be clicked.
  *
  * The tag's colour comes from user data at runtime, so it reaches the chip
@@ -67,10 +75,13 @@ export function TagChip({
     '--u-chip-accent-text': readable(s, 'light'),
     '--u-chip-accent-dark': s.dot,
     '--u-chip-accent-text-dark': readable(s, 'dark'),
+    // A multi-coloured tag: the arc sweeps through its run (index.css ▸ .bb-multi).
+    ...(s.stops ? { '--bb-multi': arcRun(s.stops) } : null),
   } as CSSProperties
+  const cls = s.stops ? 'max-w-full bb-multi' : 'max-w-full'
   // An 8px dot centred in the chip's 14px icon box, so it sits where the
   // selected tick will and the chip's width holds.
-  const dot = <TagMark colour={s.dot} pattern={pattern} />
+  const dot = <TagMark colour={s.dot} pattern={pattern} stops={s.stops} />
   // Lists are never drawn with this — see ListChip.
   const mark = dot
   const eyeOff = (
@@ -90,7 +101,7 @@ export function TagChip({
 
   if (!onClick) {
     return (
-      <Chip ground={ground} icon={mark} title={title} style={style} className="max-w-full">
+      <Chip ground={ground} icon={mark} title={title} style={style} className={cls}>
         {body}
       </Chip>
     )
@@ -103,7 +114,7 @@ export function TagChip({
       icon={hidden ? eyeOff : mark}
       title={title}
       style={style}
-      className="max-w-full"
+      className={cls}
     >
       {body}
     </ChipToggle>
@@ -127,8 +138,8 @@ export function TagDot({ name, colour, pattern }: { name: string; colour: string
   const theme = useEffectiveTheme()
   // The chip's tint over the card's own ground, so it hides what it covers.
   const style = { '--tag-bg': s.bg, '--tag-border': s.border, background: 'linear-gradient(var(--tag-bg), var(--tag-bg)), var(--color-slate-900)' } as CSSProperties
-  const mark = pattern ? (
-    <TagMark colour={s.dot} pattern={pattern} className="h-3.5 w-3.5 shrink-0" />
+  const mark = pattern || s.stops ? (
+    <TagMark colour={s.dot} pattern={pattern} stops={s.stops} className="h-3.5 w-3.5 shrink-0" />
   ) : (
     <svg viewBox="0 0 10 10" className="h-2.5 w-2.5 shrink-0" aria-hidden>
       <circle cx="5" cy="5" r="4" fill={s.dot} />

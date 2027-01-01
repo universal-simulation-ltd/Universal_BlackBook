@@ -661,3 +661,11 @@ li:hover > * .bb-ngrip, li:focus-within .bb-ngrip, .bb-ngrip:active { opacity: 1
 .u-tick.bb-cardtick {
   position: absolute;
 }
+
+/* A multi-coloured tag's chip (lib/palette.ts ▸ MULTI_SWATCHES): the arc
+   sweeps through the tag's run of colours, not one. `--bb-multi` is the run as
+   colour stops (TagChip ▸ arcRun). Two classes, so it beats the SDK's own
+   `.u-chip::before`, which is injected after this sheet. */
+.u-chip.bb-multi::before {
+  background: conic-gradient(from 200deg at var(--_c) 50%, var(--_ring) 0%, var(--bb-multi), var(--_ring) var(--u-chip-sweep));
+}
