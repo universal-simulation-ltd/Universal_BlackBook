@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react'
-import { isCustomColour } from '../lib/palette'
+import { isOwnColour } from '../lib/palette'
 
 /**
  * The multicoloured dot after the swatches (James, 2026-11-18: "On tags, have
  * a multicoloured dot that allows you to choose a custom colour"). A tap opens
  * the device's own colour picker (an `<input type="color">` laid over the dot);
  * the colour is stored as `#rrggbb` (lib/palette.ts ▸ isCustomColour). Lit,
- * with the chosen colour in its middle, while the tag has a colour of its own.
+ * with the chosen colour in its middle, while the tag has a colour of its own
+ * (one that is not a swatch: lib/palette.ts ▸ isOwnColour).
  *
  * The pick is taken on the input's `change`, not React's onChange (the
  * `input` event): a desktop picker fires that on every step of a drag, and
@@ -16,7 +17,7 @@ export function CustomColour({ value, onPick, label }: { value: string | null | 
   const ref = useRef<HTMLInputElement>(null)
   const pickRef = useRef(onPick)
   pickRef.current = onPick
-  const on = isCustomColour(value)
+  const on = isOwnColour(value)
   useEffect(() => {
     const el = ref.current
     if (!el) return

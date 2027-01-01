@@ -10,7 +10,7 @@ import { usePlaceStore } from './placeStore'
 import { useNoteStore } from './noteStore'
 import { usePhotoStore } from './photoStore'
 import { photoOwner } from '../lib/photos'
-import { nextSwatch, SWATCHES } from '../lib/palette'
+import { nextSwatch } from '../lib/palette'
 import type { Pattern } from '../lib/patterns'
 import { hasLocation, locationText, type Location } from '../lib/geo'
 import { planListImport, type ListRow } from '../lib/emailListImport'
@@ -267,10 +267,11 @@ export function draftIsEmpty(d: ContactDraft): boolean {
 // Named in the language on screen when the book is made; a tag's name is the
 // owner's from then on, so it never changes language afterwards.
 const SEED_TAGS = ['seed.people', 'seed.notes'] as const
+const SEED_COLOURS = ['amber', 'rose'] as const
 
 /** The starting tags, as records. Fixed swatches so the pair always contrast. */
 function seedTags(): Tag[] {
-  return SEED_TAGS.map((key, i) => ({ id: newId(), name: currentT()(key), colour: SWATCHES[i].key }))
+  return SEED_TAGS.map((key, i) => ({ id: newId(), name: currentT()(key), colour: SEED_COLOURS[i] }))
 }
 
 export const useBookStore = create<BookState>((set, get) => ({

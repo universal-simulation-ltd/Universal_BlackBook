@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- the card's wash and its chooser belong together */
 import type { CSSProperties } from 'react'
 import { isList } from '../lib/lists'
+import { swatch } from '../lib/palette'
 import { cardTint, NO_TINT, TINTS } from '../lib/tint'
 import type { Tag } from '../lib/types'
 import { useT } from '../i18n'
@@ -66,7 +67,7 @@ export function TintSheet({
           {choice(NO_TINT, value === NO_TINT, t('tint.none'), { className: '' }, <span className="truncate">{t('tint.none')}</span>)}
         </div>
         {!fromTags.className && <p className="-mt-2 text-xs text-slate-500">{t('tint.no_tags')}</p>}
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-7 gap-2">
           {TINTS.map((key) =>
             choice(key, value === key, t('tint.pick', { colour: tintName(key, t) }), tintProps(key, []), null),
           )}
@@ -76,10 +77,8 @@ export function TintSheet({
   )
 }
 
-/** A pastel's name: a swatch's own (colour.amber…), or one of the three extra. */
+/** A pastel's name: its swatch's (colour.amber…). */
 function tintName(key: string, t: ReturnType<typeof useT>): string {
-  if (key === '#facc15') return t('tint.yellow')
-  if (key === '#f472b6') return t('tint.pink')
-  if (key === '#2dd4bf') return t('tint.teal')
-  return key.startsWith('#') ? key : t(`colour.${key}` as Parameters<typeof t>[0])
+  const name = swatch(key).name
+  return name ? t(`colour.${name}` as Parameters<typeof t>[0]) : key
 }

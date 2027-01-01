@@ -15,8 +15,8 @@ import type { Tag } from './types'
 
 export const NO_TINT = 'none'
 
-/** The colours a card can be given, beyond its tags': the tag swatches, then three more pastels. */
-export const TINTS: readonly string[] = [...SWATCHES.map((s) => s.key), '#facc15', '#f472b6', '#2dd4bf']
+/** The colours a card can be given, beyond its tags': the tag swatches. */
+export const TINTS: readonly string[] = SWATCHES.map((s) => s.key)
 
 /** A stored tint worth keeping: 'none', a swatch key or a `#rrggbb`. */
 export function isTint(v: unknown): v is string {

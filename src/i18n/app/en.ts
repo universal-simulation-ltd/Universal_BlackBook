@@ -237,6 +237,12 @@ export const appEn = {
   'colour.emerald': "Emerald",
   'colour.lime': "Lime",
   'colour.slate': "Slate",
+  'colour.red': "Red",
+  'colour.yellow': "Yellow",
+  'colour.teal': "Teal",
+  'colour.blue': "Blue",
+  'colour.indigo': "Indigo",
+  'colour.pink': "Pink",
 
   // ── Backup & export ───────────────────────────────────────────────
   'io.title': "Backup & export",
@@ -1172,9 +1178,6 @@ export const appEn = {
   'tint.none': "None",
   'tint.no_tags': "No tags yet, so From its tags leaves the card plain.",
   'tint.pick': "{colour} card",
-  'tint.yellow': "Yellow",
-  'tint.pink': "Pink",
-  'tint.teal': "Teal",
 } as const
 
 export type AppKey = keyof typeof appEn

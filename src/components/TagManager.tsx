@@ -169,7 +169,7 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                       <button
                         key={s.key}
                         type="button"
-                        aria-label={t('tm.colour_for', { colour: t(`colour.${s.key}` as Key), name: c.name })}
+                        aria-label={t('tm.colour_for', { colour: t(`colour.${s.name}` as Key), name: c.name })}
                         aria-pressed={c.colour === s.key}
                         onClick={() => void recolourTag(c.id, s.key)}
                         className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${

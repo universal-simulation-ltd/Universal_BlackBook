@@ -45,7 +45,7 @@ import { isValidBirthday } from './birthday'
 import { SORT_KEYS, UNTAGGED, type SortKey, type View } from './filter'
 import { FORM_FIELDS, isFormField, type FormField } from './formFields'
 import { mergeBooks } from './merge'
-import { isTagColour, SWATCHES } from './palette'
+import { isTagColour } from './palette'
 import { toTodo, mergeTodos, type Todo } from './todos'
 import { mergePlaces, toPlaces, type Place } from './places'
 import { mergeRoutines, ROUTINE_LIMITS, toRoutines, type Routine } from './routines'
@@ -270,7 +270,7 @@ function parseTag(raw: unknown): Tag | null {
   return {
     id: tagId,
     name,
-    colour: isTagColour(raw.colour) ? raw.colour : SWATCHES[0].key,
+    colour: isTagColour(raw.colour) ? raw.colour : 'amber',
     ...(isPattern(raw.pattern) ? { pattern: raw.pattern } : {}),
     ...(raw.kind === 'list' ? { kind: 'list' as const, tagIds: [] } : {}),
   }

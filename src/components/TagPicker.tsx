@@ -146,7 +146,7 @@ export function TagPicker({
         <button
           key={s.key}
           type="button"
-          aria-label={t(`colour.${s.key}` as Key)}
+          aria-label={t(`colour.${s.name}` as Key)}
           aria-pressed={colour === s.key}
           onClick={() => setColour(s.key)}
           className={`h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
