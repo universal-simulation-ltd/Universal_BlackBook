@@ -283,6 +283,15 @@ export async function purgeBinned(now = Date.now()): Promise<number> {
   return old.length
 }
 
+/**
+ * Is every photo here in the online copy, with no delete still to send? Photos
+ * are on this device only unless the account syncs them (photoSync.ts), so for
+ * most people any photo at all makes this false.
+ */
+export async function photosAllOnline(): Promise<boolean> {
+  return (await all()).every((p) => p.syncedAt || p.binnedAt) && (await listGone()).length === 0
+}
+
 /** Every photo on this device, gone (the PIN lock's reset, a sign-out that wipes the book). */
 export async function wipePhotos(): Promise<void> {
   const db = await openDb()

@@ -102,6 +102,15 @@ export function baseOf(book: MergeInput): SyncBase {
   return out
 }
 
+/** Whether two bases are of the same book: nothing added, changed or deleted between them. */
+export function sameBase(a: SyncBase, b: SyncBase): boolean {
+  return KINDS.every((kind) => {
+    const [x, y] = [a[kind] ?? {}, b[kind] ?? {}]
+    const ids = Object.keys(x)
+    return ids.length === Object.keys(y).length && ids.every((id) => x[id] === y[id])
+  })
+}
+
 /** Three-way merge of one collection. `base` null: no base, the old union rule. */
 export function mergeList<T extends Entry>(kind: Kind, base: Record<string, string> | null, local: T[], online: T[]): { merged: T[]; conflicts: Conflict[] } {
   const conflicts: Conflict[] = []

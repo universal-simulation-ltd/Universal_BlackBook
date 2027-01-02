@@ -7,6 +7,7 @@ import { useBookStore } from '../stores/bookStore'
 import { offlineMessage, useSyncStore } from '../stores/syncStore'
 import { Modal } from './Modal'
 import { ClashBlock } from './ClashBlock'
+import { HeldBook } from './HeldBook'
 import { btnDanger, btnGhost, btnPrimary, btnSubtle, checkboxCls, label, fieldInput, fieldWrap } from './ui'
 import { autoFocusOK, usePhoneKit } from '../native/kit'
 import { currentT, useT } from '../i18n'
@@ -76,7 +77,7 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
     <>
       <Modal title={t('online_backup')} onClose={onClose} wide>
         <div className="space-y-4">
-          <PrivacyNote account={sync.state === 'on' ? !sync.hasPassphrase : sync.state !== 'locked' && !withPassphrase} />
+          {sync.state === 'held' ? <HeldBook onDone={onClose} /> : <PrivacyNote account={sync.state === 'on' ? !sync.hasPassphrase : sync.state !== 'locked' && !withPassphrase} />}
 
           {sync.state === 'signed-out' && (
             <div className="space-y-3">
@@ -242,7 +243,7 @@ export function CloudPanel({ onClose }: { onClose: () => void }) {
                 summary: mergeSummary(preview.added, contacts.length),
               })}
               primary={{ label: t('cp.merge'), onClick: () => void sync.mergePending(supabase) }}
-              secondary={{ label: t('cp.online_only'), onClick: () => void sync.adoptPending() }}
+              secondary={{ label: t('cp.online_only'), onClick: () => void sync.adoptPending(supabase) }}
             />
           )}
 

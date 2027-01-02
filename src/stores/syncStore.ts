@@ -17,7 +17,8 @@ import {
 import {
   forgetVault,
   forgetVaultKey,
-  loadBackupOff,
+  isBackupOff,
+  loadBookOwner,
   loadSyncBase,
   loadSyncMeta,
   loadVaultKey,
@@ -30,8 +31,10 @@ import {
   saveDinners,
   saveFamilies,
   saveBackupOff,
+  saveBookOwner,
   saveSyncMeta,
   saveVaultKey,
+  wipeDevice,
   type SyncMeta,
 } from '../lib/store'
 import type { Contact, Tag } from '../lib/types'
@@ -46,8 +49,9 @@ import {
   VAULT_VERSION,
   vaultSizeError,
 } from '../lib/vault'
-import { mergeBooks, unsyncedWork } from '../lib/merge'
-import { baseOf, mergeVault, resolve, type Conflict, type MergeInput, type MergeResult } from '../lib/syncMerge'
+import { allOnline, mergeBooks, unsyncedWork } from '../lib/merge'
+import { forgetSynced, photosAllOnline } from '../lib/photos'
+import { baseOf, mergeVault, resolve, sameBase, type Conflict, type MergeInput, type MergeResult } from '../lib/syncMerge'
 import { useBookStore } from './bookStore'
 import { useTodoStore } from './todoStore'
 import { usePlaceStore } from './placeStore'
@@ -82,14 +86,20 @@ import { useSettingsStore } from './settingsStore'
  *   'locked'      a vault with a passphrase, and no key for it on this device.
  *                 What a second device sees — only ever with a passphrase:
  *                 one without opens on signing in.
+ *   'held'        the book on this device is ANOTHER account's, with work its
+ *                 own online copy does not have (2027-01-02, the Personal and
+ *                 Work account switcher). Nothing is saved, fetched or merged
+ *                 until the person switches back, or says to add it here.
  *   'on'          unlocked and syncing.
  */
-export type SyncState = 'signed-out' | 'off' | 'locked' | 'on'
+export type SyncState = 'signed-out' | 'off' | 'locked' | 'held' | 'on'
 
 export type SyncStatus = 'idle' | 'working' | 'saved' | 'error' | 'conflict'
 
 interface SyncStore {
   state: SyncState
+  /** The account this state is for. What is held in memory is never used for another. */
+  userId: string | null
   status: SyncStatus
   message: string | null
   /** Server revision this device believes is current. */
@@ -137,12 +147,26 @@ interface SyncStore {
   /** Answer a clash: per conflict, keep this device's version or not. */
   resolveClash: (supabase: SupabaseClient, keepLocal: (c: Conflict) => boolean) => Promise<void>
 
-  /** Resolves 'two-step' when it stopped because the session owes its code. */
-  hydrate: (supabase: SupabaseClient, userId: string | null) => Promise<'two-step' | void>
+  /**
+   * Resolves 'two-step' when it stopped because the session owes its code, and
+   * 'left' when it took another account's book off this device and the page is
+   * reloading.
+   */
+  hydrate: (supabase: SupabaseClient, userId: string | null) => Promise<'two-step' | 'left' | void>
+  /**
+   * The signed-in account, the moment it changes: everything held for the one
+   * before goes at once, without waiting for `hydrate` (which waits for a
+   * two-step code).
+   */
+  follow: (userId: string | null) => void
+  /** Is the book here, and the session, still this state's account's? Stops syncing if not. */
+  check: (supabase: SupabaseClient) => Promise<boolean>
+  /** 'held', answered "Add to this account": the book is merged in as a guest's would be. */
+  takeOver: (supabase: SupabaseClient, userId: string) => Promise<void>
   /** `passphrase` null: no passphrase — the key is kept with the account. */
   enable: (supabase: SupabaseClient, userId: string, passphrase: string | null, remember: boolean) => Promise<void>
   unlock: (supabase: SupabaseClient, userId: string, passphrase: string, remember: boolean) => Promise<void>
-  adoptPending: () => Promise<void>
+  adoptPending: (supabase: SupabaseClient) => Promise<void>
   mergePending: (supabase: SupabaseClient) => Promise<void>
   /** `attempt`: internal, how many merges this save has already made (it stops at 3). */
   push: (supabase: SupabaseClient, force?: boolean, attempt?: number) => Promise<void>
@@ -212,7 +236,132 @@ function inputOf(p: VaultPayload): MergeInput {
  */
 async function rememberBase(payload: VaultPayload = bookPayload()) {
   const meta = await loadSyncMeta()
-  if (meta) await saveSyncBase(meta.userId, baseOf(inputOf(payload)))
+  // Not when another tab has put another account's book on the disk meanwhile.
+  if (meta && meta.userId === useSyncStore.getState().userId) await saveSyncBase(meta.userId, baseOf(inputOf(payload)))
+}
+
+// ── one account's book never becomes another's (2027-01-02) ──────────────────
+//
+// A switch between a Personal and a Work account reloads the page with the
+// other account signed in and never signs anybody out, so App's sign-out
+// clean-up does not run and the first account's book is still on the disk.
+// `hydrate` took it for a guest's and merged it into the second account's
+// online copy. Everything below exists so that cannot happen by any route.
+
+const loadAll = () =>
+  Promise.all([useBookStore, useTodoStore, useNoteStore, usePlaceStore, useRoutineStore, useDinnerStore, useFamilyStore].map((s) => s.getState().init()))
+
+const entryCount = () =>
+  useBookStore.getState().contacts.length + useTodoStore.getState().todos.length + useNoteStore.getState().notes.length + usePlaceStore.getState().places.length + useRoutineStore.getState().routines.length + useDinnerStore.getState().dinners.length + useFamilyStore.getState().families.length
+
+/** Nothing held for an account any more. */
+const CLOSED = {
+  state: 'signed-out',
+  status: 'idle',
+  message: null,
+  rev: 0,
+  salt: null,
+  key: null,
+  remembered: false,
+  hasPassphrase: false,
+  accountKey: null,
+  pending: null,
+  clash: null,
+  dirty: false,
+  offline: 0,
+  lastPushedAt: null,
+} as const satisfies Partial<SyncStore>
+
+/**
+ * Is every bit of this book in its own account's online copy? Stricter than
+ * `allOnline` on its own, which sign-out uses with the "edited since the last
+ * save" flag: after a reload that flag is gone, so tags, deletions and
+ * settings are compared with what last went up. And photos count, because
+ * nobody choosing another account has asked for them to be deleted.
+ */
+async function wholeBookOnline(): Promise<boolean> {
+  const meta = await loadSyncMeta()
+  const { contacts } = useBookStore.getState()
+  const book = { contacts, todos: useTodoStore.getState().todos, pages: useNoteStore.getState().notes, places: usePlaceStore.getState().places, routines: useRoutineStore.getState().routines, dinners: useDinnerStore.getState().dinners, families: useFamilyStore.getState().families }
+  if (!meta || !allOnline(meta, book)) return false
+  if (useSettingsStore.getState().tunedAt > (meta.syncedAt ?? meta.pushedAt)) return false
+  const base = await loadSyncBase(meta.userId)
+  if (!base || !sameBase(base, baseOf(inputOf(bookPayload())))) return false
+  return photosAllOnline()
+}
+
+/** Whose settings are on this device. Beside them in localStorage, and cleared with them. */
+const SETTINGS_FOR = 'blackbook.settingsFor'
+
+/** The settings an account syncs start afresh for another one (lib: settingsStore `forAnotherAccount`). */
+function settingsAre(userId: string, was?: string) {
+  try {
+    const before = was ?? localStorage.getItem(SETTINGS_FOR)
+    if (before && before !== userId) {
+      useSettingsStore.getState().forAnotherAccount()
+      // And what names or points at the other book's entries.
+      for (const k of ['bb.tags.recent', 'bb.todo.folded', 'bb.todo.opened', 'blackbook:todo-daily-open', 'blackbook:todo-groups-shut', 'blackbook:todo-order']) localStorage.removeItem(k)
+    }
+    localStorage.setItem(SETTINGS_FOR, userId)
+  } catch {
+    // No storage: no settings are kept here either.
+  }
+}
+
+/** Told to this browser's other BlackBook tabs when the book they show has left the device. */
+export const BOOK_LEFT = 'blackbook:book-left'
+
+/**
+ * Before anything can be read, saved or merged for `userId`: whose book is on
+ * this device? Asked of the disk alone, so being offline or owing a two-step
+ * code cannot skip it.
+ *
+ *   'mine'  this account's, or a guest's.
+ *   'left'  another account's, all of it online: taken off, and the page is
+ *           reloading, so this account loads its own.
+ *   'held'  another account's, and not all of it is online: left exactly as it is.
+ */
+async function whoseBook(userId: string): Promise<'mine' | 'left' | 'held'> {
+  const owner = await loadBookOwner()
+  if (owner === userId) {
+    await saveBookOwner(userId)
+    settingsAre(userId)
+    return 'mine'
+  }
+  await loadAll()
+  if (owner === null) {
+    // An empty device is this account's from now on, whatever its online copy
+    // needs first; a guest's entries wait until the account takes them in.
+    if (entryCount() === 0) await saveBookOwner(userId)
+    settingsAre(userId)
+    return 'mine'
+  }
+  if (!(await wholeBookOnline())) {
+    await saveBookOwner(owner, true)
+    return 'held'
+  }
+  // Not `resetDevice`: the PIN stays (see `wipeDevice`).
+  await wipeDevice({ keepLock: true })
+  settingsAre(userId, owner)
+  try {
+    const tabs = new BroadcastChannel(BOOK_LEFT)
+    tabs.postMessage(userId)
+    tabs.close()
+  } catch {
+    // An old browser: the other tabs find out when they are next looked at.
+  }
+  // Part of the wipe, as in `resetDevice`: every store still holds the book.
+  globalThis.location?.reload?.()
+  return 'left'
+}
+
+/** `whoseBook`, for the ways in that are not `hydrate`. True when it is not this account's to use. */
+async function notMine(userId: string): Promise<boolean> {
+  const owner = await loadBookOwner()
+  if (owner === null || owner === userId) return false
+  useSyncStore.setState({ ...CLOSED, state: 'held', userId })
+  void photosOnline(null, null, null)
+  return true
 }
 
 /**
@@ -380,6 +529,12 @@ async function mergeIn(payload: VaultPayload) {
  * this device's contacts in, the same as any second device.
  */
 async function lockIfPassphraseChanged(supabase: SupabaseClient, row: VaultRow): Promise<boolean> {
+  // The session moved to another account between the check and the answer:
+  // this row says nothing about our key.
+  if (row.user_id !== useSyncStore.getState().userId) {
+    useSyncStore.setState({ ...CLOSED, userId: null })
+    return true
+  }
   if (row.kdf_salt === useSyncStore.getState().salt) return false
   await forgetVaultKey()
   // Taken off (or the key renewed) on another device: nothing to ask for,
@@ -426,10 +581,11 @@ async function openVault(
   payload: VaultPayload,
   remember: boolean,
 ) {
+  if (row.user_id !== userId || (await notMine(userId))) return
   // To-dos count as local data too: a device holding only to-dos must be
   // asked, not have them replaced by the online list.
-  await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init(), useFamilyStore.getState().init()])
-  const local = useBookStore.getState().contacts.length + useTodoStore.getState().todos.length + useNoteStore.getState().notes.length + usePlaceStore.getState().places.length + useRoutineStore.getState().routines.length + useDinnerStore.getState().dinners.length + useFamilyStore.getState().families.length
+  await loadAll()
+  const local = entryCount()
   const now = Date.now()
   const meta: SyncMeta = {
     userId,
@@ -446,6 +602,7 @@ async function openVault(
   if (keep) await saveVaultKey(key)
   useSyncStore.setState({
     state: 'on',
+    userId,
     rev: row.rev,
     salt: row.kdf_salt,
     iterations: row.kdf_iterations,
@@ -469,6 +626,7 @@ async function openVault(
 
 export const useSyncStore = create<SyncStore>((set, get) => ({
   state: 'signed-out',
+  userId: null,
   status: 'idle',
   message: null,
   rev: 0,
@@ -484,33 +642,74 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
   markDirty: () => set({ dirty: true }),
   offline: 0,
 
-  reset: () =>
-    set({
-      state: 'signed-out',
-      status: 'idle',
-      message: null,
-      rev: 0,
-      salt: null,
-      key: null,
-      remembered: false,
-      hasPassphrase: false,
-      accountKey: null,
-      pending: null,
-      lastPushedAt: null,
-    }),
+  reset: () => set({ ...CLOSED, userId: null }),
+
+  follow: (userId) => {
+    const was = get().userId
+    if (!was || was === userId) return
+    set({ ...CLOSED, userId: null })
+    void photosOnline(null, null, null)
+  },
+
+  check: async (supabase) => {
+    const { userId, state } = get()
+    if (!userId || state === 'held') return false
+    const [owner, { data }] = await Promise.all([loadBookOwner(), supabase.auth.getSession()])
+    // No session is not another one: the server refuses the save and says so.
+    const signedIn = data.session?.user.id ?? userId
+    if (owner === userId && signedIn === userId) return true
+    get().follow(null)
+    // Another tab has changed the book on the disk: what this one shows is not it.
+    if (owner !== userId) globalThis.location?.reload?.()
+    return false
+  },
+
+  takeOver: async (supabase, userId) => {
+    if (get().state !== 'held') return
+    const owner = await loadBookOwner()
+    set({ status: 'working', message: null })
+    try {
+      // Their online copies are the other account's: here they are new.
+      await forgetSynced()
+      await forgetVault()
+      // A guest's book from here: merged in and pushed by the usual way in,
+      // after the passphrase if this account's copy has one.
+      await saveBookOwner(null)
+      if (owner) settingsAre(userId, owner)
+    } catch (e) {
+      set({ status: 'error', message: e instanceof Error ? e.message : currentT()('sync.save_failed') })
+      return
+    }
+    await get().hydrate(supabase, userId)
+  },
 
   hydrate: async (supabase, userId) => {
     if (!userId) {
       // Signing out drops the in-memory key immediately. The REMEMBERED key
       // is cleared separately, by App's sign-out effect, because forgetting it
       // is a disk write and this path also runs on a transient session blip.
-      set({ state: 'signed-out', key: null, accountKey: null, pending: null, status: 'idle', message: null })
+      set({ state: 'signed-out', userId: null, key: null, accountKey: null, pending: null, status: 'idle', message: null })
       void photosOnline(null, null, null)
       return
     }
-    set({ status: 'working', message: null })
+    get().follow(userId)
+    set({ userId, status: 'working', message: null })
     try {
+      // ⚠️ First, before anything that can read, save or merge.
+      const whose = await whoseBook(userId)
+      if (whose === 'left') return 'left'
+      if (whose === 'held') {
+        set({ ...CLOSED, state: 'held' })
+        void photosOnline(null, null, null)
+        return
+      }
       const row = await fetchVault(supabase)
+      // The session changed while that was asked: the next account's own
+      // `hydrate` is on its way.
+      if (row && row.user_id !== userId) {
+        get().follow(null)
+        return
+      }
       if (!row) {
         // ⚠️ An empty answer is ALSO what 0342 gives a session that still owes
         // its two-step code. Taken for "no online copy", it started one and
@@ -526,9 +725,9 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
         // without a passphrase, unless it was turned off here — or this
         // device was syncing it, so it was deleted on another one on purpose.
         const meta = await loadSyncMeta()
-        if ((meta && meta.userId === userId) || (await loadBackupOff()) === userId) return
+        if ((meta && meta.userId === userId) || (await isBackupOff(userId))) return
         // The book has to be off the disk first, or an empty one goes up.
-        await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init(), useFamilyStore.getState().init()])
+        await loadAll()
         await get().enable(supabase, userId, null, false)
         return
       }
@@ -608,7 +807,7 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
       // `since === 0` is an unlock whose question was never answered: the
       // books are unrelated, so it is asked again, or adopted if this device
       // has nothing of its own — never pushed over the online copy.
-      await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init(), useFamilyStore.getState().init()])
+      await loadAll()
       const since = meta.syncedAt ?? meta.pushedAt
       const behind = meta.rev !== row.rev || since === 0
       const book = { contacts: useBookStore.getState().contacts, todos: useTodoStore.getState().todos, pages: useNoteStore.getState().notes, places: usePlaceStore.getState().places, routines: useRoutineStore.getState().routines, dinners: useDinnerStore.getState().dinners, families: useFamilyStore.getState().families }
@@ -644,8 +843,13 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
   },
 
   enable: async (supabase, userId, passphrase, remember) => {
-    set({ status: 'working', message: null })
+    if (await notMine(userId)) return
+    set({ userId, status: 'working', message: null })
     try {
+      // Theirs from the first try, so one that fails (no network, too big)
+      // does not leave the book looking like a guest's.
+      await saveBookOwner(userId)
+      if (!(await get().check(supabase))) return
       const salt = newSalt()
       const account = passphrase === null ? await newAccountKey() : null
       const iterations = account ? 0 : KDF_ITERATIONS
@@ -665,7 +869,7 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
       await rememberBase()
       const keep = remember && !account
       if (keep) await saveVaultKey(key)
-      await saveBackupOff(null)
+      await saveBackupOff(userId, false)
       set({
         state: 'on',
         status: 'saved',
@@ -699,7 +903,8 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
   },
 
   unlock: async (supabase, userId, passphrase, remember) => {
-    set({ status: 'working', message: null })
+    if (await notMine(userId)) return
+    set({ userId, status: 'working', message: null })
     try {
       const row = await fetchVault(supabase)
       if (!row) {
@@ -723,9 +928,9 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
     }
   },
 
-  adoptPending: async () => {
+  adoptPending: async (supabase) => {
     const { pending } = get()
-    if (!pending) return
+    if (!pending || !(await get().check(supabase))) return
     await adopt(pending)
     const meta = await loadSyncMeta()
     if (meta) await saveSyncMeta({ ...meta, rev: get().rev, syncedAt: Date.now() })
@@ -735,7 +940,7 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
 
   mergePending: async (supabase) => {
     const { pending } = get()
-    if (!pending) return
+    if (!pending || !(await get().check(supabase))) return
     await mergeIn(pending)
     set({ pending: null })
     // Straight up, rather than on the autosave timer: the online copy is
@@ -747,14 +952,14 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
   clash: null,
   resolveClash: async (supabase, keepLocal) => {
     const { clash } = get()
-    if (!clash) return
+    if (!clash || !(await get().check(supabase))) return
     await applyMerged(resolve(clash.result, keepLocal), clash.online)
     set({ clash: null, rev: clash.rev, status: 'idle', message: null })
     await get().push(supabase)
   },
 
   push: async (supabase, force = false, attempt = 0) => {
-    const { key, rev, salt, iterations, state, pending, accountKey, clash } = get()
+    const { key, rev, salt, iterations, state, pending, accountKey, clash, userId } = get()
     // ⚠️ Never while the merge question is open. This device's book is not
     // the answer yet, and the autosave fires 2.5 s after sync turns on: it
     // used to write the local book over the online copy before anybody had
@@ -764,6 +969,8 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
     // A clash waits for its answer (resolveClash); "keep this device"
     // (force) is still the way past it.
     if (clash && !force) return
+    // Nor for a session or a book that has become another account's.
+    if (!userId || !(await get().check(supabase))) return
     set({ status: 'working', message: null })
     try {
       const payload = bookPayload()
@@ -788,15 +995,18 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
         if (row && (await lockIfPassphraseChanged(supabase, row))) return
         expected = row?.rev ?? 0
         if (!row) {
+          if (!(await get().check(supabase))) return
           const created = await createVault(supabase, ciphertext, salt, iterations, accountKey)
           set({ status: 'saved', rev: created, lastPushedAt: Date.now(), dirty: false, clash: null })
           await rememberBase(payload)
           return
         }
       }
-      const next = await updateVault(supabase, ciphertext, salt, iterations, expected, accountKey)
+      const next = await updateVault(supabase, ciphertext, salt, iterations, expected, accountKey, userId)
       const meta = await loadSyncMeta()
       const now = Date.now()
+      // Another tab may have given the disk to another account while this went up.
+      if (meta && meta.userId !== userId) return void (await get().check(supabase))
       if (meta) await saveSyncMeta({ ...meta, rev: next, pushedAt: now, syncedAt: now })
       set({ status: 'saved', rev: next, lastPushedAt: now, dirty: false, offline: 0, clash: null })
       await rememberBase(payload)
@@ -839,8 +1049,8 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
   },
 
   pull: async (supabase) => {
-    const { key } = get()
-    if (!key) return
+    const { key, userId } = get()
+    if (!key || !(await get().check(supabase))) return
     set({ status: 'working', message: null })
     try {
       const row = await fetchVault(supabase)
@@ -849,6 +1059,7 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
         void photosOnline(null, null, null)
         return
       }
+      if (row.user_id !== userId) return get().follow(null)
       const payload = await decryptJson<VaultPayload>(row.ciphertext, key)
       if (!payload) {
         if (await lockIfPassphraseChanged(supabase, row)) return
@@ -867,8 +1078,8 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
   },
 
   changePassphrase: async (supabase, current, next, remember = true) => {
-    const { state, rev, remembered, key: oldKey } = get()
-    if (state !== 'on') return false
+    const { state, rev, remembered, key: oldKey, userId } = get()
+    if (state !== 'on' || !userId || !(await get().check(supabase))) return false
     set({ status: 'working', message: null })
     try {
       const row = await fetchVault(supabase)
@@ -909,7 +1120,7 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
       // The same compare-and-set as every push. Ciphertext and salt go in ONE
       // row update, so there is no moment when the server holds a blob its
       // stored salt cannot open.
-      const nextRev = await updateVault(supabase, ciphertext, salt, iterations, rev, account?.raw ?? null)
+      const nextRev = await updateVault(supabase, ciphertext, salt, iterations, rev, account?.raw ?? null, userId)
       const pushedAt = Date.now()
       const meta = await loadSyncMeta()
       if (meta) await saveSyncMeta({ ...meta, rev: nextRev, salt, iterations, pushedAt, syncedAt: pushedAt })
@@ -945,14 +1156,15 @@ export const useSyncStore = create<SyncStore>((set, get) => ({
   },
 
   disable: async (supabase) => {
+    const { userId } = get()
+    if (!userId || !(await get().check(supabase))) return
     set({ status: 'working', message: null })
     try {
-      const meta = await loadSyncMeta()
       // The photos' online copies go with it (photo sync, 0352).
-      await deleteOnlinePhotos(supabase, meta?.userId ?? null)
-      await deleteVault(supabase)
+      await deleteOnlinePhotos(supabase, userId)
+      await deleteVault(supabase, userId)
       // Turned off on purpose: signing in again must not start it by itself.
-      await saveBackupOff(meta?.userId ?? null)
+      await saveBackupOff(userId, true)
       await forgetVault()
       set({ state: 'off', status: 'idle', rev: 0, salt: null, key: null, remembered: false, hasPassphrase: false, accountKey: null, pending: null, lastPushedAt: null })
     } catch (e) {

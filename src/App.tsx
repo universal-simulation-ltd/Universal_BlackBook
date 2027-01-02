@@ -20,6 +20,7 @@ import AppMenu from './components/Header/AppMenu'
 import { KNOWLEDGE_BASE } from './knowledge'
 import { TagManager } from './components/TagManager'
 import { CloudPanel } from './components/CloudPanel'
+import { HeldBook } from './components/HeldBook'
 import { ContactForm } from './components/ContactForm'
 import { ContactList } from './components/ContactList'
 import { ContactView } from './components/ContactView'
@@ -42,11 +43,11 @@ import { TemplateManager } from './components/TemplateManager'
 import { btnPrimary, BtnKey, PlusIcon } from './components/ui'
 import { allOnline } from './lib/merge'
 import { withShownOrder } from './lib/tabs'
-import { forgetVault, loadSyncMeta } from './lib/store'
+import { forgetVault, isBookHeld, loadSyncMeta } from './lib/store'
 import { useBookStore } from './stores/bookStore'
 import { useLockStore } from './stores/lockStore'
 import { useSettingsStore } from './stores/settingsStore'
-import { useSyncStore } from './stores/syncStore'
+import { BOOK_LEFT, useSyncStore } from './stores/syncStore'
 import { useTodoStore } from './stores/todoStore'
 import { usePlaceStore } from './stores/placeStore'
 import { useRoutineStore } from './stores/routineStore'
@@ -165,7 +166,7 @@ export default function App() {
   const goN = useGoTab((s) => s.n)
   useEffect(() => {
     const want = useGoTab.getState().tab
-    if (!goN || !want) return
+    if (!goN || !want || want === 'tune') return
     pickedTab()
     useSearchReset.getState().clearAll()
     openOwn(null)
@@ -367,6 +368,7 @@ export default function App() {
       <UsageTracker />
 
       <main className={`${CONTAINER} flex-1 py-6 sm:py-8`}>
+        <HeldBook className="mb-4" />
         {notice && (
           <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-orange-900/60 bg-orange-950/30 px-4 py-3 text-sm text-orange-200">
             <p>{notice}</p>
@@ -666,7 +668,7 @@ const SIGNED_OUT_NOTE = 'blackbook:signed-out-wipe'
  */
 async function leaveDevice(seen: boolean, unsaved: boolean): Promise<void> {
   const meta = await loadSyncMeta()
-  if (!seen && !meta) return
+  if (!seen && (!meta || (await isBookHeld()))) return
   await Promise.all([useBookStore.getState().init(), useTodoStore.getState().init(), useNoteStore.getState().init(), usePlaceStore.getState().init(), useRoutineStore.getState().init(), useDinnerStore.getState().init(), useFamilyStore.getState().init()])
   const book = { contacts: useBookStore.getState().contacts, todos: useTodoStore.getState().todos, pages: useNoteStore.getState().notes, places: usePlaceStore.getState().places, routines: useRoutineStore.getState().routines, dinners: useDinnerStore.getState().dinners, families: useFamilyStore.getState().families }
   if (!unsaved && allOnline(meta, book)) {
@@ -742,6 +744,32 @@ function useCloudSync(openPanel: () => void) {
   // been handled in this page's life.
   const everSignedIn = useRef(false)
 
+  // ⚠️ Above the effect below and not inside it: that one waits for a two-step
+  // code, and until it runs an autosave could still fire with the account
+  // before's key and the new account's session. A plain sign-out is left to
+  // the effect below, which reads what was unsaved first.
+  useEffect(() => {
+    if (userId) useSyncStore.getState().follow(userId)
+  }, [userId])
+
+  // The same switch made in another tab: this tab's book has left the device,
+  // and an edit here would write it back. At once when the other tab says so,
+  // and looked at again whenever this one is brought forward.
+  useEffect(() => {
+    const look = () => {
+      if (document.visibilityState === 'visible' && useSyncStore.getState().state === 'on') void useSyncStore.getState().check(supabase)
+    }
+    document.addEventListener('visibilitychange', look)
+    window.addEventListener('focus', look)
+    const tabs = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(BOOK_LEFT)
+    if (tabs) tabs.onmessage = () => window.location.reload()
+    return () => {
+      document.removeEventListener('visibilitychange', look)
+      window.removeEventListener('focus', look)
+      tabs?.close()
+    }
+  }, [supabase])
+
   useEffect(() => {
     // Signed in, but the two-step code is still owed (or not yet known): wait.
     // Nothing else changes; the sign-out handling below is for a real
@@ -750,11 +778,13 @@ function useCloudSync(openPanel: () => void) {
     let cancelled = false
     // Read BEFORE `hydrate`, which resets the status on the way out.
     const sync = useSyncStore.getState()
-    const unsaved = sync.dirty || sync.pending !== null || sync.status === 'working' || sync.status === 'error' || sync.status === 'conflict'
+    // A held book is another account's: the one signing out leaves it alone.
+    const unsaved = sync.state === 'held' || sync.dirty || sync.pending !== null || sync.status === 'working' || sync.status === 'error' || sync.status === 'conflict'
     void hydrate(supabase, userId).then((stopped) => {
       // Still owed its two-step code by the server's reckoning: nothing to
       // offer yet. `twoStep` changes once it is in, and this runs again.
-      if (stopped === 'two-step') return
+      // Or the page is reloading without the other account's book.
+      if (stopped) return
       // Signing in IS turning the backup on: open the panel so the passphrase
       // and the merge question come straight away. Once per account per
       // device, so somebody who closes it is not asked on every launch — and

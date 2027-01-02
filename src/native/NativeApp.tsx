@@ -27,6 +27,7 @@ import { CloudPanel } from '../components/CloudPanel'
 import { ContactForm } from '../components/ContactForm'
 import { ContactList } from '../components/ContactList'
 import { ContactView } from '../components/ContactView'
+import { HeldBook } from '../components/HeldBook'
 import { FamilyLayer } from '../components/Families'
 import { DeleteAllData } from '../components/DeleteAllData'
 import { ImportExport } from '../components/ImportExport'
@@ -314,6 +315,7 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
         </header>
 
         <main className="bb-main">
+          <HeldBook className="mb-4" />
           {notice && (
             <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-orange-900/60 bg-orange-950/30 px-4 py-3 text-sm text-orange-200">
               <p>{notice}</p>

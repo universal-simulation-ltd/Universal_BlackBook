@@ -220,6 +220,13 @@ interface SettingsState extends Settings {
    * a To-do list with the tab turned off is kept, as it always is.
    */
   reset: () => void
+  /**
+   * Another account's book is taking over this device: the settings that go to
+   * an account's other devices return to the defaults, UNSTAMPED, so they are
+   * neither shown to nor uploaded for the new one. This device's own switches
+   * (alerts, shake to clear) stay.
+   */
+  forAnotherAccount: () => void
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -248,6 +255,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   tune: null,
   openTune: (focus) => set({ tune: { focus: focus ?? null } }),
   closeTune: () => set({ tune: null }),
+  forAnotherAccount: () => {
+    get().set({ ...Object.fromEntries(SYNCED_KEYS.map((k) => [k, DEFAULTS[k]])), tunedAt: 0 })
+  },
   reset: () => {
     set({
       ...DEFAULTS,

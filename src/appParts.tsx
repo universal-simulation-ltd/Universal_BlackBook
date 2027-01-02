@@ -133,6 +133,8 @@ export function SyncStatus({ onOpen }: { onOpen: () => void }) {
   const view =
     state === 'off'
       ? { text: t('st.off'), tone: 'text-slate-400', icon: '☁︎', spin: false }
+      : state === 'held'
+        ? { text: t('st.held'), tone: 'text-slate-400', icon: '☁︎', spin: false }
       : state === 'locked'
         ? { text: t('st.locked'), tone: 'text-slate-400', icon: '☁︎', spin: false }
         : problem

@@ -383,7 +383,15 @@ describe('the remembered key, across a reload', () => {
     // is that "wrong passphrase" is a misleading thing to tell someone who has
     // never typed one, so the state must be 'locked' by identity, not by
     // decryption failure.
-    const other = await reload(server, a)
+    // A vault of their own, as RLS would answer them.
+    const theirs = { ...server, row: { ...server.row!, user_id: 'user-2' } }
+    // USER's book leaves the device, or is held, first: switch.test.ts. This
+    // is the key being left behind without the book.
+    const { forgetVault, saveBookOwner, saveVaultKey } = await import('../lib/store')
+    await forgetVault()
+    await saveBookOwner(null)
+    await saveVaultKey(use(a).sync.getState().key!)
+    const other = await reload(theirs, a)
     await use(other).sync.getState().hydrate(other.client, 'user-2')
     expect(use(other).sync.getState().state).toBe('locked')
     expect(use(other).sync.getState().status).not.toBe('error')

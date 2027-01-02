@@ -65,6 +65,10 @@ export function fakeClient(server: FakeServer, userId = 'user-1'): SupabaseClien
   }
 
   const api = {
+    // Whose session this is, as the SDK's two-step check and syncStore read it.
+    auth: {
+      getSession: async () => ({ data: { session: { user: { id: userId } } }, error: null }),
+    },
     from(table: string) {
       return {
         select() {
@@ -94,7 +98,12 @@ export function fakeClient(server: FakeServer, userId = 'user-1'): SupabaseClien
         update(values: Partial<FakeRow>) {
           return {
             eq(column: keyof FakeRow, value: unknown) {
-              return {
+              const also: [keyof FakeRow, unknown][] = []
+              const query = {
+                eq(c: keyof FakeRow, v: unknown) {
+                  also.push([c, v])
+                  return query
+                },
                 select: async () => {
                   server.log.push(`update ${table} where ${String(column)}=${String(value)}`)
                   const err = check()
@@ -102,23 +111,32 @@ export function fakeClient(server: FakeServer, userId = 'user-1'): SupabaseClien
                   // The compare-and-set. A row that no longer matches the
                   // predicate is simply not updated, and PostgREST reports that
                   // as zero rows returned rather than as a failure.
-                  if (!server.row || server.row[column] !== value) return { data: [], error: null }
+                  const row = server.row
+                  if (!row || row[column] !== value || also.some(([c, v]) => row[c] !== v)) return { data: [], error: null }
                   server.row = { ...server.row, ...values } as FakeRow
                   return { data: [{ rev: server.row.rev }], error: null }
                 },
               }
+              return query
             },
           }
         },
 
         delete() {
           return {
-            neq: async () => {
-              server.log.push(`delete ${table}`)
-              const err = check()
-              if (err) return { error: err }
-              server.row = null
-              return { error: null }
+            neq: () => {
+              const run = async (owner?: unknown) => {
+                server.log.push(`delete ${table}`)
+                const err = check()
+                if (err) return { error: err }
+                if (owner === undefined || server.row?.user_id === owner) server.row = null
+                return { error: null }
+              }
+              // Awaited as it is, or narrowed to one account first.
+              return {
+                eq: (_column: 'user_id', owner: unknown) => run(owner),
+                then: (...done: Parameters<Promise<{ error: PgError | null }>['then']>) => run().then(...done),
+              }
             },
           }
         },

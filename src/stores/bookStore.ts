@@ -104,6 +104,8 @@ interface BookState {
   patchContact: (id: string, patch: Partial<Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>>) => Promise<void>
 
   init: () => Promise<void>
+  /** `init`'s reading of the disk. Call `init`. */
+  read: () => Promise<void>
   setQuery: (patch: Partial<Query>) => void
   /** Everything off — the search box included. "Clear everything". */
   resetQuery: () => void
@@ -274,6 +276,8 @@ function seedTags(): Tag[] {
   return SEED_TAGS.map((key, i) => ({ id: newId(), name: currentT()(key), colour: SEED_COLOURS[i] }))
 }
 
+let reading: Promise<void> | null = null
+
 export const useBookStore = create<BookState>((set, get) => ({
   contacts: [],
   tags: [],
@@ -290,8 +294,10 @@ export const useBookStore = create<BookState>((set, get) => ({
   fresh: null,
   typeNote: null,
 
-  init: async () => {
-    if (get().loaded) return
+  // One read at a time. App and the sync check both ask as the page opens, and
+  // two at once on a new device each added the starting tags (2027-01-02).
+  init: () => (get().loaded ? Promise.resolve() : (reading ??= get().read().finally(() => (reading = null)))),
+  read: async () => {
     const [contacts, loadedTags, saved, seeded] = await Promise.all([
       loadContacts(),
       loadTags(),

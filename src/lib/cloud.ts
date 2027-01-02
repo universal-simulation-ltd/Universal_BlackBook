@@ -195,9 +195,15 @@ export async function updateVault(
   iterations: number,
   expectedRev: number,
   accountKey: string | null = null,
+  /**
+   * Whose vault this is. Checked by the server with the revision, so a tab
+   * still holding one account's book after a switch to another (the session is
+   * shared across the suite) can never write over the other account's copy.
+   */
+  userId?: string,
 ): Promise<number> {
   const nextRev = expectedRev + 1
-  const { data, error } = await supabase
+  const write = supabase
     .from(TABLE)
     .update({
       ciphertext,
@@ -208,7 +214,7 @@ export async function updateVault(
       updated_at: new Date().toISOString(),
     })
     .eq('rev', expectedRev)
-    .select('rev')
+  const { data, error } = await (userId ? write.eq('user_id', userId) : write).select('rev')
   if (error) throw failure(error)
   if (!data || data.length === 0) throw new VaultConflictError()
   return nextRev
@@ -219,10 +225,12 @@ export async function updateVault(
  * online", and it is also the honest answer to "delete my data", which is why
  * it is a real DELETE rather than a flag.
  */
-export async function deleteVault(supabase: SupabaseClient): Promise<void> {
+export async function deleteVault(supabase: SupabaseClient, userId?: string): Promise<void> {
   // `neq('rev', -1)` is a no-op predicate that exists only to satisfy
   // PostgREST, which refuses an unfiltered DELETE. RLS already scopes the
   // statement to this user's single row.
-  const { error } = await supabase.from(TABLE).delete().neq('rev', -1)
+  const gone = supabase.from(TABLE).delete().neq('rev', -1)
+  // And, when given, to the account it is meant for: see `updateVault`.
+  const { error } = await (userId ? gone.eq('user_id', userId) : gone)
   if (error) throw failure(error)
 }

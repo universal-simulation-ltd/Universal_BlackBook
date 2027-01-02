@@ -258,6 +258,9 @@ export async function replaceAll(contacts: Contact[], tags: Tag[]): Promise<void
 //   'dinners' the Routines tab's Dinners, menu and nights (lib/dinners.ts, 2026-12-20), the same way.
 //   'templates' / 'tplseed'  the note templates (lib/templates.ts) and whether
 //           the example one has been given; templates are part of the vault.
+//   'owner' whose book this is (`loadBookOwner`): kept after 'meta' goes, so a
+//           book left here by one account is never taken for a guest's.
+//   'off'   the accounts whose online backup was turned off on this device.
 //   'seed'  whether this device has ever been given its two starting tags. A
 //           marker and not a count, so deleting them is a decision that sticks.
 
@@ -490,7 +493,13 @@ export async function clearLock(): Promise<void> {
  * it, and a half-done wipe that has already taken the contacts is not a state
  * worth rolling back into.
  */
-export async function wipeDevice(): Promise<void> {
+/*
+ * `keepLock`: for a switch to the person's OTHER account, which clears this
+ * one's book (syncStore `hydrate`). The PIN is this device's and not the
+ * account's, and the other book downloads straight after: without the PIN kept,
+ * a switch made in another suite app would open it to whoever holds the phone.
+ */
+export async function wipeDevice({ keepLock = false }: { keepLock?: boolean } = {}): Promise<void> {
   const db = await openDb()
   try {
     await new Promise<void>((resolve, reject) => {
@@ -506,7 +515,10 @@ export async function wipeDevice(): Promise<void> {
   }
   await tx(SYNC, 'readwrite', (s) => s.delete('key'))
   await tx(SYNC, 'readwrite', (s) => s.delete('meta'))
-  await tx(SYNC, 'readwrite', (s) => s.delete('lock'))
+  await tx(SYNC, 'readwrite', (s) => s.delete('base'))
+  if (!keepLock) await tx(SYNC, 'readwrite', (s) => s.delete('lock'))
+  // A new book is nobody's until an account takes it.
+  await saveBookOwner(null)
   // The saved view and the seed marker go too. A wiped device is a new book,
   // and a new book is entitled to its starting tags and to opening on Name A–Z
   // rather than on a filter belonging to a book that no longer exists.
@@ -543,19 +555,58 @@ export async function wipeDevice(): Promise<void> {
  * reset shows, and losing it would make that warning the wrong one.
  */
 /**
- * The account whose online backup was turned off on this device, so signing
+ * The accounts whose online backup was turned off on this device, so signing
  * in does not start it again by itself (syncStore `hydrate`). Beside the key
  * and meta, but NOT cleared by `forgetVault`: turning it off is exactly when
- * those go.
+ * those go. One string on a device written to before 2027-01-02, a list since:
+ * one account turning its backup on must not clear the other's choice.
  */
-export async function loadBackupOff(): Promise<string | null> {
-  const id = await tx<string | undefined>(SYNC, 'readonly', (s) => s.get('off') as IDBRequest<string | undefined>)
-  return id ?? null
+async function loadBackupOff(): Promise<string[]> {
+  const raw = await tx<unknown>(SYNC, 'readonly', (s) => s.get('off') as IDBRequest<unknown>)
+  return (Array.isArray(raw) ? raw : [raw]).filter((x): x is string => typeof x === 'string')
 }
 
-export async function saveBackupOff(userId: string | null): Promise<void> {
-  if (userId) await tx(SYNC, 'readwrite', (s) => s.put(userId, 'off'))
+export async function isBackupOff(userId: string): Promise<boolean> {
+  return (await loadBackupOff()).includes(userId)
+}
+
+export async function saveBackupOff(userId: string, off: boolean): Promise<void> {
+  const others = (await loadBackupOff()).filter((x) => x !== userId)
+  const next = off ? [...others, userId] : others
+  if (next.length) await tx(SYNC, 'readwrite', (s) => s.put(next, 'off'))
   else await tx(SYNC, 'readwrite', (s) => s.delete('off'))
+}
+
+/**
+ * Whose book is on this device: a Universal ID, or null for a guest's (which
+ * signing in folds into the account, James, 2026-10-08).
+ *
+ * ⚠️ `meta` alone is not the answer. It goes when the online backup is turned
+ * off and when somebody signs out with work that is not online, and the book
+ * those leave behind is still that account's. Read as a guest's, it was merged
+ * into whichever account signed in next (2027-01-02).
+ */
+export async function loadBookOwner(): Promise<string | null> {
+  const meta = await loadSyncMeta()
+  if (meta) return meta.userId
+  const said = await tx<{ userId: string | null } | undefined>(SYNC, 'readonly', (s) => s.get('owner') as IDBRequest<{ userId: string | null } | undefined>)
+  if (said) return said.userId
+  // A device from before 'owner' was kept: a backup turned off names its account.
+  return (await loadBackupOff()).at(-1) ?? null
+}
+
+/**
+ * `held`: another account is signed in and the book is being kept for `userId`
+ * (syncStore 'held'). A sign-out found at the next load must then leave it
+ * alone: whoever signed out was not its owner.
+ */
+export async function saveBookOwner(userId: string | null, held = false): Promise<void> {
+  await tx(SYNC, 'readwrite', (s) => s.put({ userId, held }, 'owner'))
+}
+
+export async function isBookHeld(): Promise<boolean> {
+  const said = await tx<{ held?: boolean } | undefined>(SYNC, 'readonly', (s) => s.get('owner') as IDBRequest<{ held?: boolean } | undefined>)
+  return said?.held === true
 }
 
 export async function forgetVaultKey(): Promise<void> {
@@ -563,6 +614,9 @@ export async function forgetVaultKey(): Promise<void> {
 }
 
 export async function forgetVault(): Promise<void> {
+  // The book stays, so whose it is stays too.
+  const meta = await loadSyncMeta()
+  if (meta) await saveBookOwner(meta.userId)
   await tx(SYNC, 'readwrite', (s) => s.delete('key'))
   await tx(SYNC, 'readwrite', (s) => s.delete('meta'))
 }

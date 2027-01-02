@@ -11,7 +11,8 @@ export const useSearchReset = create<{ epoch: number; clearAll: () => void }>((s
   clearAll: () => set((s) => ({ epoch: s.epoch + 1 })),
 }))
 
-export type GoTab = 'contacts' | 'places' | 'lists' | 'todos' | 'notes' | 'routines'
+/** 'tune' is a tab on the phone only; the website opens its dialog instead. */
+export type GoTab = 'contacts' | 'places' | 'lists' | 'todos' | 'notes' | 'routines' | 'tune'
 
 /**
  * A tab asked for from inside another (a to-do found by the Notes tab's search
