@@ -192,7 +192,7 @@ export function ReminderList({ reminders, onChange }: { reminders?: Reminder[]; 
         <UndoBar
           title={undo.item.length === 1 ? undo.item[0].label || t('rem.untitled') : ''}
           text={undo.item.length === 1 ? undefined : t.plural('sel.deleted', undo.item.length)}
-          onUndo={() => void undo.undo()}
+          undo={undo}
         />
       )}
       {editing && (

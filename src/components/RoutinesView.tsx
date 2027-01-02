@@ -531,13 +531,13 @@ function CommitmentsView({ viewPicker }: { viewPicker: ReactNode }) {
       </SwipeGroup>
 
       {doneUndo.item && !undo.item && (
-        <UndoBar title="" text={t('todo.struck', { title: doneUndo.item.title || t('c.untitled') })} onUndo={() => void doneUndo.undo()} />
+        <UndoBar title="" text={t('todo.struck', { title: doneUndo.item.title || t('c.untitled') })} undo={doneUndo} />
       )}
       {undo.item && (
         <UndoBar
           title={undo.item.length === 1 ? undo.item[0].title : ''}
           text={undo.item.length === 1 ? undefined : t.plural('sel.deleted', undo.item.length)}
-          onUndo={() => void undo.undo()}
+          undo={undo}
         />
       )}
 

@@ -206,7 +206,7 @@ export function LinkedRows({
         <UndoBar
           title=""
           text={undo.item.length === 1 ? t('nlink.unlinked', { name: undo.item[0].title }) : t.plural('sel.unlinked', undo.item.length)}
-          onUndo={() => void undo.undo()}
+          undo={undo}
         />
       )}
     </div>

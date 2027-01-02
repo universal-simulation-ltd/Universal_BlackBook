@@ -201,7 +201,7 @@ export function OrderPicker<T extends string>({
           <span>{t(reorder.overBin ? 'tab_bin_drop' : 'tab_bin_hint')}</span>
         </div>
       )}
-      {binned.item && <UndoBar title="" text={t('order.binned', { name: byId.get(binned.item)?.label ?? binned.item })} onUndo={() => void binned.undo()} />}
+      {binned.item && <UndoBar title="" text={t('order.binned', { name: byId.get(binned.item)?.label ?? binned.item })} undo={binned} />}
     </>
   )
   if (!kit) return row

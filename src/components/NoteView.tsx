@@ -63,7 +63,7 @@ export function NoteLayers() {
         <UndoBar
           title=""
           text={t('qa.copied_deleted', { title: binned.item[0].title || t('c.untitled') })}
-          onUndo={() => void binned.undo()}
+          undo={binned}
         />
       )}
     </>
@@ -1051,7 +1051,7 @@ export function LinkedNotes({ contactId }: { contactId: string }) {
         <UndoBar
           title=""
           text={undo.item.length === 1 ? t('nlink.unlinked', { name: undo.item[0].title || t('c.untitled') }) : t.plural('sel.unlinked', undo.item.length)}
-          onUndo={() => void undo.undo()}
+          undo={undo}
         />
       )}
     </div>
@@ -1144,7 +1144,7 @@ function LinkedPeople({ note, people, onOpen }: { note: Note; people: Contact[];
         <UndoBar
           title=""
           text={undo.item.length === 1 ? t('nlink.unlinked', { name: undo.item[0].name || t('c.unnamed') }) : t.plural('sel.unlinked', undo.item.length)}
-          onUndo={() => void undo.undo()}
+          undo={undo}
         />
       )}
     </div>

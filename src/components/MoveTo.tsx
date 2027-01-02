@@ -53,7 +53,7 @@ export function useMove(from: MoveKind) {
         <UndoBar
           title=""
           text={t.plural('move.moved', undo.item.created.length, { where: label(undo.item.to) })}
-          onUndo={() => void undo.undo()}
+          undo={undo}
         />
       )}
     </>

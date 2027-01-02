@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- the swipe actions, the undo hook and the bar that shows it belong together */
 import { useEffect, useState, type ReactNode } from 'react'
-import { SwipeRow, useHoldSelect as useSdkHoldSelect, type HoldSelect, type SwipeAction } from '@unisim/sdk'
+import { UndoChip, SwipeRow, useHoldSelect as useSdkHoldSelect, type HoldSelect, type SwipeAction } from '@unisim/sdk'
 import { btnDanger, btnGhost, btnSubtle } from './ui'
 import { Modal } from './Modal'
 import { usePhoneKit } from '../native/kit'
@@ -348,8 +348,21 @@ export function FocusActions({ actions }: { actions: { label: string; onClick: (
   )
 }
 
-/** "Deleted “Book dentist”. Undo" — at the foot of the screen. */
-export function UndoBar({ title, text, onUndo }: { title: string; text?: string; onUndo: () => void }) {
+/** What `useUndo` gives back, whatever is on offer. */
+interface Undoing {
+  item: unknown
+  undo: () => unknown
+  dismiss: () => void
+  hold: (held: boolean) => void
+}
+
+/**
+ * "Deleted “Book dentist”. Undo" — at the foot of the screen: the SDK's
+ * UndoChip, so swiped any way it goes early, and a finger on it holds its
+ * time. Drawn where it stands, not in <body>: on the website it can be inside
+ * a `<dialog>`, whose top layer would cover it there.
+ */
+export function UndoBar({ title, text, undo }: { title: string; text?: string; undo: Undoing }) {
   const t = useT()
   const kit = usePhoneKit()
   // The phone's toast ("Copied") sits in exactly this spot and is drawn over
@@ -360,20 +373,19 @@ export function UndoBar({ title, text, onUndo }: { title: string; text?: string;
     if (kit) useNativeNav.getState().say(null)
   }, [kit])
   return (
-    <div
-      role="status"
-      className={
-        kit
-          ? 'bb-toast bb-undo flex items-center gap-3 text-left'
-          : // Above the website's docked tabs on a phone width (--u-dock-space, SDK 0.222; 0 elsewhere).
-            'fixed bottom-[calc(1.25rem+var(--u-dock-space,0px))] left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-2xl bg-slate-100 px-4 py-2.5 text-sm text-slate-950 shadow-xl'
-      }
+    <UndoChip
+      of={undo.item}
+      onUndo={() => void undo.undo()}
+      onDismiss={undo.dismiss}
+      onHold={undo.hold}
+      portal={false}
+      // On the phone over the page it is on (layers.tsx, from 60) and over a
+      // passing toast. On the website above the docked tabs (the chip's own place).
+      className={`bg-slate-100 text-slate-950${kit ? ' bb-undo' : ''}`}
+      style={{ zIndex: kit ? 310 : 50, marginBlock: 0 }}
     >
-      <span className="min-w-0 truncate">{text ?? t('todo.deleted', { title: title || t('c.untitled') })}</span>
-      <button type="button" onClick={onUndo} className="shrink-0 font-semibold text-orange-600 underline-offset-2 hover:underline">
-        {t('todo.undo')}
-      </button>
-    </div>
+      {text ?? t('todo.deleted', { title: title || t('c.untitled') })}
+    </UndoChip>
   )
 }
 

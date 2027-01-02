@@ -401,7 +401,7 @@ export function ContactList({ onImport }: { onImport?: () => void } = {}) {
         <UndoBar
           title={undoDelete.item[0]?.name || ''}
           text={undoDelete.item.length === 1 ? undefined : t.plural('sel.deleted', undoDelete.item.length)}
-          onUndo={() => void undoDelete.undo()}
+          undo={undoDelete}
         />
       )}
     </>

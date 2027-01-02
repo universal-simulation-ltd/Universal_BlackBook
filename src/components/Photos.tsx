@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- useAddPhotos lives beside the components that use it (a quick action adds photos too) */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { usePhoneLayer } from '@unisim/sdk'
+import { UndoChip, usePhoneLayer } from '@unisim/sdk'
 import { phoneScreens } from '../native/shell'
 import { isPortrait, listPhotos, photoCap, type Photo } from '../lib/photos'
 import { pickPhotos, usePhotoStore } from '../stores/photoStore'
@@ -366,12 +366,17 @@ export function PhotoViewer({
         {t(online ? 'photo.synced' : 'photo.local')}
       </p>
       {undo.item && (
-        <div role="status" className="fixed bottom-16 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-sm text-black shadow-xl" style={{ zIndex: 2001 }}>
-          <span>{t('photo.deleted')}</span>
-          <button type="button" onClick={() => void undo.undo()} className="font-semibold text-orange-600">
-            {t('todo.undo')}
-          </button>
-        </div>
+        <UndoChip
+          of={undo.item}
+          onUndo={() => void undo.undo()}
+          onDismiss={undo.dismiss}
+          onHold={undo.hold}
+          portal={false}
+          className="bottom-16 bg-white text-black"
+          style={{ zIndex: 2001 }}
+        >
+          {t('photo.deleted')}
+        </UndoChip>
       )}
     </div>,
     from?.closest('dialog') ?? document.body,

@@ -665,9 +665,9 @@ html:has(.bb-wholegrid) {
   animation: bb-rise 200ms ease-out;
 }
 
-/* Undo outranks a passing toast: it is the one with a button. */
-.bb-toast.bb-undo {
-  z-index: 310;
+/* The Undo bar (SwipeActions' UndoBar) in the toast's place, above the tabs. */
+.bb-undo {
+  bottom: calc(env(safe-area-inset-bottom) + var(--bb-tabs-h) + 18px);
 }
 
 /* Article text in the knowledge base. */

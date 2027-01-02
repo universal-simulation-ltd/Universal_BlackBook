@@ -1354,11 +1354,11 @@ export function TodoView() {
         <UndoBar
           title={undo.item.length === 1 ? undo.item[0].title : ''}
           text={undo.item.length === 1 ? undefined : t.plural('sel.deleted', undo.item.length)}
-          onUndo={() => void undo.undo()}
+          undo={undo}
         />
       )}
       {doneUndo.item && !undo.item && (
-        <UndoBar title="" text={t('todo.struck', { title: doneUndo.item.title || t('c.untitled') })} onUndo={() => void doneUndo.undo()} />
+        <UndoBar title="" text={t('todo.struck', { title: doneUndo.item.title || t('c.untitled') })} undo={doneUndo} />
       )}
 
       {snoozed.length > 0 && (
@@ -2449,7 +2449,7 @@ function GroupItems({ todo, indent = false, first }: { todo: Todo; indent?: bool
         />
       ))}
       <AddItem todo={todo} compact={indent} first={first} />
-      {undo.item && <UndoBar title={undo.item.item.title} onUndo={() => void undo.undo()} />}
+      {undo.item && <UndoBar title={undo.item.item.title} undo={undo} />}
     </ul>
   )
 }

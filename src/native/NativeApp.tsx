@@ -368,7 +368,7 @@ export default function NativeApp({ openCloud }: { openCloud: () => void }) {
           <UndoBar
             title=""
             text={isTab(binned.item.id) ? t('tab_binned', { tab: binned.item.name }) : t('nav.deleted', { name: binned.item.name })}
-            onUndo={() => void binned.undo()}
+            undo={binned}
           />
         )}
 

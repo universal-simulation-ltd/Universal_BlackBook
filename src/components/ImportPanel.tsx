@@ -372,7 +372,7 @@ function ImportReview({
             <UndoBar
               title=""
               text={leaveUndo.item.length === 1 ? t('imp.left_out', { title: name(leaveUndo.item[0]) }) : t.plural('sel.left_out', leaveUndo.item.length)}
-              onUndo={() => void leaveUndo.undo()}
+              undo={leaveUndo}
             />
           )}
         </>

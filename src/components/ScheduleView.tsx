@@ -218,7 +218,7 @@ export function ScheduleView({ viewPicker }: { viewPicker: ReactNode }) {
         <div className="grid gap-2 xl:grid-cols-7">{week.map(day)}</div>
       </SwipeGroup>
 
-      {undo.item && <UndoBar title={undo.item[0].title} onUndo={() => void undo.undo()} />}
+      {undo.item && <UndoBar title={undo.item[0].title} undo={undo} />}
       {editing && (
         <RoutineForm
           key={editing}

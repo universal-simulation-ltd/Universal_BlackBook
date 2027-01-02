@@ -297,7 +297,7 @@ export function PlacesView() {
         <UndoBar
           title={undo.item.length === 1 ? undo.item[0].name : ''}
           text={undo.item.length === 1 ? undefined : t.plural('sel.deleted', undo.item.length)}
-          onUndo={() => void undo.undo()}
+          undo={undo}
         />
       )}
 

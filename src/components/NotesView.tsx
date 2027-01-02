@@ -501,7 +501,7 @@ export function NotesView() {
         <UndoBar
           title={undo.item.length === 1 ? undo.item[0].title : ''}
           text={undo.item.length === 1 ? undefined : t.plural('nsel.deleted', undo.item.length)}
-          onUndo={() => void undo.undo()}
+          undo={undo}
         />
       )}
       {askDelete.ui}

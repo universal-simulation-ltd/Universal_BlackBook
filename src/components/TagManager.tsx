@@ -234,7 +234,7 @@ export function TagManager({ onClose }: { onClose: () => void }) {
                   ? t.plural('tm.deleted_on', undo.item[0].contactIds.length, { name: undo.item[0].tag.name })
                   : t('tm.deleted', { name: undo.item[0].tag.name })
             }
-            onUndo={() => void undo.undo()}
+            undo={undo}
           />
         )}
 

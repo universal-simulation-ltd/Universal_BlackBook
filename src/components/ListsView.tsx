@@ -177,7 +177,7 @@ export function ListsView() {
         <UndoBar
           title={undo.item.length === 1 ? undo.item[0].tag.name : ''}
           text={undo.item.length === 1 ? undefined : t.plural('sel.deleted', undo.item.length)}
-          onUndo={() => void undo.undo()}
+          undo={undo}
         />
       )}
       {/* What the same search finds on the other tabs (James, 2026-11-18). */}
@@ -369,7 +369,7 @@ function ListPage({ list, onBack }: { list: Tag; onBack: () => void }) {
               ? t('lists.taken_off', { name: memberUndo.item[0].name || t('c.unnamed'), list: list.name })
               : t.plural('sel.taken_off', memberUndo.item.length, { list: list.name })
           }
-          onUndo={() => void memberUndo.undo()}
+          undo={memberUndo}
         />
       )}
     </div>

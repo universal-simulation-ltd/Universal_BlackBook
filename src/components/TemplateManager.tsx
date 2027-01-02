@@ -97,7 +97,7 @@ export function TemplateManager({ onClose }: { onClose: () => void }) {
                   ? t.plural('tpl.deleted_moved', undo.item[0].notes.length, { name: undo.item[0].template.name })
                   : t('tpl.deleted', { name: undo.item[0].template.name })
             }
-            onUndo={() => void undo.undo()}
+            undo={undo}
           />
         )}
         <div className="mt-4 flex justify-end">
@@ -270,7 +270,7 @@ export function TemplateForm({
             <UndoBar
               title=""
               text={fieldUndo.item.length === 1 ? t('tpl.field_removed', { name: fieldUndo.item[0].field.label || '…' }) : t.plural('sel.deleted', fieldUndo.item.length)}
-              onUndo={() => void fieldUndo.undo()}
+              undo={fieldUndo}
             />
           )}
           {fields.length < TEMPLATE_LIMITS.fields && (
