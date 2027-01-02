@@ -222,7 +222,9 @@ A drag nudges each renumbered note's `updatedAt` by 1 ms, so the newer copy
 wins a merge without the drag reshuffling Date order.
 
 **View** (James, 2027-01-02), the row at the top of To-do: **All · Deadline ·
-Matrix ·** your own kinds **· +**, one at a time. Deadline and Matrix were in
+Matrix ·** your own kinds **· +**, one at a time. On a phone it is folded away
+with the search (pull down, or tap To-do again), and stays out while a kind is
+on show. Deadline and Matrix were in
 Order by until then; the stored choice is still the one `todo-order` value, so
 a default or a nav button set before opens the same thing. Order by is not
 shown with either, since they lay the list out themselves.

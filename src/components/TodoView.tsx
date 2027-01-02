@@ -1077,16 +1077,21 @@ export function TodoView() {
         )}
       </div>
 
-      {todoViews}
+      {/* On a phone the View row, its + included, is folded away with the
+          search (James, 2027-01-02), as Notes' notebooks are. */}
+      {!drawerSearch && todoViews}
 
       <ListSearch
         value={query}
         onChange={setQuery}
         label={t('todo.search')}
-        filtering={activeFilter.length > 0}
+        // A kind on show keeps the drawer out, as a notebook does in Notes.
+        // Deadline and Matrix do not: they say what they are down the page.
+        filtering={activeFilter.length > 0 || kind !== null}
         onEnter={() => (query.trim().startsWith('#') && tagHits.length ? filterByHit(tagHits[0].id) : addTyped(query))}
         aside={<FoldAllButton cats={foldCats} groups={foldGroups} />}
       >
+        {drawerSearch && todoViews}
         {!kit && !categorised && orderPicker}
         {/* Only with Order by ▸ Tag (James, 2026-12-10), or while a filter is
             on (picked from the search, say), so it can always be seen and
