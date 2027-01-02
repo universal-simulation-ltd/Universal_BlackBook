@@ -303,6 +303,8 @@ export const useNoteStore = create<NoteState>((set, get) => {
     },
 
     saveTemplate: async (template) => {
+      // To-do's View row saves these too: never over a list not read yet.
+      await get().init()
       const before = get().templates.find((t) => t.id === template.id)
       // Fields taken out of a template take their values into the notes' text.
       if (before) {
@@ -320,6 +322,8 @@ export const useNoteStore = create<NoteState>((set, get) => {
     },
 
     removeTemplate: async (id) => {
+      // To-do's View row saves these too: never over a list not read yet.
+      await get().init()
       const tpl = get().templates.find((t) => t.id === id)
       if (!tpl) return null
       const todos = isTodoKind(tpl) ? await useTodoStore.getState().retireKind(tpl, tpl.fields.map((f) => f.id), true) : []

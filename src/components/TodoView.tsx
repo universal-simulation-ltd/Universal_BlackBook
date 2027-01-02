@@ -278,6 +278,11 @@ export function TodoView() {
   // Matrix and Deadline split the list into boxes (James, 2026-12-15): there
   // a hold lifts a to-do to drag it into another box, and Select is a swipe.
   const categorised = isBoxView(orderBy)
+  // One view at a time: the tab opening on Deadline or Matrix (the default, or
+  // a nav button's) is not also on the kind last shown.
+  useEffect(() => {
+    if (kindFilter && isBoxView(orderBy)) setKindFilter(null)
+  }, [kindFilter, orderBy, setKindFilter])
   // View ▸ All goes back to the order the list last had.
   const [listOrder, setListOrder] = useState<ListOrder>(isBoxView(orderBy) ? 'yours' : orderBy)
   useEffect(() => {

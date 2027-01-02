@@ -236,8 +236,10 @@ The values show under the to-do's name in the list, in full on its page, where
 the link opens, and in Copy and the search. They are the Notes tab's templates
 (`lib/templates.ts`) in the same synced list, told apart by an id starting
 `todo-`; the to-do keeps `templateId` and `fields`. A field taken out, or a
-deleted kind, moves its values into the to-dos' text. **A phone build older
-than this drops both from the online copy when it saves.**
+deleted kind, moves its values into the to-dos' text. A phone build older than
+this shows a kind as a notebook in Notes, and drops both from every to-do in the
+online copy when it saves; a device on this build puts them back
+(`lib/keepNew.ts`), except on a to-do the old build itself changed.
 
 **Urgent / important matrix** (James, 2026-12-09). Every to-do can be marked
 **urgent**, **important**, both or neither, and **View ▸ Matrix** lays the
@@ -266,7 +268,8 @@ marks it to buy. Everything marked is in the **Shopping list** under the nights,
 to tick off as it is bought; a tick belongs to that night, never to the weekly
 menu. **Copy dinners** and **Copy shopping list** put them on the clipboard with
 WhatsApp's `*bold*`; the copied list leaves out what is ticked. `lib/dinners.ts`.
-A phone build older than this drops items and 🛒 marks when it saves.
+A phone build older than this drops items and 🛒 marks when it saves; they are
+put back the same way (`lib/keepNew.ts`).
 
 ## Notes
 

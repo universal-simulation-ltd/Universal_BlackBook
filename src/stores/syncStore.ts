@@ -61,6 +61,7 @@ import { mergeTemplates, toTemplates } from '../lib/templates'
 import { mergeTodos, toTodos } from '../lib/todos'
 import { mergePlaces, toPlaces } from '../lib/places'
 import { mergeRoutines, toRoutines } from '../lib/routines'
+import { keepKinds, keepMeals } from '../lib/keepNew'
 import { keepSchedule } from '../lib/schedule'
 import { mergeDinners, toDinners } from '../lib/dinners'
 import { mergeFamilies, toFamilies } from '../lib/families'
@@ -195,12 +196,12 @@ function inputOf(p: VaultPayload): MergeInput {
   return {
     contacts: Array.isArray(p.contacts) ? p.contacts : [],
     tags: payloadTags(p),
-    ...(Array.isArray(p.todos) && { todos: toTodos(p.todos) }),
+    ...(Array.isArray(p.todos) && { todos: keepKinds(toTodos(p.todos), useTodoStore.getState().todos) }),
     ...(Array.isArray(p.pages) && { pages: toNotes(p.pages) }),
     ...(Array.isArray(p.templates) && { templates: toTemplates(p.templates) }),
     ...(Array.isArray(p.places) && { places: toPlaces(p.places) }),
     ...(Array.isArray(p.routines) && { routines: keepSchedule(toRoutines(p.routines), useRoutineStore.getState().routines) }),
-    ...(Array.isArray(p.dinners) && { dinners: toDinners(p.dinners) }),
+    ...(Array.isArray(p.dinners) && { dinners: keepMeals(toDinners(p.dinners), useDinnerStore.getState().dinners) }),
     ...(Array.isArray(p.families) && { families: toFamilies(p.families) }),
   }
 }
@@ -326,12 +327,12 @@ async function adopt(payload: VaultPayload) {
   const tags: Tag[] = payloadTags(payload)
   await useBookStore.getState().importBook(contacts, tags, 'replace', null)
   // Absent = the blob says nothing about to-dos (see VaultPayload): keep ours.
-  if (Array.isArray(payload.todos)) await useTodoStore.getState().replace(toTodos(payload.todos))
+  if (Array.isArray(payload.todos)) await useTodoStore.getState().replace(keepKinds(toTodos(payload.todos), useTodoStore.getState().todos))
   if (Array.isArray(payload.pages)) await useNoteStore.getState().replace(toNotes(payload.pages))
   if (Array.isArray(payload.templates)) await useNoteStore.getState().replaceTemplates(toTemplates(payload.templates))
   if (Array.isArray(payload.places)) await usePlaceStore.getState().replace(toPlaces(payload.places))
   if (Array.isArray(payload.routines)) await useRoutineStore.getState().replace(keepSchedule(toRoutines(payload.routines), useRoutineStore.getState().routines))
-  if (Array.isArray(payload.dinners)) await useDinnerStore.getState().replace(toDinners(payload.dinners))
+  if (Array.isArray(payload.dinners)) await useDinnerStore.getState().replace(keepMeals(toDinners(payload.dinners), useDinnerStore.getState().dinners))
   if (Array.isArray(payload.families)) await useFamilyStore.getState().replace(toFamilies(payload.families))
   adoptTuning(payload)
 }
@@ -355,7 +356,7 @@ async function mergeIn(payload: VaultPayload) {
   await useTodoStore.getState().init()
   await useTodoStore
     .getState()
-    .replace(mergeTodos(toTodos(payload.todos), useTodoStore.getState().todos, merged.remap))
+    .replace(mergeTodos(keepKinds(toTodos(payload.todos), useTodoStore.getState().todos), useTodoStore.getState().todos, merged.remap))
   await useNoteStore.getState().init()
   await useNoteStore.getState().replace(mergeNotes(toNotes(payload.pages), useNoteStore.getState().notes, merged.remap))
   await useNoteStore.getState().replaceTemplates(mergeTemplates(toTemplates(payload.templates), useNoteStore.getState().templates))
@@ -364,7 +365,7 @@ async function mergeIn(payload: VaultPayload) {
   await useRoutineStore.getState().init()
   await useRoutineStore.getState().replace(mergeRoutines(keepSchedule(toRoutines(payload.routines), useRoutineStore.getState().routines), useRoutineStore.getState().routines))
   await useDinnerStore.getState().init()
-  await useDinnerStore.getState().replace(mergeDinners(toDinners(payload.dinners), useDinnerStore.getState().dinners))
+  await useDinnerStore.getState().replace(mergeDinners(keepMeals(toDinners(payload.dinners), useDinnerStore.getState().dinners), useDinnerStore.getState().dinners))
   await useFamilyStore.getState().init()
   await useFamilyStore.getState().replace(mergeFamilies(toFamilies(payload.families), useFamilyStore.getState().families))
   adoptTuning(payload)
