@@ -71,7 +71,8 @@ export async function moveItems(from: MoveKind, to: MoveKind, ids: string[], t: 
   } else {
     const xs = useTodoStore.getState().todos.filter((x) => picked.has(x.id))
     originals = xs
-    moved = xs.map((x) => fromTodo(x, w))
+    const templates = new Map(useNoteStore.getState().templates.map((x) => [x.id, x]))
+    moved = xs.map((x) => fromTodo(x, x.templateId ? templates.get(x.templateId) : undefined, w))
   }
   if (moved.length === 0) return null
 

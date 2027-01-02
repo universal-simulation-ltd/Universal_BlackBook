@@ -1,13 +1,13 @@
 import { useId, useState } from 'react'
 import { newId } from '../lib/id'
-import { FIELD_TYPES, TEMPLATE_LIMITS, type FieldType, type NoteTemplate, type TemplateField } from '../lib/templates'
-import { useNoteStore } from '../stores/noteStore'
+import { FIELD_TYPES, TEMPLATE_LIMITS, TODO_KIND_PREFIX, type FieldType, type NoteTemplate, type TemplateField } from '../lib/templates'
+import { useNoteStore, useNoteTemplates, useTodoKinds, type TemplateUndo } from '../stores/noteStore'
+import { useTodoStore } from '../stores/todoStore'
 import { usePanelStore } from '../stores/panelStore'
 import { useT, type Key } from '../i18n'
 import { Modal } from './Modal'
 import { actionSwipe, deleteSwipe, removeSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useHoldSelect, useUndo } from './SwipeActions'
 import { usePhoneKit } from '../native/kit'
-import type { Note } from '../lib/notes'
 import { btnDanger, emptyBox, btnGhost, btnPrimary, btnSubtle, BtnKey, label, PlusIcon, fieldInput, fieldWrap } from './ui'
 
 const FIELD_TYPE_KEY: Record<FieldType, Key> = {
@@ -25,7 +25,7 @@ const FIELD_TYPE_KEY: Record<FieldType, Key> = {
  */
 export function TemplateManager({ onClose }: { onClose: () => void }) {
   const t = useT()
-  const templates = useNoteStore((s) => s.templates)
+  const templates = useNoteTemplates()
   const notes = useNoteStore((s) => s.notes)
   const [open, setOpen] = useState<string | null>(null)
   const editing = open === 'new' ? null : templates.find((x) => x.id === open)
@@ -33,11 +33,11 @@ export function TemplateManager({ onClose }: { onClose: () => void }) {
   const restoreTemplate = useNoteStore((s) => s.restoreTemplate)
   // Swipe left to delete, with Undo: deleting moves the template's fields
   // into its notes' text, and Undo puts the notes back as they were.
-  const undo = useUndo<{ template: NoteTemplate; notes: Note[] }[]>(async (snaps) => {
+  const undo = useUndo<TemplateUndo[]>(async (snaps) => {
     for (const s of snaps) await restoreTemplate(s)
   })
   const removeMany = async (ids: string[]) => {
-    const snaps: { template: NoteTemplate; notes: Note[] }[] = []
+    const snaps: TemplateUndo[] = []
     for (const id of ids) {
       const snap = await removeTemplate(id)
       if (snap) snaps.push(snap)
@@ -114,13 +114,20 @@ export function TemplateManager({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** One template's form; New note's chooser opens it too, and starts a note from what's saved (`onSaved`). */
+/**
+ * One template's form; New note's chooser opens it too, and starts a note from
+ * what's saved (`onSaved`). `todo`: one of To-do's own kinds instead, from the
+ * View row's + and pencil. The first one made starts as To buy, with a price
+ * and a link (James, 2027-01-02).
+ */
 export function TemplateForm({
   template,
   onClose,
   onSaved,
   backLabel,
+  todo = false,
 }: {
+  todo?: boolean
   template: NoteTemplate | null
   onClose: () => void
   onSaved?: (id: string) => void
@@ -130,10 +137,20 @@ export function TemplateForm({
   const ids = useId()
   const saveTemplate = useNoteStore((s) => s.saveTemplate)
   const removeTemplate = useNoteStore((s) => s.removeTemplate)
-  const used = useNoteStore((s) => (template ? s.notes.filter((n) => n.templateId === template.id).length : 0))
-  const [name, setName] = useState(template?.name ?? '')
+  const notesIn = useNoteStore((s) => (template ? s.notes.filter((n) => n.templateId === template.id).length : 0))
+  const todosIn = useTodoStore((s) => (template ? s.todos.filter((x) => x.templateId === template.id).length : 0))
+  const used = todo ? todosIn : notesIn
+  const firstKind = useTodoKinds().length === 0 && todo && !template
+  const [name, setName] = useState(template?.name ?? (firstKind ? t('todo.kind_buy') : ''))
   const [fields, setFields] = useState<TemplateField[]>(() =>
-    template ? template.fields.map((f) => ({ ...f })) : [{ id: newId(), label: '', type: 'text' }],
+    template
+      ? template.fields.map((f) => ({ ...f }))
+      : firstKind
+        ? [
+            { id: newId(), label: t('todo.kind_price'), type: 'number' },
+            { id: newId(), label: t('tpl.type_link'), type: 'link' },
+          ]
+        : [{ id: newId(), label: '', type: 'text' }],
   )
   const [confirming, setConfirming] = useState(false)
   const ok = name.trim() !== ''
@@ -167,7 +184,7 @@ export function TemplateForm({
   const save = () => {
     if (!ok) return
     const now = Date.now()
-    const id = template?.id ?? newId()
+    const id = template?.id ?? `${todo ? TODO_KIND_PREFIX : ''}${newId()}`
     void saveTemplate({
       id,
       name: name.trim().slice(0, TEMPLATE_LIMITS.name),
@@ -181,10 +198,10 @@ export function TemplateForm({
 
   return (
     <Modal
-      title={template ? template.name : t('tpl.new')}
+      title={template ? template.name : t(todo ? 'todo.kind_new' : 'tpl.new')}
       onClose={onClose}
       onSave={save}
-      backLabel={backLabel ?? t('tpl.manage')}
+      backLabel={backLabel ?? t(todo ? 'tab_todos' : 'tpl.manage')}
       phoneActions={
         <button type="button" className="min-h-[44px] px-2 text-[16px] font-semibold text-orange-400 disabled:opacity-40" disabled={!ok} onClick={save}>
           {t('c.save')}
@@ -197,7 +214,7 @@ export function TemplateForm({
             {t('tpl.name')}
           </label>
           <span className={fieldWrap}>
-            <input id={`${ids}-name`} className={fieldInput} value={name} maxLength={TEMPLATE_LIMITS.name} placeholder={t('tpl.name_placeholder')} onChange={(e) => setName(e.target.value)} />
+            <input id={`${ids}-name`} className={fieldInput} value={name} maxLength={TEMPLATE_LIMITS.name} placeholder={t(todo ? 'todo.kind_placeholder' : 'tpl.name_placeholder')} onChange={(e) => setName(e.target.value)} />
           </span>
         </div>
         <fieldset>
@@ -278,7 +295,7 @@ export function TemplateForm({
               {t('tpl.add_field')}
             </button>
           )}
-          {template && <p className="mt-2 text-xs text-slate-500">{t('tpl.removed_note')}</p>}
+          {template && <p className="mt-2 text-xs text-slate-500">{t(todo ? 'todo.kind_removed_note' : 'tpl.removed_note')}</p>}
         </fieldset>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4">
           {template ? (
@@ -299,9 +316,9 @@ export function TemplateForm({
         </div>
       </div>
       {confirming && template && (
-        <Modal phone="sheet" title={t('tpl.delete_title')} onClose={() => setConfirming(false)}>
-          <p className="text-sm text-slate-300">{t('tpl.delete_body', { name: template.name })}</p>
-          {used > 0 && <p className="mt-2 text-sm text-slate-500">{t.plural('tpl.delete_used', used)}</p>}
+        <Modal phone="sheet" title={t(todo ? 'todo.kind_delete_title' : 'tpl.delete_title')} onClose={() => setConfirming(false)}>
+          <p className="text-sm text-slate-300">{t(todo ? 'todo.kind_delete_body' : 'tpl.delete_body', { name: template.name })}</p>
+          {used > 0 && <p className="mt-2 text-sm text-slate-500">{t.plural(todo ? 'todo.kind_delete_used' : 'tpl.delete_used', used)}</p>}
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" className={btnGhost} onClick={() => setConfirming(false)}>
               {t('c.keep')}
@@ -335,7 +352,7 @@ function Arrow({ up = false }: { up?: boolean }) {
 export function TemplatesPreference() {
   const t = useT()
   const open = usePanelStore((s) => s.open)
-  const count = useNoteStore((s) => s.templates.length)
+  const count = useNoteTemplates().length
   return (
     <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-800 pt-3">
       <span>

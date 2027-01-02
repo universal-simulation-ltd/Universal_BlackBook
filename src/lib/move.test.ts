@@ -42,7 +42,7 @@ describe('moving between contacts, notes and to-dos', () => {
 
   it('a to-do’s deadline is written into whatever has no deadline of its own', () => {
     const todo: Todo = { id: 'x', title: 'Renew passport', details: 'Photos first', due: '2026-11-02', tagIds: ['t1'], createdAt: 1, updatedAt: 1 }
-    const m = fromTodo(todo, w)
+    const m = fromTodo(todo, undefined, w)
     expect(withDue(m, w)).toBe('Photos first\n\nDue: <2026-11-02>')
     expect(m.tagIds).toEqual(['t1'])
   })

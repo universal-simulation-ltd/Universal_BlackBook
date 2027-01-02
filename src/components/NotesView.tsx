@@ -13,7 +13,7 @@ import { AddTyped, ListSearch } from './ListSearch'
 import { compareNotesByDate, compareNotesName, compareNotesYours, matchesNote, matchesNoteTags, noteText, preview, type Note } from '../lib/notes'
 import { isList } from '../lib/lists'
 import type { Tag } from '../lib/types'
-import { useNoteStore } from '../stores/noteStore'
+import { useNoteStore, useNoteTemplates } from '../stores/noteStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { usePlaceStore } from '../stores/placeStore'
 import { useBookStore } from '../stores/bookStore'
@@ -54,7 +54,7 @@ export function NotesView() {
   const notes = useNoteStore((s) => s.notes)
   const loaded = useNoteStore((s) => s.loaded)
   const newNote = useNoteStore((s) => s.newNote)
-  const templates = useNoteStore((s) => s.templates)
+  const templates = useNoteTemplates()
   const filter = useNoteStore((s) => s.templateFilter)
   const setFilter = useNoteStore((s) => s.setTemplateFilter)
   const view = useNoteStore((s) => s.view)

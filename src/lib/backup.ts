@@ -346,6 +346,8 @@ function parseTodo(raw: unknown, known: Set<string>): Todo | null {
     ...(raw.urgent === true ? { urgent: true } : {}),
     ...(raw.important === true ? { important: true } : {}),
     ...(raw.sorted === true ? { sorted: true } : {}),
+    ...(id(raw.templateId) ? { templateId: id(raw.templateId)! } : {}),
+    ...(toFieldValues(raw.fields) ? { fields: toFieldValues(raw.fields) } : {}),
     ...(toTint(raw.tint) ? { tint: toTint(raw.tint) } : {}),
     createdAt,
     updatedAt: time(raw.updatedAt, createdAt),

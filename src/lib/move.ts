@@ -21,7 +21,7 @@
 
 import type { Contact, Tag } from './types'
 import type { Note } from './notes'
-import type { NoteTemplate } from './templates'
+import { fieldLines, type NoteTemplate } from './templates'
 import type { Todo } from './todos'
 import type { Place } from './places'
 
@@ -94,12 +94,12 @@ export function fromNote(n: Note, template: NoteTemplate | undefined, w: MoveWor
   return { title: n.title.trim() || w.untitled, details: para(lines(...fields), n.details), tagIds: n.tagIds ?? [], location: n.location }
 }
 
-export function fromTodo(x: Todo, w: MoveWords): Moved {
+export function fromTodo(x: Todo, template: NoteTemplate | undefined, w: MoveWords): Moved {
   return {
     title: x.title.trim() || w.untitled,
     // A group's items go along as lines of its text: nothing else that it
     // can be moved to holds a list of to-dos.
-    details: x.items?.length ? para(x.details, x.items.map((i) => `${i.doneAt ? '☑' : '☐'} ${i.title}`).join('\n')) : x.details,
+    details: para(lines(...fieldLines(x, template)), x.details, (x.items ?? []).map((i) => `${i.doneAt ? '☑' : '☐'} ${i.title}`).join('\n')),
     tagIds: x.tagIds,
     due: x.due,
     done: x.doneAt !== undefined,

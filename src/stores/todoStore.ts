@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { newId } from '../lib/id'
 import { loadTodos, saveTodos } from '../lib/store'
+import { convertNote, retireFields, type NoteTemplate } from '../lib/templates'
 import { moveTodo, renewDaily, withItemAdded, withItemBack, withItemDone, withItemRenamed, withItemMoved, withQuadrant, type MatrixBox, type Todo, type TodoItem } from '../lib/todos'
 
 /** What the To-do form hands back. */
@@ -23,11 +24,21 @@ export interface TodoDraft {
   important?: boolean
   /** Placed on the matrix — see `Todo.sorted`. */
   sorted?: boolean
+  /** Its kind and that kind's values — see `Todo.templateId`. */
+  templateId?: string
+  fields?: Record<string, string>
+}
+
+/** A kind's values with the blank ones left out; undefined when none are filled in. */
+function filled(fields: Record<string, string> | undefined): Record<string, string> | undefined {
+  const some = Object.entries(fields ?? {}).filter(([, v]) => v.trim())
+  return some.length ? Object.fromEntries(some) : undefined
 }
 
 /** A draft as it would be saved: no blank or undefined fields, keys in one order. */
 function canonical(d: TodoDraft): string {
-  const flat: Record<string, unknown> = { ...d, items: d.items?.length ? d.items : undefined }
+  const values = filled(d.fields)
+  const flat: Record<string, unknown> = { ...d, items: d.items?.length ? d.items : undefined, fields: values && Object.entries(values).sort(([a], [b]) => (a < b ? -1 : 1)) }
   return JSON.stringify(Object.keys(flat).sort().filter((k) => flat[k] !== undefined).map((k) => [k, flat[k]]))
 }
 
@@ -46,6 +57,13 @@ export function draftOnClose(start: TodoDraft, now: TodoDraft): TodoDraft | null
   return draftChanged(start, draft) ? draft : null
 }
 
+/** A draft put on another kind, or on none (lib/templates.ts ▸ convertNote): nothing typed is lost. */
+export function draftToKind(draft: TodoDraft, from: NoteTemplate | undefined, to: NoteTemplate | null): TodoDraft {
+  const { updatedAt: _u, ...next } = convertNote(draft as TodoDraft & { updatedAt?: number }, from, to)
+  void _u
+  return next
+}
+
 /**
  * The To-do tab's list — see lib/todos.ts. Its own store rather than more of
  * bookStore, which is about people; the vault carries both (syncStore), and so
@@ -59,6 +77,13 @@ interface TodoState {
   loaded: boolean
   /** Which tags the To-do tab is filtered to. OR, like the contact list. */
   tagFilter: string[]
+  /** View ▸ one of To-do's own kinds: its template's id, or null for all. Never remembered. */
+  kindFilter: string | null
+  setKindFilter: (id: string | null) => void
+  /** Fields leaving a kind, or the kind itself: their values go into the to-dos' text. Resolves to those to-dos as they were. */
+  retireKind: (template: NoteTemplate, fieldIds: string[], drop: boolean) => Promise<Todo[]>
+  /** Undo of that. */
+  putBack: (todos: Todo[]) => Promise<void>
   /** 'new', a to-do's id, or null — the form is open on it. */
   editing: string | null
   /**
@@ -69,7 +94,7 @@ interface TodoState {
   viewing: string | null
   view: (id: string | null) => void
   /** Change some of a to-do's fields from its page. Saves at once. */
-  patch: (id: string, fields: Partial<Pick<Todo, 'title' | 'details' | 'due' | 'tagIds' | 'tint'>>) => Promise<void>
+  patch: (id: string, fields: Partial<Pick<Todo, 'title' | 'details' | 'due' | 'tagIds' | 'tint' | 'fields'>>) => Promise<void>
   /** A new to-do's title, typed into the tab's search first ("Add “…”"). */
   prefillTitle: string | null
   /** A new to-do, its title already in it. */
@@ -125,6 +150,7 @@ export const useTodoStore = create<TodoState>((set, get) => {
     todos: [],
     loaded: false,
     tagFilter: [],
+    kindFilter: null,
     editing: null,
     viewing: null,
     prefillTitle: null,
@@ -140,6 +166,21 @@ export const useTodoStore = create<TodoState>((set, get) => {
     },
 
     setTagFilter: (tagFilter) => set({ tagFilter }),
+    setKindFilter: (kindFilter) => set({ kindFilter }),
+
+    retireKind: async (template, fieldIds, drop) => {
+      await get().init()
+      const changed = new Map(retireFields(get().todos, template, fieldIds, drop).map((x) => [x.id, x]))
+      const before = get().todos.filter((x) => changed.has(x.id))
+      if (drop && get().kindFilter === template.id) set({ kindFilter: null })
+      if (changed.size) await commit(get().todos.map((x) => changed.get(x.id) ?? x))
+      return before
+    },
+
+    putBack: async (todos) => {
+      const back = new Map(todos.map((x) => [x.id, { ...x, updatedAt: Date.now() }]))
+      if (back.size) await commit(get().todos.map((x) => back.get(x.id) ?? x))
+    },
     edit: (editing) => set({ editing, prefillTitle: null }),
     view: (viewing) => set({ viewing }),
 
@@ -176,6 +217,8 @@ export const useTodoStore = create<TodoState>((set, get) => {
         ...(draft.urgent ? { urgent: true } : {}),
         ...(draft.important ? { important: true } : {}),
         ...(draft.sorted ? { sorted: true } : {}),
+        ...(draft.templateId ? { templateId: draft.templateId } : {}),
+        ...(filled(draft.fields) ? { fields: filled(draft.fields) } : {}),
         // Its pastel is set from its page, never by the form.
         ...(existing?.tint ? { tint: existing.tint } : {}),
         createdAt: existing?.createdAt ?? now,
@@ -186,6 +229,8 @@ export const useTodoStore = create<TodoState>((set, get) => {
       // tags lands the tab on those tags, and an untagged one clears a filter
       // that would hide it.
       if (!existing && (todo.tagIds.length > 0 || get().tagFilter.length > 0)) set({ tagFilter: todo.tagIds })
+      // The same for the kind on show: a new one of another kind would be hidden.
+      if (!existing && get().kindFilter && get().kindFilter !== todo.templateId) set({ kindFilter: todo.templateId ?? null })
       set({ editing: null })
       await commit(todos)
     },

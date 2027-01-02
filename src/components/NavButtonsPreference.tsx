@@ -6,7 +6,7 @@ import { availableTabs } from '../lib/shownTabs'
 import { withShownOrder } from '../lib/tabs'
 import { phoneScreens } from '../native/shell'
 import { useBookStore } from '../stores/bookStore'
-import { useNoteStore } from '../stores/noteStore'
+import { useNoteTemplates, useTodoKinds } from '../stores/noteStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { useT, type Key } from '../i18n'
 import { NAV_TAB_LABEL, NavGlyph, navName, navViewLabel } from './navButton'
@@ -108,7 +108,12 @@ export function NavButtonsPreference() {
 function Editor({ button: b, patch, onDelete }: { button: NavButton; patch: (f: Partial<NavButton>) => void; onDelete: () => void }) {
   const t = useT()
   const tags = useBookStore((s) => s.tags).filter((x) => !isList(x))
-  const templates = useNoteStore((s) => s.templates)
+  const noteTemplates = useNoteTemplates()
+  const kinds = useTodoKinds()
+  // A kind is a view of its own on To-do, beside Deadline and Matrix.
+  const boxes = b.view === 'deadline' || b.view === 'matrix'
+  const templates = b.tab === 'notes' ? noteTemplates : b.tab === 'todos' && !boxes ? kinds : []
+  const showing = t(b.tab === 'todos' ? 'todo.kind' : 'tpl.filter')
   const views = NAV_VIEWS[b.tab]?.views ?? []
   const toggle = (id: string) => patch({ tagIds: b.tagIds.includes(id) ? b.tagIds.filter((x) => x !== id) : [...b.tagIds, id] })
   return (
@@ -171,16 +176,16 @@ function Editor({ button: b, patch, onDelete }: { button: NavButton; patch: (f: 
           <span className={label}>{t('routine.view')}</span>
           <div className="u-chips" data-u-density="regular">
             {views.map((v) => (
-              <PickChip key={v} selected={b.view === v} onClick={() => patch({ view: v })}>
+              <PickChip key={v} selected={b.view === v} onClick={() => patch({ view: v, ...(v === 'deadline' || v === 'matrix' ? { templateId: undefined } : {}) })}>
                 {navViewLabel(t, b.tab, v)}
               </PickChip>
             ))}
           </div>
         </div>
       )}
-      {b.tab === 'notes' && templates.length > 0 && (
-        <div role="group" aria-label={t('tpl.filter')}>
-          <span className={label}>{t('tpl.filter')}</span>
+      {templates.length > 0 && (
+        <div role="group" aria-label={showing}>
+          <span className={label}>{showing}</span>
           <div className="u-chips" data-u-density="regular">
             <PickChip selected={!b.templateId} onClick={() => patch({ templateId: undefined })}>
               {t('tpl.all')}

@@ -10,8 +10,6 @@
 // it on every note; removing a field, or the whole template, moves the values
 // into the notes' text first (`retireFields`) so nothing typed is lost.
 
-import type { Note } from './notes'
-
 export type FieldType = 'text' | 'date' | 'number' | 'link'
 export const FIELD_TYPES: readonly FieldType[] = ['text', 'date', 'number', 'link']
 
@@ -33,6 +31,22 @@ export const TEMPLATE_LIMITS = { templates: 100, fields: 30, name: 100, label: 1
 
 /** The example one a book starts with — a fixed id, so two devices seeding it make one, not two. */
 export const BOOK_TEMPLATE_ID = 'tpl-book'
+
+/**
+ * To-do's own kinds (James, 2027-01-02: "the same custom chips like notes on
+ * to do … to buy with the name, the price, the link") are templates too, in
+ * the same synced list, told apart by how their id starts: an older build
+ * keeps an id it does not know, where a field of its own would be dropped.
+ */
+export const TODO_KIND_PREFIX = 'todo-'
+export const isTodoKind = (t: { id: string }) => t.id.startsWith(TODO_KIND_PREFIX)
+
+/** What carries a template's fields: a note, a to-do, or a to-do's draft. */
+export interface Templated {
+  details: string
+  templateId?: string
+  fields?: Record<string, string>
+}
 
 const ID = /^[A-Za-z0-9_-]{1,100}$/
 
@@ -137,9 +151,9 @@ export function showValue(type: FieldType, value: string, locale: string): strin
  * value dropped, so what was typed stays readable. `dropTemplate` also takes
  * the notes off the template. Returns only the notes that changed.
  */
-export function retireFields(notes: Note[], template: NoteTemplate, fieldIds: string[], dropTemplate: boolean, now = Date.now()): Note[] {
+export function retireFields<T extends Templated>(notes: T[], template: NoteTemplate, fieldIds: string[], dropTemplate: boolean, now = Date.now()): T[] {
   const leaving = template.fields.filter((f) => fieldIds.includes(f.id))
-  const changed: Note[] = []
+  const changed: T[] = []
   for (const n of notes) {
     if (n.templateId !== template.id) continue
     const lines = leaving.filter((f) => n.fields?.[f.id]?.trim()).map((f) => `${f.label || '…'}: ${n.fields![f.id]}`)
@@ -147,7 +161,7 @@ export function retireFields(notes: Note[], template: NoteTemplate, fieldIds: st
     for (const f of leaving) delete rest[f.id]
     if (!lines.length && !dropTemplate) continue
     const details = lines.length ? [n.details.replace(/\s+$/, ''), lines.join('\n')].filter(Boolean).join('\n\n') : n.details
-    const next: Note = { ...n, details, fields: Object.keys(rest).length ? rest : undefined, updatedAt: now }
+    const next: T = { ...n, details, fields: Object.keys(rest).length ? rest : undefined, updatedAt: now }
     if (dropTemplate) {
       delete next.templateId
       delete next.fields
@@ -184,7 +198,7 @@ function fits(type: FieldType, value: string): boolean {
  * Title, tags, links, place, reminders and pin are kept. Returns the note
  * unchanged when it is already on that template.
  */
-export function convertNote(note: Note, from: NoteTemplate | undefined, to: NoteTemplate | null, now = Date.now()): Note {
+export function convertNote<T extends Templated>(note: T, from: NoteTemplate | undefined, to: NoteTemplate | null, now = Date.now()): T {
   if ((note.templateId ?? null) === (to?.id ?? null)) return note
   const target = to?.fields ?? []
   const fields: Record<string, string> = {}
@@ -216,10 +230,26 @@ export function convertNote(note: Note, from: NoteTemplate | undefined, to: Note
   const kept = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()
   const details = [kept, leftOver.join('\n')].filter(Boolean).join('\n\n')
 
-  const next: Note = { ...note, details, updatedAt: now }
+  const next: T = { ...note, details, updatedAt: now }
   delete next.templateId
   delete next.fields
   if (to) next.templateId = to.id
   if (Object.keys(fields).length) next.fields = fields
   return next
+}
+
+/** A template's filled-in fields as "Label: value" lines, for a copy or a move. */
+export function fieldLines(x: Templated, template: NoteTemplate | undefined): string[] {
+  return (template?.fields ?? []).filter((f) => x.fields?.[f.id]?.trim()).map((f) => `${f.label || '…'}: ${x.fields![f.id].trim()}`)
+}
+
+/** The filled-in fields on a list's one line: "3.50 · example.com", a link as its site alone. */
+export function fieldBrief(x: Templated, template: NoteTemplate | undefined, locale: string): string {
+  return (template?.fields ?? [])
+    .filter((f) => x.fields?.[f.id]?.trim())
+    .map((f) => {
+      const v = x.fields![f.id].trim()
+      return f.type === 'link' ? v.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/[/?#].*$/, '') || v : showValue(f.type, v, locale)
+    })
+    .join(' · ')
 }

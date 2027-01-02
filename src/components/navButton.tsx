@@ -16,7 +16,7 @@ export const NavView = createContext<{ id: string; view: string } | null>(null)
 type Filters = { tagIds: string[]; hiddenTagIds?: string[]; templateId?: string | null }
 
 function readFilters(tab: NavTab): Filters {
-  if (tab === 'todos') return { tagIds: useTodoStore.getState().tagFilter }
+  if (tab === 'todos') return { tagIds: useTodoStore.getState().tagFilter, templateId: useTodoStore.getState().kindFilter }
   if (tab === 'places') return { tagIds: usePlaceStore.getState().tagFilter }
   if (tab === 'notes') return { tagIds: useNoteStore.getState().tagFilter, templateId: useNoteStore.getState().templateFilter }
   if (tab === 'contacts') {
@@ -27,7 +27,7 @@ function readFilters(tab: NavTab): Filters {
 }
 
 function writeFilters(tab: NavTab, f: Filters) {
-  if (tab === 'todos') useTodoStore.getState().setTagFilter(f.tagIds)
+  if (tab === 'todos') useTodoStore.setState({ tagFilter: f.tagIds, kindFilter: f.templateId ?? null })
   else if (tab === 'places') usePlaceStore.getState().setTagFilter(f.tagIds)
   else if (tab === 'notes') useNoteStore.setState({ tagFilter: f.tagIds, templateFilter: f.templateId ?? null })
   else if (tab === 'contacts') useBookStore.getState().setQuery({ tagIds: f.tagIds, hiddenTagIds: f.hiddenTagIds ?? [] })

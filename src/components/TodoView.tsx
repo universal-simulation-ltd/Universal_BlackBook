@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { Button, GrowingTextarea, SelectCheckbox, SelectionBar, TOUCH_PHONE_QUERY, useDefaultView, useMediaQuery, useSelection, type UseDefaultView } from '@unisim/sdk'
+import { Button, GrowingTextarea, revealInRowSoon, useScrollHint, SelectCheckbox, SelectionBar, TOUCH_PHONE_QUERY, useDefaultView, useMediaQuery, useSelection, type UseDefaultView } from '@unisim/sdk'
 import { CycleDots, SwipeRow, type SwipeSide as Side } from '@unisim/sdk'
 import { useMove } from './MoveTo'
 import { actionSwipe, deleteSwipe, FocusActions, pinSwipe, quietSwipe, SelectBar, SwipeGroup, SwipeItem, UndoBar, useAskDelete, useHold, useHoldSelect, useUndo, webSelBarWrap } from './SwipeActions'
@@ -32,7 +32,7 @@ import { photoOwner } from '../lib/photos'
 import { usePhotoStore } from '../stores/photoStore'
 import type { Tag } from '../lib/types'
 import { useBookStore } from '../stores/bookStore'
-import { draftChanged, draftOnClose, useTodoStore, type TodoDraft } from '../stores/todoStore'
+import { draftChanged, draftOnClose, draftToKind, useTodoStore, type TodoDraft } from '../stores/todoStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import { listenForShake } from '../lib/shake'
 import { Modal } from './Modal'
@@ -49,6 +49,10 @@ import { phoneScreens } from '../native/shell'
 import { saveKeyLabel } from '../lib/saveKey'
 import { isQuickTodo, TABLET_QUERY, TODO_LAYOUT_DEFAULT, TODO_LAYOUT_VIEW, TODO_LAYOUTS, type TodoLayout } from '../lib/todoLayout'
 import { ActionChip, PickChip } from './SuiteChips'
+import { TemplateForm } from './TemplateManager'
+import { FieldInput, FieldValues } from './Fields'
+import { fieldBrief, fieldLines } from '../lib/templates'
+import { useNoteStore, useTodoKinds } from '../stores/noteStore'
 import { useMatrixLabels } from './matrixLabels'
 import { QUADRANT_LOOK, UNSORTED_LOOK } from '../lib/quadrantLook'
 
@@ -120,7 +124,15 @@ export function TodoView() {
   // The tab's search (James, 2026-10-23): pulled down on a phone, a box
   // elsewhere; never remembered.
   const [query, setQuery] = useState('')
-  const saveTodo = useTodoStore((s) => s.save)
+  const saveDraft = useTodoStore((s) => s.save)
+  // View ▸ To buy and the like (James, 2027-01-02): only that kind, and what
+  // is added while it is on show is one of them.
+  const kinds = useTodoKinds()
+  const kindFilter = useTodoStore((s) => s.kindFilter)
+  const setKindFilter = useTodoStore((s) => s.setKindFilter)
+  // A filter for a kind since deleted (here or on another device) shows everything.
+  const kind = kinds.find((x) => x.id === kindFilter) ?? null
+  const saveTodo = (draft: TodoDraft) => saveDraft(kind ? { ...draft, templateId: kind.id } : draft)
   // What was typed in the search, added as it is (James, 2026-10-26: "it
   // should appear straight in the todo instead of the full add screen"), by
   // its Add button or Return. The search empties, so the new one shows; + at
@@ -233,6 +245,7 @@ export function TodoView() {
   }, [todos, tags])
   // A filter tag nobody carries any more (the last one was edited off it)
   // would filter to nothing with no lit chip to explain why.
+  const kindId = kind?.id
   const activeFilter = tagFilter.filter((id) => usedTags.some((t) => t.id === id))
   // Tags whose name a word starts with what is typed (a leading # is fine).
   const tagHits = useMemo(() => {
@@ -247,9 +260,9 @@ export function TodoView() {
   const open = useMemo(
     () =>
       todos
-        .filter((t) => !t.daily && !t.doneAt && !isSnoozed(t, today) && matchesTodoTags(t, activeFilter) && matchesTodo(t, query, byId))
+        .filter((t) => !t.daily && !t.doneAt && !isSnoozed(t, today) && ofKind(t, kindId) && matchesTodoTags(t, activeFilter) && matchesTodo(t, query, byId))
         .sort(compareOpen),
-    [todos, activeFilter, query, byId, today],
+    [todos, kindId, activeFilter, query, byId, today],
   )
   // Order by (James, 2026-11-29: "as well as the filter, add in an order by …
   // order by tag … groups each of the to-dos in a collapsible of each tag"),
@@ -264,7 +277,12 @@ export function TodoView() {
   // to-do from one box to another.
   // Matrix and Deadline split the list into boxes (James, 2026-12-15): there
   // a hold lifts a to-do to drag it into another box, and Select is a swipe.
-  const categorised = orderBy === 'matrix' || orderBy === 'deadline'
+  const categorised = isBoxView(orderBy)
+  // View ▸ All goes back to the order the list last had.
+  const [listOrder, setListOrder] = useState<ListOrder>(isBoxView(orderBy) ? 'yours' : orderBy)
+  useEffect(() => {
+    if (!isBoxView(orderBy)) setListOrder(orderBy)
+  }, [orderBy])
   const draggable = reorderable || categorised
   // Ongoing ones (James, 2026-12-10) sit in their own block above the list,
   // above the matrix's four boxes too; they stay in `open`, so swipes, the
@@ -296,7 +314,7 @@ export function TodoView() {
   )
   // On, with no search or tag filter, the block and its add line show even
   // with nothing in it, as the matrix's boxes do.
-  const emptyDay = dayShown && !query.trim() && activeFilter.length === 0
+  const emptyDay = dayShown && !kind && !query.trim() && activeFilter.length === 0
   const quads = useMemo(() => (orderBy === 'matrix' ? groupByQuadrant(rest) : null), [rest, orderBy])
   // Matrix order shows its four boxes (and their quick add) even with nothing
   // open, unless a search or a tag filter is what emptied them.
@@ -355,25 +373,25 @@ export function TodoView() {
   const snoozed = useMemo(
     () =>
       todos
-        .filter((t) => isSnoozed(t, today) && matchesTodoTags(t, activeFilter) && matchesTodo(t, query, byId))
+        .filter((t) => isSnoozed(t, today) && ofKind(t, kindId) && matchesTodoTags(t, activeFilter) && matchesTodo(t, query, byId))
         .sort(compareSnoozed),
-    [todos, activeFilter, query, byId, today],
+    [todos, kindId, activeFilter, query, byId, today],
   )
   const done = useMemo(
     () =>
       todos
-        .filter((t) => !t.daily && t.doneAt && matchesTodoTags(t, activeFilter) && matchesTodo(t, query, byId))
+        .filter((t) => !t.daily && t.doneAt && ofKind(t, kindId) && matchesTodoTags(t, activeFilter) && matchesTodo(t, query, byId))
         .sort(compareDone),
-    [todos, activeFilter, query, byId],
+    [todos, kindId, activeFilter, query, byId],
   )
   // Daily ones (2026-11-20): their own drawer, ticked ones staying in it
   // (struck through) until tomorrow unticks them. A snoozed one waits in Snoozed.
   const daily = useMemo(
     () =>
       todos
-        .filter((t) => t.daily && !isSnoozed(t, today) && matchesTodoTags(t, activeFilter) && matchesTodo(t, query, byId))
+        .filter((t) => t.daily && !isSnoozed(t, today) && ofKind(t, kindId) && matchesTodoTags(t, activeFilter) && matchesTodo(t, query, byId))
         .sort(compareDaily),
-    [todos, activeFilter, query, byId, today],
+    [todos, kindId, activeFilter, query, byId, today],
   )
   const dailyDone = daily.filter((x) => x.doneAt).length
 
@@ -976,49 +994,39 @@ export function TodoView() {
     ...(recent.added ? [{ todo: recent.added, label: t('list.card_added', { when: addedWhen(recent.added.createdAt) }) }] : []),
     ...(recent.edited ? [{ todo: recent.edited, label: t('list.card_edited', { when: addedWhen(recent.edited.updatedAt) }) }] : []),
   ]
+  const todoViews = (
+    <TodoViews
+      order={orderState}
+      listOrder={listOrder}
+      kind={kind?.id ?? null}
+      onKind={setKindFilter}
+      deadline={
+        <DirectionSwitch first="1–9" second="9–1" secondOn={deadlineLatest} label={t('todo.deadline')} onFlip={flipDeadline} />
+      }
+      onRenameMatrix={() => openTune('matrix')}
+    />
+  )
   const orderPicker = (
     <OrderPicker
       id="todo"
       label={t('todo.order_by')}
       state={orderState}
-      options={TODO_ORDERS.map((o) => ({
+      options={LIST_ORDERS.map((o) => ({
         id: o,
         label:
           o === 'yours' ? t('todo.order_yours')
           : o === 'tag' ? t('todo.order_tag')
-          : o === 'matrix' ? t('todo.order_matrix')
           : o === 'date' ? t('notes.order_date')
-          : o === 'deadline' ? t('todo.deadline')
           : t('todo.order_name'),
       }))}
       after={(o) =>
-        o === 'matrix' ? (
-          <ActionChip
-            className="u-chip--quiet"
-            onClick={() => openTune('matrix')}
-            aria-label={t('todo.matrix_rename')}
-            title={t('todo.matrix_rename')}
-            style={{ paddingTop: 0, paddingBottom: 0, minHeight: 28 }}
-          >
-            <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />
-            </svg>
-          </ActionChip>
-        ) : o === 'date' ? (
+        o === 'date' ? (
           <DirectionSwitch
             first={t('notes.new_short')}
             second={t('notes.old_short')}
             secondOn={dateOldest}
             label={t('todo.order_by')}
             onFlip={flipDate}
-          />
-        ) : o === 'deadline' ? (
-          <DirectionSwitch
-            first="1–9"
-            second="9–1"
-            secondOn={deadlineLatest}
-            label={t('todo.order_by')}
-            onFlip={flipDeadline}
           />
         ) : o === 'name' && (
           <DirectionSwitch
@@ -1064,6 +1072,8 @@ export function TodoView() {
         )}
       </div>
 
+      {todoViews}
+
       <ListSearch
         value={query}
         onChange={setQuery}
@@ -1072,7 +1082,7 @@ export function TodoView() {
         onEnter={() => (query.trim().startsWith('#') && tagHits.length ? filterByHit(tagHits[0].id) : addTyped(query))}
         aside={<FoldAllButton cats={foldCats} groups={foldGroups} />}
       >
-        {!kit && orderPicker}
+        {!kit && !categorised && orderPicker}
         {/* Only with Order by ▸ Tag (James, 2026-12-10), or while a filter is
             on (picked from the search, say), so it can always be seen and
             cleared. */}
@@ -1107,7 +1117,7 @@ export function TodoView() {
         )}
       </ListSearch>
       {/* On the phone, Order by floats above the tab bar, not in the pull-down. */}
-      {kit && orderPicker}
+      {kit && !categorised && orderPicker}
       {/* A tag named by what is typed: one tap filters by it (James,
           2026-12-10: "let people use a tag in the search box to quickly
           filter"). "#work" and Return does the same. */}
@@ -1291,6 +1301,8 @@ export function TodoView() {
         <p className={`${emptyBox} px-6 py-8 text-center text-sm text-slate-400`}>
           {query.trim()
             ? t('todo.no_match')
+            : kind && activeFilter.length === 0 && done.length + snoozed.length + daily.length === 0
+              ? t('todo.kind_empty', { name: kind.name })
             : activeFilter.length > 0
               ? t('todo.none_tagged')
               : snoozed.length > 0
@@ -1587,6 +1599,134 @@ const canAddFirst = (x: Todo) => x.items === undefined && !x.doneAt
 /** What the tab is showing: one of the website's layouts, or the phone's grid. */
 type Shown = TodoLayout | 'grid'
 /** A to-do drawn as a card (bordered box) or as a row of a list. */
+/**
+ * To-do's View row, at the top of the tab (James, 2027-01-02): All · Deadline ·
+ * Matrix · its own kinds (To buy) · +. One of them at a time. A tap on the
+ * chosen one opens its own chip, as on Order by: Deadline's 1–9, and the pencil
+ * that names the matrix's boxes or edits a kind. A double tap on All, Deadline
+ * or Matrix makes it the one the tab opens on.
+ */
+function TodoViews({
+  order,
+  listOrder,
+  kind,
+  onKind,
+  deadline,
+  onRenameMatrix,
+}: {
+  order: ReturnType<typeof useOrder<TodoOrder>>
+  listOrder: ListOrder
+  kind: string | null
+  onKind: (id: string | null) => void
+  deadline: ReactNode
+  onRenameMatrix: () => void
+}) {
+  const t = useT()
+  const kinds = useTodoKinds()
+  const hint = useScrollHint<HTMLDivElement>()
+  const [openId, setOpenId] = useState<string | null>(null)
+  // The kind's form: 'new', or the one being edited.
+  const [form, setForm] = useState<string | null>(null)
+  const boxes = isBoxView(order.order)
+  const chosen = kind ?? (isBoxView(order.order) ? order.order : 'all')
+  // A chip near the row's end opens its own past the edge: slide them into sight.
+  const rowEl = useRef<HTMLDivElement | null>(null)
+  const toggle = (id: string, madeDefault = false) => {
+    const next = madeDefault || (chosen === id && openId === id) ? null : id
+    setOpenId(next)
+    if (next) revealInRowSoon(() => rowEl.current?.querySelector('.u-chip[aria-expanded="true"]')?.parentElement ?? null)
+  }
+  const pencil = (name: string, onClick: () => void) => (
+    <ActionChip className="u-chip--quiet" onClick={onClick} aria-label={name} title={name} style={{ paddingTop: 0, paddingBottom: 0, minHeight: 28 }}>
+      <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />
+      </svg>
+    </ActionChip>
+  )
+  const dot = (o: TodoOrder) => order.dv.isSet && order.dv.defaultView === o && <span aria-hidden className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-orange-400 align-middle" />
+  const box = (o: (typeof BOX_VIEWS)[number], name: string, own: ReactNode) => (
+    <span className="bb-ordergroup">
+      <PickChip
+        selected={chosen === o}
+        {...order.dv.buttonProps(o, name)}
+        aria-expanded={chosen === o ? openId === o : undefined}
+        onClick={() => {
+          toggle(o, order.pick(o))
+          onKind(null)
+        }}
+      >
+        {name}
+        {dot(o)}
+      </PickChip>
+      {chosen === o && openId === o && own}
+    </span>
+  )
+  const editing = kinds.find((x) => x.id === form) ?? null
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="shrink-0 whitespace-nowrap text-xs text-slate-500">{t('routine.view')}</span>
+      <div
+        ref={(el) => {
+          rowEl.current = el
+          hint.ref(el)
+        }}
+        role="group"
+        aria-label={t('routine.view')}
+        data-swipe-x="row"
+        className={`bb-orderrow -mr-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-1 py-0.5 ${hint.className}`}
+        style={hint.style}
+      >
+        <PickChip
+          selected={chosen === 'all'}
+          {...order.dv.buttonProps(listOrder, t('tpl.all'))}
+          onClick={() => {
+            order.pick(listOrder)
+            onKind(null)
+            setOpenId(null)
+          }}
+        >
+          {t('tpl.all')}
+        </PickChip>
+        {box('deadline', t('todo.deadline'), deadline)}
+        {box('matrix', t('todo.order_matrix'), pencil(t('todo.matrix_rename'), onRenameMatrix))}
+        {kinds.map((x) => (
+          <span key={x.id} className="bb-ordergroup">
+            <PickChip
+              selected={chosen === x.id}
+              aria-expanded={chosen === x.id ? openId === x.id : undefined}
+              onClick={() => {
+                if (boxes) order.pick(listOrder)
+                onKind(x.id)
+                toggle(x.id)
+              }}
+            >
+              {x.name}
+            </PickChip>
+            {chosen === x.id && openId === x.id && pencil(t('todo.edit_label', { title: x.name }), () => setForm(x.id))}
+          </span>
+        ))}
+        <ActionChip className="u-chip--quiet" aria-label={t('todo.kind_add')} title={t('todo.kind_add')} onClick={() => setForm('new')}>
+          +
+        </ActionChip>
+      </div>
+      {form !== null && (form === 'new' || editing) && (
+        <TemplateForm
+          key={form}
+          todo
+          template={editing}
+          onClose={() => setForm(null)}
+          onSaved={(id) => {
+            // A new one is shown straight away, ready to add to.
+            if (form !== 'new') return
+            if (boxes) order.pick(listOrder)
+            onKind(id)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
 type Look = 'card' | 'row'
 
 /** The open (and done) list's own classes, per layout. */
@@ -1598,8 +1738,18 @@ const TODO_NAME_DESC_KEY = 'blackbook:todo-name-desc'
 const TODO_GROUPS_SHUT_KEY = 'blackbook:todo-groups-shut'
 const TODO_DATE_OLDEST_KEY = 'blackbook:todo-date-oldest'
 const TODO_DEADLINE_LATEST_KEY = 'blackbook:todo-deadline-latest'
-const TODO_ORDERS = ['yours', 'tag', 'name', 'date', 'deadline', 'matrix'] as const
+/**
+ * Deadline and Matrix lay the list out in boxes, so they are on the View row
+ * at the top (James, 2027-01-02: "they aren't just an order, more a custom
+ * view"); the rest are the Order by row's. One stored choice holds them all,
+ * so a default or a nav button set before then still opens the same thing.
+ */
+const LIST_ORDERS = ['yours', 'tag', 'name', 'date'] as const
+type ListOrder = (typeof LIST_ORDERS)[number]
+const BOX_VIEWS = ['deadline', 'matrix'] as const
+const TODO_ORDERS = [...LIST_ORDERS, ...BOX_VIEWS] as const
 type TodoOrder = (typeof TODO_ORDERS)[number]
+const isBoxView = (o: TodoOrder): o is (typeof BOX_VIEWS)[number] => o === 'deadline' || o === 'matrix'
 const UNTAGGED_GROUP = '~untagged'
 /** The Ongoing block's add line, as `addingIn` names it. */
 const ONGOING_ADD = 'block:ongoing'
@@ -1991,6 +2141,7 @@ function TodoDetail({ todo, byId, today, onSnooze, firstOpen = false, onFirstDon
   const shown = firstOpen && todo.items === undefined
   const grouped = todo.items !== undefined || shown
   const title = todo.title || t('c.untitled')
+  const kind = useKindOf(todo)
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
       <div className="flex items-start gap-3">
@@ -2031,6 +2182,7 @@ function TodoDetail({ todo, byId, today, onSnooze, firstOpen = false, onFirstDon
           </button>
         </div>
       </div>
+      {kind && <div className="mt-4"><FieldValues note={todo} template={kind} /></div>}
       {todo.details && <FormattedText text={todo.details} className="mt-4 text-sm leading-relaxed text-slate-300" onTick={(off) => void useTodoStore.getState().patch(todo.id, { details: toggleTick(todo.details, off) })} />}
       <PhotoStrip owner={photoOwner('todo', todo.id)} name={title} className="mt-4" />
       {grouped && (
@@ -2041,9 +2193,17 @@ function TodoDetail({ todo, byId, today, onSnooze, firstOpen = false, onFirstDon
           <GroupItems todo={shown ? { ...todo, items: [] } : todo} first={firstOpen ? () => onFirstDone?.() : undefined} />
         </div>
       )}
-      {!todo.details && !grouped && <p className="mt-4 text-sm text-slate-500">{t('todo.detail_empty')}</p>}
+      {!todo.details && !grouped && !todo.fields && <p className="mt-4 text-sm text-slate-500">{t('todo.detail_empty')}</p>}
     </div>
   )
+}
+
+/** In View ▸ that kind; with none chosen, every to-do is. */
+const ofKind = (todo: Todo, kindId: string | undefined) => !kindId || todo.templateId === kindId
+
+/** The to-do's own kind (To buy), if the book still has it. */
+function useKindOf(todo: Todo | undefined) {
+  return useNoteStore((s) => (todo?.templateId ? s.templates.find((x) => x.id === todo.templateId) : undefined))
 }
 
 /** The pin before a pinned to-do's name. */
@@ -2124,6 +2284,8 @@ function TodoRow({
   const chips = todo.tagIds.map((id) => byId.get(id)).filter((t): t is Tag => Boolean(t) && !isList(t!))
   const days = todo.due ? daysUntil(todo.due, today) : null
   const progress = groupProgress(todo)
+  // Its kind's values on a line of their own (To buy: the price · the site).
+  const brieflyText = fieldBrief(todo, useKindOf(todo), t.locale)
   // A group's items have tick boxes of their own, and a button cannot hold
   // them: the card is drawn by the box around both, the items under the button.
   // An empty group is drawn as one too, so its "Add an item" row is there.
@@ -2320,6 +2482,7 @@ function TodoRow({
             </span>
           )}
         </span>
+        {brieflyText && <span className="line-clamp-1 break-words text-sm tabular-nums text-slate-300">{brieflyText}</span>}
         {todo.details && <span className="line-clamp-1 break-words text-sm text-slate-400">{plainFormat(todo.details)}</span>}
       </button>
       )}
@@ -3147,6 +3310,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
   const setSettings = useSettingsStore((s) => s.set)
   const say = useNativeNav((s) => s.say)
   const addPhotos = useAddPhotos(photoOwner('todo', id))
+  const kind = useKindOf(todo)
   const today = useMemo(() => todayParts(), [])
   const [sheet, setSheet] = useState<'tags' | 'colour' | 'snooze' | 'due' | 'priority' | null>(null)
   const [status, setStatus] = useState<string | null>(null)
@@ -3174,7 +3338,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
     setStatus(message)
     setTimeout(() => setStatus(null), 2000)
   }
-  const asText = () => [todo.title, plainFormat(todo.details), ...(todo.items ?? []).map((i) => `${i.doneAt ? '☑' : '☐'} ${i.title}`)].filter((v) => v.trim()).join('\n')
+  const asText = () => [todo.title, ...fieldLines(todo, kind), plainFormat(todo.details), ...(todo.items ?? []).map((i) => `${i.doneAt ? '☑' : '☐'} ${i.title}`)].filter((v) => v.trim()).join('\n')
   const buttons: Record<TodoAction, QuickButton> = {
     done: {
       emoji: '\u{2705}',
@@ -3299,6 +3463,7 @@ function TodoPage({ id, onDone }: { id: string; onDone: (todo: Todo) => void }) 
           ))}
         </div>
       )}
+      {kind && <FieldValues note={todo} template={kind} />}
       {/* Photos, on this device only; 📷 in the quick actions adds one. */}
       <PhotoStrip owner={photoOwner('todo', todo.id)} name={title} addable={false} />
       <div>
@@ -3378,6 +3543,9 @@ function TodoForm({ id }: { id: string }) {
   const save = useTodoStore((s) => s.save)
   const remove = useTodoStore((s) => s.remove)
   const close = useTodoStore((s) => s.edit)
+  const kinds = useTodoKinds()
+  const shownKind = useTodoStore((s) => s.kindFilter)
+  const startKind = existing ? existing.templateId : kinds.some((x) => x.id === shownKind) ? shownKind : undefined
   const [start] = useState<TodoDraft>(() => ({
     id: existing?.id,
     title: existing?.title ?? useTodoStore.getState().prefillTitle ?? '',
@@ -3391,6 +3559,9 @@ function TodoForm({ id }: { id: string }) {
     ...(existing?.urgent ? { urgent: true } : {}),
     ...(existing?.important ? { important: true } : {}),
     ...(existing?.sorted ? { sorted: true } : {}),
+    ...(existing?.fields ? { fields: existing.fields } : {}),
+    // A new one is of the kind on show (View ▸ To buy).
+    ...(startKind ? { templateId: startKind } : {}),
   }))
   const [draft, setDraft] = useState<TodoDraft>(start)
   const draftRef = useRef(draft)
@@ -3410,6 +3581,7 @@ function TodoForm({ id }: { id: string }) {
   const dueId = useId()
   const patch = (p: Partial<TodoDraft>) => setDraft((d) => ({ ...d, ...p }))
   const valid = draft.title.trim() !== ''
+  const kind = kinds.find((x) => x.id === draft.templateId)
 
   // Fine-tune saves as it closes, however it closes: a click off it, Escape,
   // the ✕, Close or the phone's back (owner, 2026-11-22: "Autosave the entry
@@ -3450,6 +3622,24 @@ function TodoForm({ id }: { id: string }) {
             />
           </span>
         </div>
+        {kinds.length > 0 && (
+          <div role="group" aria-label={t('todo.kind')}>
+            <span className={label}>{t('todo.kind')}</span>
+            <div className="u-chips" data-u-density="regular">
+              <PickChip type="button" selected={!kind} onClick={() => setDraft((d) => draftToKind(d, kind, null))}>
+                {t('todo.kind_plain')}
+              </PickChip>
+              {kinds.map((x) => (
+                <PickChip key={x.id} type="button" selected={kind?.id === x.id} onClick={() => setDraft((d) => draftToKind(d, kind, x))}>
+                  {x.name}
+                </PickChip>
+              ))}
+            </div>
+          </div>
+        )}
+        {kind?.fields.map((f) => (
+          <FieldInput key={f.id} field={f} value={draft.fields?.[f.id] ?? ''} onChange={(v) => setDraft((d) => ({ ...d, fields: { ...d.fields, [f.id]: v } }))} />
+        ))}
         <div>
           <label htmlFor={detailsId} className={label}>
             {t('todo.details')}

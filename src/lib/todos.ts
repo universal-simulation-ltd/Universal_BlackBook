@@ -11,6 +11,7 @@ import { daysInMonth, type Today } from './birthday'
 import { tagNames } from './filter'
 import { matchesNote, type Note } from './notes'
 import type { Tag } from './types'
+import { toFieldValues } from './templates'
 import { toTint } from './tint'
 
 /** One to-do inside a group (2026-10-30): a name, and whether it is done. */
@@ -98,6 +99,10 @@ export interface Todo {
    * Any mark counts as placed (`isSorted`). Absent = not placed.
    */
   sorted?: boolean
+  /** Its kind, one of To-do's own templates (lib/templates.ts ▸ isTodoKind). Absent = a plain one. */
+  templateId?: string
+  /** That kind's fields, filled in: field id → the value as typed. */
+  fields?: Record<string, string>
   createdAt: number
   updatedAt: number
 }
@@ -263,6 +268,8 @@ export function toTodo(raw: unknown): Todo | null {
     ...(r.important === true ? { important: true } : {}),
     ...(r.sorted === true ? { sorted: true } : {}),
     ...(toTint(r.tint) ? { tint: toTint(r.tint) } : {}),
+    ...(typeof r.templateId === 'string' && r.templateId ? { templateId: r.templateId } : {}),
+    ...(toFieldValues(r.fields) ? { fields: toFieldValues(r.fields) } : {}),
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : Date.now(),
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : Date.now(),
   }

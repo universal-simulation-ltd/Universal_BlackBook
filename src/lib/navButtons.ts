@@ -30,7 +30,7 @@ export interface NavButton {
   /** One of its tab's views; absent, the tab's own default. */
   view?: string
   tagIds: string[]
-  /** Notes only: just this template's. */
+  /** Notes: just this template's. To-do: just this kind's. */
   templateId?: string
   /** Its place in the bar, counted among every button shown. */
   pos: number
@@ -55,7 +55,7 @@ export function normaliseNavButtons(raw: unknown): NavButton[] {
       tab: r.tab,
       ...(typeof r.view === 'string' && NAV_VIEWS[r.tab]?.views.includes(r.view) ? { view: r.view } : {}),
       tagIds: Array.isArray(r.tagIds) ? r.tagIds.filter((x): x is string => typeof x === 'string').slice(0, NAV_LIMITS.tags) : [],
-      ...(r.tab === 'notes' && typeof r.templateId === 'string' ? { templateId: r.templateId } : {}),
+      ...((r.tab === 'notes' || r.tab === 'todos') && typeof r.templateId === 'string' ? { templateId: r.templateId } : {}),
       pos: typeof r.pos === 'number' && Number.isInteger(r.pos) && r.pos >= 0 ? r.pos : 99,
     })
   }

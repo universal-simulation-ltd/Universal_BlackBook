@@ -1,9 +1,19 @@
+import { useMemo } from 'react'
 import { create } from 'zustand'
 import { newId } from '../lib/id'
 import { blankNote, moveNote, type Note } from '../lib/notes'
 import { loadPages, loadTemplates, loadTemplatesSeeded, markTemplatesSeeded, savePages, saveTemplates } from '../lib/store'
-import { bookTemplate, convertNote, retireFields, type NoteTemplate } from '../lib/templates'
+import { bookTemplate, convertNote, isTodoKind, retireFields, type NoteTemplate } from '../lib/templates'
+import type { Todo } from '../lib/todos'
+import { useTodoStore } from './todoStore'
 import { currentT } from '../i18n'
+
+/** A deleted template, and the notes (or, for a kind of to-do, the to-dos) as they were. */
+export interface TemplateUndo {
+  template: NoteTemplate
+  notes: Note[]
+  todos: Todo[]
+}
 
 /** What the note page hands back. */
 export interface NoteDraft {
@@ -70,7 +80,11 @@ interface NoteState {
   replace: (notes: Note[]) => Promise<void>
   /** Notes → Import: these become new notes. `createdAt` is kept when the file said. */
   addMany: (drafts: { title: string; details: string; createdAt?: number }[]) => Promise<number>
-  /** Note templates (lib/templates.ts) — the book's, synced and in backups. */
+  /**
+   * Note templates (lib/templates.ts) — the book's, synced and in backups.
+   * To-do's own kinds are in here too: a list on screen takes one or the
+   * other (`useNoteTemplates`, `useTodoKinds`).
+   */
   templates: NoteTemplate[]
   /** The Notes tab's filter: a template id, or null for all. Never remembered. */
   templateFilter: string | null
@@ -93,8 +107,8 @@ interface NoteState {
   stopChoosing: () => void
   saveTemplate: (template: NoteTemplate) => Promise<void>
   /** Delete a template; resolves to what Undo needs (the template and the notes as they were). */
-  removeTemplate: (id: string) => Promise<{ template: NoteTemplate; notes: Note[] } | null>
-  restoreTemplate: (undo: { template: NoteTemplate; notes: Note[] }) => Promise<void>
+  removeTemplate: (id: string) => Promise<TemplateUndo | null>
+  restoreTemplate: (undo: TemplateUndo) => Promise<void>
   replaceTemplates: (templates: NoteTemplate[]) => Promise<void>
 }
 
@@ -153,7 +167,7 @@ export const useNoteStore = create<NoteState>((set, get) => {
     // where its fields are (the page only shows the ones filled in).
     startFrom: (newTemplate) =>
       newTemplate === null ? get().create() : set({ editing: 'new', prefillTitle: null, newTemplate, choosing: false, focusDetails: false }),
-    newNote: () => (get().templates.length ? set({ choosing: true }) : get().create()),
+    newNote: () => (get().templates.some((x) => !isTodoKind(x)) ? set({ choosing: true }) : get().create()),
     stopChoosing: () => set({ choosing: false }),
     setTemplateFilter: (templateFilter) => set({ templateFilter }),
     setTagFilter: (tagFilter) => set({ tagFilter }),
@@ -293,7 +307,8 @@ export const useNoteStore = create<NoteState>((set, get) => {
       // Fields taken out of a template take their values into the notes' text.
       if (before) {
         const gone = before.fields.filter((f) => !template.fields.some((x) => x.id === f.id)).map((f) => f.id)
-        if (gone.length) {
+        if (gone.length && isTodoKind(before)) await useTodoStore.getState().retireKind(before, gone, false)
+        else if (gone.length) {
           const changed = new Map(retireFields(get().notes, before, gone, false).map((n) => [n.id, n]))
           if (changed.size) await commit(get().notes.map((n) => changed.get(n.id) ?? n))
         }
@@ -307,16 +322,17 @@ export const useNoteStore = create<NoteState>((set, get) => {
     removeTemplate: async (id) => {
       const tpl = get().templates.find((t) => t.id === id)
       if (!tpl) return null
+      const todos = isTodoKind(tpl) ? await useTodoStore.getState().retireKind(tpl, tpl.fields.map((f) => f.id), true) : []
       const changed = new Map(retireFields(get().notes, tpl, tpl.fields.map((f) => f.id), true).map((n) => [n.id, n]))
       const before = get().notes.filter((n) => changed.has(n.id))
       if (changed.size) await commit(get().notes.map((n) => changed.get(n.id) ?? n))
       const templates = get().templates.filter((t) => t.id !== id)
       set((s) => ({ templates, templateFilter: s.templateFilter === id ? null : s.templateFilter }))
       await saveTemplates(templates)
-      return { template: tpl, notes: before }
+      return { template: tpl, notes: before, todos }
     },
 
-    restoreTemplate: async ({ template, notes }) => {
+    restoreTemplate: async ({ template, notes, todos }) => {
       if (!get().templates.some((t) => t.id === template.id)) {
         const templates = [...get().templates, template]
         set({ templates })
@@ -325,6 +341,7 @@ export const useNoteStore = create<NoteState>((set, get) => {
       // The notes as they were before their fields were moved into their text.
       const back = new Map(notes.map((n) => [n.id, { ...n, updatedAt: Date.now() }]))
       if (back.size) await commit(get().notes.map((n) => back.get(n.id) ?? n))
+      await useTodoStore.getState().putBack(todos)
     },
 
     replaceTemplates: async (templates) => {
@@ -355,3 +372,15 @@ export const useNoteStore = create<NoteState>((set, get) => {
     },
   }
 })
+
+/** The Notes tab's templates, without To-do's own kinds. */
+export function useNoteTemplates(): NoteTemplate[] {
+  const all = useNoteStore((s) => s.templates)
+  return useMemo(() => all.filter((x) => !isTodoKind(x)), [all])
+}
+
+/** To-do's own kinds (To buy). */
+export function useTodoKinds(): NoteTemplate[] {
+  const all = useNoteStore((s) => s.templates)
+  return useMemo(() => all.filter(isTodoKind), [all])
+}

@@ -213,7 +213,7 @@ Alt+↓ on the website.
 **double tap makes that order the default** the tab opens on (a dot marks it;
 the SDK's `useDefaultView`, so it syncs with Tune and Reset to defaults forgets
 it). To-do: Your order, Tag, Name (with an A↓Z / Z↓A switch beside it) and
-Matrix; **Filter by tag** shows only with Tag, or while a filter is on. Typing
+Date; **Filter by tag** shows only with Tag, or while a filter is on. Typing
 in the search offers matching tags as chips: one tap filters by that tag (or
 type `#work` and Return). Notes: **Your order** (hold and drag, the mouse's
 grip on a hovered card, or Move up / down; saved on each note as `rank`, in
@@ -221,8 +221,26 @@ sync and the backup file) and **Date** (last edited, with a New/Old switch).
 A drag nudges each renumbered note's `updatedAt` by 1 ms, so the newer copy
 wins a merge without the drag reshuffling Date order.
 
+**View** (James, 2027-01-02), the row at the top of To-do: **All · Deadline ·
+Matrix ·** your own kinds **· +**, one at a time. Deadline and Matrix were in
+Order by until then; the stored choice is still the one `todo-order` value, so
+a default or a nav button set before opens the same thing. Order by is not
+shown with either, since they lay the list out themselves.
+
+**Kinds of to-do** (James, 2027-01-02: "the same custom chips like notes"). **+**
+on the View row makes one: a name and a few fields, each text, a date, a number
+or a link. The first is offered filled in as **To buy**, with a **Price** and a
+**Link**. Its chip shows only those to-dos, and what is added while it is on
+show is one of them; tap the chosen chip for its pencil (change or delete it).
+The values show under the to-do's name in the list, in full on its page, where
+the link opens, and in Copy and the search. They are the Notes tab's templates
+(`lib/templates.ts`) in the same synced list, told apart by an id starting
+`todo-`; the to-do keeps `templateId` and `fields`. A field taken out, or a
+deleted kind, moves its values into the to-dos' text. **A phone build older
+than this drops both from the online copy when it saves.**
+
 **Urgent / important matrix** (James, 2026-12-09). Every to-do can be marked
-**urgent**, **important**, both or neither, and **Order by ▸ Matrix** lays the
+**urgent**, **important**, both or neither, and **View ▸ Matrix** lays the
 open ones out in the four boxes those make: 🔥 **Do first** (urgent and
 important), 📅 **Plan** (important, not urgent), ⏳ **Do later** (urgent, not
 important) and ☕ **Later** (neither). Two by two on a computer or tablet, urgent
@@ -238,6 +256,17 @@ TalkBack and the keyboard. Nothing is marked to start, so a to-do starts in
 Later. The marks are stored as `urgent` / `important` on the to-do, so they sync
 and go in the backup file (which, until this change, also dropped Renew daily:
 fixed with it).
+
+## Dinners
+
+Routines ▸ **Dinners**: what is for dinner each night, filled in from a weekly
+menu. Since 2027-01-02 (James) a meal takes **items** of its own (sweetcorn with
+the burgers), on a night or in the weekly menu, and 🛒 beside a meal or an item
+marks it to buy. Everything marked is in the **Shopping list** under the nights,
+to tick off as it is bought; a tick belongs to that night, never to the weekly
+menu. **Copy dinners** and **Copy shopping list** put them on the clipboard with
+WhatsApp's `*bold*`; the copied list leaves out what is ticked. `lib/dinners.ts`.
+A phone build older than this drops items and 🛒 marks when it saves.
 
 ## Notes
 
