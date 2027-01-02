@@ -4,6 +4,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import { UniversalProvider, installBoxStyles, installButtonStyles, installFieldStyles, installTabStyles } from '@unisim/sdk'
+import { installAndroidBack } from './native/androidBack'
 import App from './App'
 import { useLockStore } from './stores/lockStore'
 import './index.css'
@@ -88,6 +89,8 @@ html.bb-phone.dark {
   // The home-screen icon too (iOS): AppIcon-red … AppIcon-pink from
   // scripts/app-icon.mjs; "each app's own" puts the black book on cream back.
 }, { appIcon: true })
+
+installAndroidBack()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
