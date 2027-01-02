@@ -440,7 +440,7 @@ export const appPtBR: Partial<Record<AppKey, string>> = {
   'todo.kind_removed_note': "Um campo retirado leva o que as tarefas tinham nele para o texto delas, então nada se perde.",
   'todo.kind_delete_title': "Excluir este tipo",
   'todo.kind_delete_body': "Excluir “{name}”? As tarefas ficam.",
-  'todo.kind_delete_used_one': "A {count} tarefa dele mantém tudo: os campos passam para o texto.",
+  'todo.kind_delete_used_one': "A única tarefa dele mantém tudo: os campos passam para o texto.",
   'todo.kind_delete_used_other': "As {count} tarefas dele mantêm tudo: os campos passam para o texto.",
   'todo.all_done': "Tudo feito.",
   'todo.done_count': "{count} feitas",

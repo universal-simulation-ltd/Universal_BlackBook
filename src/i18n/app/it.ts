@@ -440,7 +440,7 @@ export const appIt: Partial<Record<AppKey, string>> = {
   'todo.kind_removed_note': "Un campo tolto sposta ciò che le cose da fare vi avevano nel loro testo, così non si perde nulla.",
   'todo.kind_delete_title': "Elimina questo tipo",
   'todo.kind_delete_body': "Eliminare «{name}»? Le sue cose da fare restano.",
-  'todo.kind_delete_used_one': "La {count} cosa da fare che contiene tiene tutto: i suoi campi passano nel testo.",
+  'todo.kind_delete_used_one': "L’unica cosa da fare che contiene tiene tutto: i suoi campi passano nel testo.",
   'todo.kind_delete_used_other': "Le {count} cose da fare che contiene tengono tutto: i loro campi passano nel testo.",
   'todo.all_done': "Tutto fatto.",
   'todo.done_count': "{count} fatte",
