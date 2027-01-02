@@ -135,7 +135,7 @@ export function mergeList<T extends Entry>(kind: Kind, base: Record<string, stri
       // Edited on both sides: the newer for now, and asked — unless all
       // they differ in is bookkeeping nobody sees (an edit time, an order).
       merged.push((l.updatedAt ?? 0) > (o.updatedAt ?? 0) ? l : o)
-      // A dinner plan is one line of text: the newer is kept, nothing asked.
+      // A dinner plan is a line of text and what goes with it: the newer is kept, nothing asked.
       if (kind !== 'dinners' && diffEntries(l, o).length) conflicts.push({ kind, id: o.id, local: l, online: o })
     }
   }

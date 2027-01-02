@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dinnerOn, isoWeekday, mergeDinners, nightId, nightKey, nightsFrom, pruneDinners, toDinners, weekOf, type Dinner } from './dinners'
+import { dinnerOn, dinnersText, isoWeekday, mealOf, mergeDinners, nightId, nightKey, nightsFrom, pruneDinners, sameMeal, shoppingList, shoppingText, toDinners, weekOf, withGot, withMeal, type Dinner } from './dinners'
 
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d)
 
@@ -18,8 +18,8 @@ describe('dinners', () => {
   it("shows a night's own plan, else the menu's, and an empty own plan wins", () => {
     const mon = at(2026, 12, 21)
     const menu: Dinner = { id: 'menu:1', text: 'Pasta', updatedAt: 1 }
-    expect(dinnerOn([menu], mon)).toEqual({ text: 'Pasta', own: false, menu: 'Pasta', week: 1 })
-    expect(dinnerOn([menu, { id: nightId(mon), text: 'Curry', updatedAt: 2 }], mon)).toEqual({ text: 'Curry', own: true, menu: 'Pasta', week: 1 })
+    expect(dinnerOn([menu], mon)).toMatchObject({ text: 'Pasta', own: false, menu: 'Pasta', week: 1 })
+    expect(dinnerOn([menu, { id: nightId(mon), text: 'Curry', updatedAt: 2 }], mon)).toMatchObject({ text: 'Curry', own: true, menu: 'Pasta', week: 1 })
     expect(dinnerOn([menu, { id: nightId(mon), text: '', updatedAt: 2 }], mon).text).toBe('')
     expect(dinnerOn([menu], at(2026, 12, 22)).text).toBe('')
   })
@@ -70,5 +70,46 @@ describe('two-week menu', () => {
 
   it('keeps Week 2 and rota entries when reading a list', () => {
     expect(toDinners([rota('2026-12-14'), { id: 'menu2:3', text: 'Soup', updatedAt: 1 }]).map((d) => d.id)).toEqual(['rota', 'menu2:3'])
+  })
+})
+
+describe('what goes with a dinner, and the shopping list', () => {
+  const mon = at(2026, 12, 21)
+  const nights = [mon, at(2026, 12, 22), at(2026, 12, 28)]
+  const menu: Dinner = { id: 'menu:1', text: 'Burgers', items: [{ id: 'a', text: 'Sweetcorn', buy: true }], updatedAt: 1 }
+
+  it('reads items safely and keeps an old entry as it was', () => {
+    expect(toDinners([{ id: 'menu:1', text: 'Burgers', buy: true, items: [{ id: 'a', text: 'Sweetcorn', got: true }, { id: 'a', text: 'Twice' }, { id: 'b', text: ' ' }, 'junk'] }])).toEqual([
+      { id: 'menu:1', text: 'Burgers', buy: true, items: [{ id: 'a', text: 'Sweetcorn' }], updatedAt: 0 },
+    ])
+  })
+
+  it('keeps the items when the dinner is renamed, and a menu night rubbed out goes', () => {
+    const kept = withMeal([menu], 'menu:1', { ...mealOf(menu), text: 'Veggie burgers' }, 2)
+    expect(kept[0]).toMatchObject({ text: 'Veggie burgers', items: [{ text: 'Sweetcorn' }], updatedAt: 2 })
+    expect(withMeal([menu], 'menu:1', { text: '' }, 2)).toEqual([])
+    const same = [menu]
+    expect(withMeal(same, 'menu:1', mealOf(menu), 2)).toBe(same)
+  })
+
+  it('lists each thing once, with the nights it is for', () => {
+    const list = [menu, { id: 'night:2026-12-22', text: 'Tacos', buy: true, items: [{ id: 'b', text: 'sweetcorn', buy: true }, { id: 'c', text: 'Rice' }], updatedAt: 1 } as Dinner]
+    expect(shoppingList(list, nights).map((x) => [x.text, x.nights.length, x.got])).toEqual([['Sweetcorn', 3, false], ['Tacos', 1, false]])
+  })
+
+  it('ticks a night, never the menu', () => {
+    const list = withGot([menu], [mon], 'sweetcorn', true, 2)
+    expect(list[0]).toBe(menu)
+    expect(shoppingList(list, [mon])[0].got).toBe(true)
+    expect(shoppingList(list, [at(2026, 12, 28)])[0].got).toBe(false)
+    const shown = dinnerOn(list, mon)
+    expect(sameMeal(shown.meal, shown.menuMeal)).toBe(true)
+    expect(shoppingList(withGot(list, [mon], 'sweetcorn', false, 3), [mon])[0].got).toBe(false)
+  })
+
+  it('writes both as a message, with what is bought and empty nights left out', () => {
+    expect(dinnersText([menu], nights, 'Dinners', nightKey)).toBe('*Dinners*\n*2026-12-21:* Burgers, Sweetcorn\n*2026-12-28:* Burgers, Sweetcorn')
+    expect(shoppingText(shoppingList([menu], nights), 'Shopping list')).toBe('*Shopping list*\n- Sweetcorn')
+    expect(shoppingText(shoppingList(withGot([menu], [mon], 'sweetcorn', true, 2), [mon]), 'Shopping list')).toBe('')
   })
 })

@@ -1,10 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { Pair } from '@unisim/sdk'
 import { ActionChip } from './SuiteChips'
+import { Tick } from './TodoView'
+import { copyText } from '../lib/clipboard'
+import { newId } from '../lib/id'
+import { usePhoneKit } from '../native/kit'
+import { useNativeNav } from '../native/nav'
 import { PullBar } from './ListSearch'
 import { phoneScreens } from '../native/shell'
 import { useDinnerStore } from '../stores/dinnerStore'
-import { DINNER_MORE, DINNER_NIGHTS, dinnerOn, menuId, nightsFrom, rotaStart, weekOf } from '../lib/dinners'
+import { DINNER_LIMITS, DINNER_MORE, DINNER_NIGHTS, dinnerOn, dinnersText, mealOf, menuId, nightsFrom, rotaStart, sameMeal, shoppingList, shoppingText, weekOf, type Meal } from '../lib/dinners'
 import { useT } from '../i18n'
 import { tabHeading } from './ui'
 
@@ -18,7 +24,9 @@ import { tabHeading } from './ui'
  * A card per night from tonight, ten of them; each shows that night's own
  * dinner, else the weekly menu's for its weekday (lib/dinners.ts). Typing in
  * one changes that night only. "Plan further ahead" adds a week more, drawn
- * faded and dashed, as plans not yet near. The weekly menu sits under them.
+ * faded and dashed, as plans not yet near. The shopping list (everything
+ * marked to buy on the nights shown, James 2027-01-02) and the weekly menu sit
+ * under them.
  */
 export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
   const t = useT()
@@ -29,6 +37,7 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
   const setTwoWeeks = useDinnerStore((s) => s.setTwoWeeks)
   const swapWeeks = useDinnerStore((s) => s.swapWeeks)
   const backToMenu = useDinnerStore((s) => s.backToMenu)
+  const setGot = useDinnerStore((s) => s.setGot)
   const phone = phoneScreens()
   useEffect(() => {
     void init()
@@ -36,6 +45,8 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
   const today = useToday()
   const [extra, setExtra] = useState(0)
   const nights = useMemo(() => nightsFrom(today, DINNER_NIGHTS + extra), [today, extra])
+  const shopping = useMemo(() => shoppingList(dinners, nights), [dinners, nights])
+  const toBuy = shopping.filter((x) => !x.got).length
   const menuEmpty = !dinners.some((d) => d.id.startsWith('menu:') && d.text)
   // A two-week menu (James, 2026-12-20: "Allow a week 1 and 2 to the routine
   // so it flicks between eg beef steak one week and tuna steak the next"):
@@ -45,6 +56,7 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
   const menuWeeks: (1 | 2)[] = twoWeeks ? (thisWeek === 1 ? [1, 2] : [2, 1]) : [1]
   const [menuOpen, setMenuOpen] = useState(menuEmpty)
   const menuBox = useRef<HTMLElement>(null)
+  const shopBox = useRef<HTMLElement>(null)
   const openMenu = () => {
     setMenuOpen(true)
     // Once it is drawn open, so its whole height is there to go to.
@@ -60,11 +72,30 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
     [t.locale],
   )
 
+  // A day and a date: "Tonight" would be wrong by the time it is read.
+  const chatDay = (at: Date) => new Intl.DateTimeFormat(t.locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(at)
+  // Each change starts from what is kept now, not what was last drawn: leaving
+  // a box saves it in the same tap that presses the next button.
+  const changeNight = (at: Date) => (change: (m: Meal) => Meal) => void setNight(at, change(dinnerOn(useDinnerStore.getState().dinners, at).meal))
+  const changeMenu = (weekday: number, week: 1 | 2) => (change: (m: Meal) => Meal) =>
+    void setMenu(weekday, change(mealOf(useDinnerStore.getState().dinners.find((d) => d.id === menuId(weekday, week)))), week)
+
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className={phone ? 'bb-h1' : tabHeading}>{t('tab_routines')}</h1>
-        {!phone && <p className="text-sm text-slate-500">{t('dinner.intro')}</p>}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className={phone ? 'bb-h1' : tabHeading}>{t('tab_routines')}</h1>
+          {!phone && <p className="text-sm text-slate-500">{t('dinner.intro')}</p>}
+        </div>
+        <div className="u-chips" data-u-density="regular">
+          {/* The list is under ten nights of cards: a way straight to it. */}
+          {toBuy > 0 && (
+            <ActionChip aria-label={`${t('dinner.shopping')}: ${t.plural('dinner.to_buy', toBuy)}`} title={t('dinner.shopping')} onClick={() => shopBox.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>
+              <span aria-hidden>{'\u{1F6D2}'}</span> {toBuy}
+            </ActionChip>
+          )}
+          <CopyChip label={t('dinner.copy')} text={() => dinnersText(dinners, nights, t('routine.view_dinners'), chatDay)} />
+        </div>
       </div>
       {viewPicker}
       {/* The weekly menu's way in, in the hidden bar a pull down shows (James,
@@ -95,7 +126,7 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
                 <span className={`text-sm font-semibold ${i === 0 ? 'text-amber-300' : 'text-slate-200'}`}>{dayName(at, i)}</span>
                 <span className="text-xs text-slate-500">{dateLine(at)}</span>
                 {fromMenu && <span className="ml-auto text-[11px] text-slate-500">{twoWeeks ? t('dinner.from_week', { n: shown.week }) : t('dinner.from_menu')}</span>}
-                {shown.own && shown.menu && shown.text !== shown.menu && (
+                {shown.own && shown.menu && !sameMeal(shown.meal, shown.menuMeal) && (
                   <button
                     type="button"
                     className="ml-auto text-[11px] text-orange-300 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
@@ -105,18 +136,57 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
                   </button>
                 )}
               </div>
-              <DinnerField
-                value={shown.text}
+              <MealFields
+                meal={shown.meal}
                 label={`${dayName(at, i)} ${dateLine(at)}`}
                 placeholder={t('dinner.placeholder')}
                 muted={fromMenu}
-                onCommit={(text) => void setNight(at, text)}
+                onChange={changeNight(at)}
               />
             </li>
           )
         })}
       </ul>
       <ActionChip onClick={() => setExtra((n) => n + DINNER_MORE)}>{t('dinner.more')}</ActionChip>
+
+      <section ref={shopBox} aria-labelledby="bb-shopping" className="scroll-mt-20 rounded-2xl border border-slate-800 bg-slate-900/40 p-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <h2 id="bb-shopping" className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-slate-200">
+            <span>
+              <span aria-hidden>{'\u{1F6D2}'} </span>
+              {t('dinner.shopping')}
+            </span>
+            {shopping.length > 0 && (
+              <span className="text-xs font-normal text-slate-500">{toBuy ? t.plural('dinner.to_buy', toBuy) : t('dinner.all_bought')}</span>
+            )}
+          </h2>
+          {toBuy > 0 && <CopyChip label={t('dinner.copy_list')} text={() => shoppingText(shopping, t('dinner.shopping'))} />}
+        </div>
+        {shopping.length === 0 ? (
+          <p className="px-0.5 pt-1.5 text-sm text-slate-500">{t('dinner.shopping_empty')}</p>
+        ) : (
+          <ul className="mt-1">
+            {/* What is bought goes to the foot, still there to untick. */}
+            {[...shopping].sort((a, b) => Number(a.got) - Number(b.got)).map((x) => (
+              <li key={x.key}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={x.got}
+                  onClick={() => void setGot(x.nights, x.key, !x.got)}
+                  className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-1 py-1 text-left hover:bg-slate-800/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                >
+                  <Tick on={x.got} />
+                  <span className={`min-w-0 flex-1 break-words text-sm ${x.got ? 'text-slate-500 line-through' : 'text-slate-100'}`}>{x.text}</span>
+                  <span className="shrink-0 text-xs text-slate-500">
+                    {x.nights.map((at) => new Intl.DateTimeFormat(t.locale, x.nights.length > 1 ? { weekday: 'short' } : { weekday: 'short', day: 'numeric' }).format(at)).join(', ')}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section ref={menuBox} className="scroll-mt-20 rounded-2xl border border-slate-800 bg-slate-900/40 p-2">
         <h2 className="px-0.5">
@@ -160,13 +230,13 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
                 )}
                 <ul className="divide-y divide-slate-800/70">
                   {weekdays.map((d) => (
-                    <li key={d.n} className="flex items-center gap-2 px-1 py-1">
-                      <span className="w-24 shrink-0 text-sm text-slate-400">{d.name}</span>
-                      <DinnerField
-                        value={dinners.find((x) => x.id === menuId(d.n, week))?.text ?? ''}
+                    <li key={d.n} className="flex items-start gap-2 px-1 py-1">
+                      <span className="w-24 shrink-0 pt-2 text-sm text-slate-400">{d.name}</span>
+                      <MealFields
+                        meal={mealOf(dinners.find((x) => x.id === menuId(d.n, week)))}
                         label={twoWeeks ? `${t('dinner.week_n', { n: week })}: ${d.name}` : `${t('dinner.menu')}: ${d.name}`}
                         placeholder={t('dinner.menu_empty')}
-                        onCommit={(text) => void setMenu(d.n, text, week)}
+                        onChange={changeMenu(d.n, week)}
                         bare
                       />
                     </li>
@@ -181,16 +251,200 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
   )
 }
 
+/** Copies what `text` makes, and says so: on the chip, or the phone's own line. */
+function CopyChip({ label, text }: { label: string; text: () => string }) {
+  const t = useT()
+  const kit = usePhoneKit()
+  const say = useNativeNav((s) => s.say)
+  const [said, setSaid] = useState<string | null>(null)
+  useEffect(() => {
+    if (!said) return
+    const id = setTimeout(() => setSaid(null), 2000)
+    return () => clearTimeout(id)
+  }, [said])
+  return (
+    <ActionChip
+      onClick={() => {
+        const value = text()
+        const tell = (m: string) => (kit ? say(m) : setSaid(m))
+        if (!value) return tell(t('dinner.copy_none'))
+        void copyText(value).then((ok) => tell(ok ? t('notes.copied') : t('export.copy_failed')))
+      }}
+    >
+      <span aria-hidden>{'\u{1F4CB}'}</span> <span role="status">{said ?? label}</span>
+    </ActionChip>
+  )
+}
+
 /**
- * One dinner's line: typed into freely, kept when you leave it or press
- * Return. `muted`: it shows the menu's dinner, not one of its own.
+ * A dinner and what goes with it (James, 2027-01-02): the dinner's line, a
+ * line for each thing with it, and a button to add one. 🛒 at a line's end
+ * marks it to buy. A line rubbed out goes.
  */
-function DinnerField({ value, label, placeholder, muted = false, bare = false, onCommit }: {
-  value: string
+function MealFields({ meal, label, placeholder, muted = false, bare = false, onChange }: {
+  meal: Meal
   label: string
   placeholder: string
   muted?: boolean
   bare?: boolean
+  onChange: (change: (m: Meal) => Meal) => void
+}) {
+  const t = useT()
+  const [adding, setAdding] = useState(false)
+  const items = meal.items ?? []
+  // Another name is another thing to buy, so what was bought no longer is.
+  const named = <T extends { text: string; buy?: true; got?: true }>(x: T, text: string): T => ({ ...x, text, got: undefined })
+  const bought = <T extends { buy?: true; got?: true }>(x: T): T => ({ ...x, buy: x.buy ? undefined : true, got: undefined })
+  return (
+    <div className="min-w-0 flex-1">
+      <div className={`flex items-center gap-1 ${bare ? '' : 'mt-0.5'}`}>
+        <DinnerField value={meal.text} label={label} placeholder={placeholder} muted={muted} onCommit={(text) => onChange((m) => named(m, text))} />
+        {meal.text && <BuyButton name={meal.text} on={Boolean(meal.buy)} onClick={() => onChange(bought)} />}
+      </div>
+      {meal.text && (
+        <>
+          {items.length > 0 && (
+            <ul className="ml-2 border-l border-slate-800 pl-1.5">
+              {items.map((x) => (
+                <li key={x.id} className="flex items-center gap-1">
+                  <DinnerField
+                    value={x.text}
+                    label={t('dinner.with', { name: meal.text })}
+                    placeholder={t('dinner.item_placeholder')}
+                    muted={muted}
+                    small
+                    onCommit={(text) => onChange((m) => ({ ...m, items: m.items?.map((i) => (i.id === x.id ? named(i, text) : i)) }))}
+                  />
+                  <button
+                    type="button"
+                    aria-label={t('dinner.remove_item', { name: x.text })}
+                    title={t('dinner.remove_item', { name: x.text })}
+                    onClick={() => onChange((m) => ({ ...m, items: m.items?.filter((i) => i.id !== x.id) }))}
+                    className={`${lineButton} text-slate-500 hover:text-slate-200`}
+                  >
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+                      <path d="m4 4 8 8M12 4l-8 8" strokeLinecap="round" />
+                    </svg>
+                  </button>
+                  <BuyButton name={x.text} on={Boolean(x.buy)} onClick={() => onChange((m) => ({ ...m, items: m.items?.map((i) => (i.id === x.id ? bought(i) : i)) }))} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {adding ? (
+            <AddItemLine
+              label={t('dinner.with', { name: meal.text })}
+              placeholder={t('dinner.item_placeholder')}
+              onAdd={(text) => onChange((m) => ({ ...m, items: [...(m.items ?? []), { id: newId(), text }] }))}
+              onClose={() => setAdding(false)}
+            />
+          ) : (
+            items.length < DINNER_LIMITS.items && (
+              <button
+                type="button"
+                aria-label={t('dinner.add_item_to', { name: meal.text })}
+                // Mounted and focused inside the tap, so iOS raises the keyboard.
+                onClick={() => flushSync(() => setAdding(true))}
+                className="min-h-[32px] rounded-lg px-1 text-xs text-slate-500 hover:text-orange-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+              >
+                + {t('dinner.add_item')}
+              </button>
+            )
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+const lineButton = 'my-0.5 flex h-8 w-9 shrink-0 items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'
+
+/** 🛒 at the end of a line: on the shopping list, or not. */
+function BuyButton({ name, on, onClick }: { name: string; on: boolean; onClick: () => void }) {
+  const t = useT()
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={t('dinner.buy', { name })}
+      title={t('dinner.buy', { name })}
+      onClick={onClick}
+      className={`${lineButton} text-base transition ${on ? 'bg-orange-500/15 ring-1 ring-inset ring-orange-500/50' : 'opacity-40 grayscale hover:opacity-100'}`}
+    >
+      <span aria-hidden>{'\u{1F6D2}'}</span>
+    </button>
+  )
+}
+
+/** The box a new thing is typed into: Return adds it and waits for the next, leaving it adds and closes. */
+function AddItemLine({ label, placeholder, onAdd, onClose }: { label: string; placeholder: string; onAdd: (text: string) => void; onClose: () => void }) {
+  const box = useRef<HTMLInputElement>(null)
+  const [text, setText] = useState('')
+  useLayoutEffect(() => box.current?.focus(), [])
+  // As DinnerField: what was typed is kept when the box goes with no blur.
+  const live = useRef({ text, onAdd })
+  live.current = { text, onAdd }
+  const add = () => {
+    const value = live.current.text.trim()
+    live.current.text = ''
+    setText('')
+    if (value) live.current.onAdd(value)
+  }
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') add()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      add()
+    }
+  }, [])
+  return (
+    <div className="ml-2 border-l border-slate-800 pl-1.5">
+      <input
+        ref={box}
+        type="text"
+        value={text}
+        aria-label={label}
+        placeholder={placeholder}
+        enterKeyHint="next"
+        maxLength={DINNER_LIMITS.text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => {
+          add()
+          onClose()
+        }}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return
+          if (e.key === 'Enter') {
+            if (text.trim()) add()
+            else onClose()
+          }
+          if (e.key === 'Escape') {
+            live.current.text = ''
+            onClose()
+          }
+        }}
+        className={`${lineInput} text-base sm:text-sm`}
+      />
+    </div>
+  )
+}
+
+const lineInput = 'w-full min-w-0 rounded-lg bg-transparent px-1 py-1.5 text-slate-100 placeholder:text-slate-600 focus:bg-slate-800/60 focus:outline-none'
+
+/**
+ * One dinner's line: typed into freely, kept when you leave it or press
+ * Return. `muted`: it shows the menu's dinner, not one of its own.
+ */
+function DinnerField({ value, label, placeholder, muted = false, small = false, onCommit }: {
+  value: string
+  label: string
+  placeholder: string
+  muted?: boolean
+  /** Something with a dinner: a softer line than the dinner's own. */
+  small?: boolean
   onCommit: (text: string) => void
 }) {
   const [draft, setDraft] = useState(value)
@@ -232,7 +486,7 @@ function DinnerField({ value, label, placeholder, muted = false, bare = false, o
       aria-label={label}
       placeholder={placeholder}
       enterKeyHint="done"
-      maxLength={300}
+      maxLength={DINNER_LIMITS.text}
       onFocus={() => setEditing(true)}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
@@ -244,9 +498,7 @@ function DinnerField({ value, label, placeholder, muted = false, bare = false, o
           ;(e.target as HTMLInputElement).blur()
         }
       }}
-      className={`w-full min-w-0 rounded-lg bg-transparent px-1 py-1.5 text-base text-slate-100 placeholder:text-slate-600 focus:bg-slate-800/60 focus:outline-none sm:text-sm ${
-        bare ? '' : 'mt-0.5'
-      } ${muted && !editing ? 'italic text-slate-400' : ''}`}
+      className={`${lineInput} text-base sm:text-sm ${small ? 'py-1 text-slate-300' : ''} ${muted && !editing ? 'italic text-slate-400' : ''}`}
     />
   )
 }
