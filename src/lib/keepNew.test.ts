@@ -23,7 +23,7 @@ describe('an older phone build saving the online copy', () => {
   })
 
   it('keeps what goes with a dinner, and its shopping marks', () => {
-    const night = { id: 'night:2027-01-02', text: 'Burgers', buy: true as const, items: [{ id: 'i', text: 'Sweetcorn', buy: true as const }], updatedAt: 3 }
+    const night = { id: 'night:2027-01-02', text: 'Burgers', buy: true as const, items: [{ id: 'i', text: 'Sweetcorn', buy: true as const }], more: [{ id: 'm', text: 'Soup' }], updatedAt: 3 }
     expect(keepMeals([{ id: night.id, text: 'Burgers', updatedAt: 3 }], [night])).toEqual([night])
     expect(keepMeals([{ id: night.id, text: 'Pizza', updatedAt: 4 }], [night])[0]).not.toHaveProperty('items')
   })

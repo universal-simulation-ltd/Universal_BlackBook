@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 import { loadDinners, saveDinners } from '../lib/store'
-import { mealOf, menuId, mondayOf, nightId, nightKey, pruneDinners, rotaStart, ROTA_ID, withGot, withMeal, type Dinner, type Meal } from '../lib/dinners'
+import { mealOf, menuId, mondayOf, nightId, nightKey, pruneDinners, rotaStart, ROTA_ID, withEntry, withGot, withMeal, withoutMeals, dinnerOn, type Dinner, type Meal } from '../lib/dinners'
+
+/** A day emptied, and the entry it had. */
+export interface Cleared {
+  id: string
+  was: Dinner | null
+}
 
 /**
  * The Routines tab's Dinners (lib/dinners.ts): the repeating menu and each
@@ -21,6 +27,10 @@ interface DinnerState {
   setNight: (at: Date, meal: Meal) => Promise<void>
   /** A line of the shopping list ticked or unticked, on each of its nights. */
   setGot: (nights: Date[], key: string, got: boolean) => Promise<void>
+  /** A day of the plan, or of the menu, emptied. What it was, for `putBack`. */
+  clearDay: (at: Date) => Promise<Cleared>
+  clearMenu: (weekday: number, week?: 1 | 2) => Promise<Cleared>
+  putBack: (cleared: Cleared) => Promise<void>
   /** That night goes back to the menu's dinner. */
   backToMenu: (at: Date) => Promise<void>
   /** The vault's or a backup file's copy (or a merge of it) becomes this device's. */
@@ -35,6 +45,12 @@ export const useDinnerStore = create<DinnerState>((set, get) => {
   /** Kept only when it is a change. */
   const change = async (next: Dinner[]) => {
     if (next !== get().dinners) await commit(next)
+  }
+
+  const clear = async (id: string, menu: Meal): Promise<Cleared> => {
+    const list = get().dinners
+    await change(withoutMeals(list, id, menu, Date.now()))
+    return { id, was: list.find((d) => d.id === id) ?? null }
   }
 
   return {
@@ -79,6 +95,10 @@ export const useDinnerStore = create<DinnerState>((set, get) => {
 
     setNight: (at, meal) => change(withMeal(get().dinners, nightId(at), meal, Date.now())),
     setGot: (nights, key, got) => change(withGot(get().dinners, nights, key, got, Date.now())),
+
+    clearDay: (at) => clear(nightId(at), dinnerOn(get().dinners, at).menuMeal),
+    clearMenu: (weekday, week = 1) => clear(menuId(weekday, week), { text: '' }),
+    putBack: ({ id, was }) => change(withEntry(get().dinners, id, was, Date.now())),
 
     backToMenu: async (at) => {
       const id = nightId(at)

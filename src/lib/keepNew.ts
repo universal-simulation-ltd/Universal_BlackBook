@@ -22,5 +22,5 @@ function keepFields<T extends { id: string; updatedAt: number }>(online: T[], he
 /** A to-do's kind and its values. */
 export const keepKinds = (online: Todo[], here: Todo[]) => keepFields(online, here, ['templateId', 'fields'])
 
-/** What goes with a dinner, and its shopping marks. */
-export const keepMeals = (online: Dinner[], here: Dinner[]) => keepFields(online, here, ['items', 'buy', 'got'])
+/** What goes with a dinner, its shopping marks, and the day's other meals. */
+export const keepMeals = (online: Dinner[], here: Dinner[]) => keepFields(online, here, ['items', 'buy', 'got', 'more'])

@@ -261,17 +261,24 @@ Later. The marks are stored as `urgent` / `important` on the to-do, so they sync
 and go in the backup file (which, until this change, also dropped Renew daily:
 fixed with it).
 
-## Dinners
+## Meals
 
-Routines ▸ **Dinners**: what is for dinner each night, filled in from a weekly
-menu. Since 2027-01-02 (James) a meal takes **items** of its own (sweetcorn with
-the burgers), on a night or in the weekly menu, and 🛒 beside a meal or an item
-marks it to buy. Everything marked is in the **Shopping list** under the nights,
-to tick off as it is bought; a tick belongs to that night, never to the weekly
-menu. **Copy dinners** and **Copy shopping list** put them on the clipboard with
-WhatsApp's `*bold*`; the copied list leaves out what is ticked. `lib/dinners.ts`.
-A phone build older than this drops items and 🛒 marks when it saves; they are
-put back the same way (`lib/keepNew.ts`).
+Routines ▸ **Meals** (Dinners until 2027-01-02, and still `dinners` in the code,
+the vault and saved defaults): what there is to eat each day, filled in from a
+weekly menu. A meal takes **items** of its own (sweetcorn with the burgers), on a
+day or in the weekly menu, and 🛒 beside a meal or an item marks it to buy.
+Everything marked is in the **Shopping list** under the days, to tick off as it
+is bought; a tick belongs to that day, never to the weekly menu. **Copy meals**
+and **Copy shopping list** put them on the clipboard with WhatsApp's `*bold*`;
+the copied list leaves out what is ticked. `lib/dinners.ts`.
+
+**Swipe a day** that has something on it (a menu day too): left to **Clear** it,
+with Undo, right to **Add meal**. On the website both are buttons on the day. A
+cleared day stays empty even when the menu has something; **Use the menu** brings
+that back. A day's other meals are its entry's `more`, never ids of their own.
+
+A phone build older than this drops items, 🛒 marks and a day's other meals when
+it saves; they are put back the same way (`lib/keepNew.ts`).
 
 ## Notes
 

@@ -1,21 +1,22 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Pair } from '@unisim/sdk'
 import { ActionChip } from './SuiteChips'
-import { Tick } from './TodoView'
+import { actionSwipe, removeSwipe, SwipeGroup, SwipeItem, UndoBar, useUndo } from './SwipeActions'
+import { opaqueTint, Tick } from './TodoView'
 import { copyText } from '../lib/clipboard'
 import { newId } from '../lib/id'
 import { usePhoneKit } from '../native/kit'
 import { useNativeNav } from '../native/nav'
 import { PullBar } from './ListSearch'
 import { phoneScreens } from '../native/shell'
-import { useDinnerStore } from '../stores/dinnerStore'
-import { DINNER_LIMITS, DINNER_MORE, DINNER_NIGHTS, dinnerOn, dinnersText, mealOf, menuId, nightsFrom, rotaStart, sameMeal, shoppingList, shoppingText, weekOf, type Meal } from '../lib/dinners'
+import { useDinnerStore, type Cleared } from '../stores/dinnerStore'
+import { DINNER_LIMITS, DINNER_MORE, DINNER_NIGHTS, dinnerOn, dinnersText, mealOf, mealsOf, menuId, nightId, nightsFrom, rotaStart, sameMeal, shoppingList, shoppingText, weekOf, withOneMeal, type Meal, type OneMeal } from '../lib/dinners'
 import { useT } from '../i18n'
 import { tabHeading } from './ui'
 
 /**
- * Routines ▸ View ▸ Dinners (James, 2026-12-20: "Dinners, which is planning
+ * Routines ▸ View ▸ Meals, called Dinners until 2027-01-02 (James, 2026-12-20: "Dinners, which is planning
  * your dinners for each night of the week ... Next 10 days with option for a
  * routine menu (repeating) that provides the template for new days (some days
  * could be empty) but can still be easily changed. Allow users to schedule
@@ -27,6 +28,10 @@ import { tabHeading } from './ui'
  * faded and dashed, as plans not yet near. The shopping list (everything
  * marked to buy on the nights shown, James 2027-01-02) and the weekly menu sit
  * under them.
+ *
+ * A day, or a menu day, with something on it swipes (James, 2027-01-02): left
+ * to Clear it, with Undo, and right to add another meal to it. On the website
+ * both are buttons on the day.
  */
 export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
   const t = useT()
@@ -38,6 +43,12 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
   const swapWeeks = useDinnerStore((s) => s.swapWeeks)
   const backToMenu = useDinnerStore((s) => s.backToMenu)
   const setGot = useDinnerStore((s) => s.setGot)
+  const clearDay = useDinnerStore((s) => s.clearDay)
+  const clearMenu = useDinnerStore((s) => s.clearMenu)
+  const putBack = useDinnerStore((s) => s.putBack)
+  const undo = useUndo<Cleared & { name: string }>((x) => putBack(x))
+  // The day whose box for another meal is open.
+  const [addingTo, setAddingTo] = useState<string | null>(null)
   const phone = phoneScreens()
   useEffect(() => {
     void init()
@@ -80,6 +91,33 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
   const changeMenu = (weekday: number, week: 1 | 2) => (change: (m: Meal) => Meal) =>
     void setMenu(weekday, change(mealOf(useDinnerStore.getState().dinners.find((d) => d.id === menuId(weekday, week)))), week)
 
+  const clear = (name: string, run: () => Promise<Cleared>) => {
+    // A box being typed in is kept first, so leaving it later cannot bring the day back.
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    setAddingTo(null)
+    void run().then((was) => undo.deleted({ ...was, name }))
+  }
+  /** What a day can do once there is something on it: its swipes, and the same as buttons. */
+  const dayActions = (key: string, name: string, meal: Meal, run: () => Promise<Cleared>) => {
+    if (!meal.text) return null
+    const room = (meal.more?.length ?? 0) < DINNER_LIMITS.more
+    // Mounted and focused inside the tap, so iOS raises the keyboard.
+    const add = { text: t('dinner.add_meal'), label: t('dinner.add_meal_to', { day: name }), onClick: () => flushSync(() => setAddingTo(key)) }
+    const wipe = { text: t('c.clear'), label: t('dinner.clear_day', { day: name }), onClick: () => clear(name, run) }
+    return {
+      left: room ? actionSwipe('add', add.text, add.label, add.onClick) : undefined,
+      right: removeSwipe('leave', wipe.text, wipe.label, wipe.onClick),
+      list: room ? [add, wipe] : [wipe],
+    }
+  }
+  const dayButtons = (actions: ReturnType<typeof dayActions>) =>
+    !phone &&
+    actions?.list.map((a) => (
+      <button key={a.label} type="button" aria-label={a.label} title={a.label} onClick={a.onClick} className={dayButton}>
+        {a.text}
+      </button>
+    ))
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -106,14 +144,20 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
         </ActionChip>
       </PullBar>
 
-      <ul className="space-y-2">
+      <SwipeGroup>
+      {/* Solid behind the tinted cards, or a swiped day's button shows through. */}
+      <ul className="bb-solidfront space-y-2" style={{ '--bb-front': 'var(--color-slate-950)', '--bb-front-r': '1rem' } as CSSProperties}>
         {nights.map((at, i) => {
           const shown = dinnerOn(dinners, at)
           const ahead = i >= DINNER_NIGHTS
           const fromMenu = !shown.own && Boolean(shown.text)
+          const key = nightId(at)
+          const name = `${dayName(at, i)} ${dateLine(at)}`
+          const actions = dayActions(key, name, shown.meal, () => clearDay(at))
           return (
-            <li
-              key={at.getTime()}
+            <li key={key}>
+            <SwipeItem id={key} left={actions?.left} right={actions?.right} focus={phone ? actions?.list : undefined}>
+            <div
               className={`rounded-2xl border p-2.5 transition-opacity focus-within:opacity-100 ${
                 ahead
                   ? 'border-dashed border-slate-700 bg-slate-900/20 opacity-60'
@@ -125,28 +169,36 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
               <div className="flex items-baseline gap-2 px-0.5">
                 <span className={`text-sm font-semibold ${i === 0 ? 'text-amber-300' : 'text-slate-200'}`}>{dayName(at, i)}</span>
                 <span className="text-xs text-slate-500">{dateLine(at)}</span>
-                {fromMenu && <span className="ml-auto text-[11px] text-slate-500">{twoWeeks ? t('dinner.from_week', { n: shown.week }) : t('dinner.from_menu')}</span>}
+                <span className="ml-auto flex items-baseline gap-3">
+                {fromMenu && <span className="text-[11px] text-slate-500">{twoWeeks ? t('dinner.from_week', { n: shown.week }) : t('dinner.from_menu')}</span>}
                 {shown.own && shown.menu && !sameMeal(shown.meal, shown.menuMeal) && (
                   <button
                     type="button"
-                    className="ml-auto text-[11px] text-orange-300 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                    className="text-[11px] text-orange-300 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
                     onClick={() => void backToMenu(at)}
                   >
                     {t('dinner.use_menu')}
                   </button>
                 )}
+                {dayButtons(actions)}
+                </span>
               </div>
-              <MealFields
-                meal={shown.meal}
-                label={`${dayName(at, i)} ${dateLine(at)}`}
+              <DayMeals
+                day={shown.meal}
+                label={name}
                 placeholder={t('dinner.placeholder')}
                 muted={fromMenu}
+                adding={addingTo === key}
+                onAdded={() => setAddingTo(null)}
                 onChange={changeNight(at)}
               />
+            </div>
+            </SwipeItem>
             </li>
           )
         })}
       </ul>
+      </SwipeGroup>
       <ActionChip onClick={() => setExtra((n) => n + DINNER_MORE)}>{t('dinner.more')}</ActionChip>
 
       <section ref={shopBox} aria-labelledby="bb-shopping" className="scroll-mt-20 rounded-2xl border border-slate-800 bg-slate-900/40 p-2.5">
@@ -220,6 +272,7 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
               />
               {twoWeeks && <ActionChip onClick={() => void swapWeeks()}>{t('dinner.swap')}</ActionChip>}
             </div>
+            <SwipeGroup>
             {menuWeeks.map((week, i) => (
               <div key={week}>
                 {twoWeeks && (
@@ -228,25 +281,42 @@ export function DinnersView({ viewPicker }: { viewPicker: ReactNode }) {
                     <span className="font-normal text-slate-500"> · {i === 0 ? t('dinner.this_week') : t('dinner.next_week')}</span>
                   </p>
                 )}
-                <ul className="divide-y divide-slate-800/70">
-                  {weekdays.map((d) => (
-                    <li key={d.n} className="flex items-start gap-2 px-1 py-1">
-                      <span className="w-24 shrink-0 pt-2 text-sm text-slate-400">{d.name}</span>
-                      <MealFields
-                        meal={mealOf(dinners.find((x) => x.id === menuId(d.n, week)))}
-                        label={twoWeeks ? `${t('dinner.week_n', { n: week })}: ${d.name}` : `${t('dinner.menu')}: ${d.name}`}
-                        placeholder={t('dinner.menu_empty')}
-                        onChange={changeMenu(d.n, week)}
-                        bare
-                      />
-                    </li>
-                  ))}
+                <ul className="bb-solidfront divide-y divide-slate-800/70" style={{ '--bb-front': opaqueTint('bg-slate-900/40') } as CSSProperties}>
+                  {weekdays.map((d) => {
+                    const meal = mealOf(dinners.find((x) => x.id === menuId(d.n, week)))
+                    const name = twoWeeks ? `${t('dinner.week_n', { n: week })}: ${d.name}` : `${t('dinner.menu')}: ${d.name}`
+                    const key = menuId(d.n, week)
+                    const actions = dayActions(key, name, meal, () => clearMenu(d.n, week))
+                    return (
+                      <li key={d.n}>
+                        <SwipeItem id={key} left={actions?.left} right={actions?.right} focus={phone ? actions?.list : undefined}>
+                          <div className="flex items-start gap-2 px-1 py-1">
+                            <span className="w-24 shrink-0 pt-2 text-sm text-slate-400">
+                              {d.name}
+                              <span className="flex gap-3">{dayButtons(actions)}</span>
+                            </span>
+                            <DayMeals
+                              day={meal}
+                              label={name}
+                              placeholder={t('dinner.menu_empty')}
+                              adding={addingTo === key}
+                              onAdded={() => setAddingTo(null)}
+                              onChange={changeMenu(d.n, week)}
+                              bare
+                            />
+                          </div>
+                        </SwipeItem>
+                      </li>
+                    )
+                  })}
                 </ul>
               </div>
             ))}
+            </SwipeGroup>
           </div>
         )}
       </section>
+      {undo.item && <UndoBar title="" text={t('dinner.cleared', { day: undo.item.name })} undo={undo} />}
     </div>
   )
 }
@@ -276,18 +346,63 @@ function CopyChip({ label, text }: { label: string; text: () => string }) {
   )
 }
 
+const dayButton =
+  'text-[11px] font-normal text-slate-500 underline-offset-2 hover:text-orange-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400'
+
+/** A day's meals, one under the other, and the box another is typed into. */
+function DayMeals({ day, label, placeholder, muted, bare, adding, onAdded, onChange }: {
+  day: Meal
+  label: string
+  placeholder: string
+  muted?: boolean
+  bare?: boolean
+  adding: boolean
+  onAdded: () => void
+  onChange: (change: (m: Meal) => Meal) => void
+}) {
+  const t = useT()
+  const meals = mealsOf(day)
+  return (
+    <div className="min-w-0 flex-1">
+      {(meals.length ? meals : [day]).map((m: OneMeal & { id?: string }, i) => (
+        <div key={m.id ?? 'first'} className={i > 0 ? 'mt-1 border-t border-slate-800/70 pt-1' : ''}>
+          <MealFields
+            meal={m}
+            label={i > 0 ? `${label}, ${i + 1}` : label}
+            placeholder={placeholder}
+            muted={muted}
+            bare={bare}
+            onChange={(change) => onChange((d) => withOneMeal(d, m.id, change))}
+          />
+        </div>
+      ))}
+      {adding && (
+        <div className="mt-1 border-t border-slate-800/70 pt-1">
+          <AddItemLine
+            once
+            label={t('dinner.add_meal_to', { day: label })}
+            placeholder={t('dinner.meal_placeholder')}
+            onAdd={(text) => onChange((d) => (d.text ? { ...d, more: [...(d.more ?? []), { id: newId(), text }] } : { text }))}
+            onClose={onAdded}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
 /**
  * A dinner and what goes with it (James, 2027-01-02): the dinner's line, a
  * line for each thing with it, and a button to add one. 🛒 at a line's end
  * marks it to buy. A line rubbed out goes.
  */
 function MealFields({ meal, label, placeholder, muted = false, bare = false, onChange }: {
-  meal: Meal
+  meal: OneMeal
   label: string
   placeholder: string
   muted?: boolean
   bare?: boolean
-  onChange: (change: (m: Meal) => Meal) => void
+  onChange: (change: (m: OneMeal) => OneMeal) => void
 }) {
   const t = useT()
   const [adding, setAdding] = useState(false)
@@ -376,8 +491,11 @@ function BuyButton({ name, on, onClick }: { name: string; on: boolean; onClick: 
   )
 }
 
-/** The box a new thing is typed into: Return adds it and waits for the next, leaving it adds and closes. */
-function AddItemLine({ label, placeholder, onAdd, onClose }: { label: string; placeholder: string; onAdd: (text: string) => void; onClose: () => void }) {
+/**
+ * The box a new thing is typed into: Return adds it and waits for the next
+ * (`once`: adds it and closes, for a meal), leaving it adds and closes.
+ */
+function AddItemLine({ label, placeholder, once = false, onAdd, onClose }: { label: string; placeholder: string; once?: boolean; onAdd: (text: string) => void; onClose: () => void }) {
   const box = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
   useLayoutEffect(() => box.current?.focus(), [])
@@ -401,14 +519,14 @@ function AddItemLine({ label, placeholder, onAdd, onClose }: { label: string; pl
     }
   }, [])
   return (
-    <div className="ml-2 border-l border-slate-800 pl-1.5">
+    <div className={once ? '' : 'ml-2 border-l border-slate-800 pl-1.5'}>
       <input
         ref={box}
         type="text"
         value={text}
         aria-label={label}
         placeholder={placeholder}
-        enterKeyHint="next"
+        enterKeyHint={once ? 'done' : 'next'}
         maxLength={DINNER_LIMITS.text}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => {
@@ -419,7 +537,7 @@ function AddItemLine({ label, placeholder, onAdd, onClose }: { label: string; pl
           if (e.nativeEvent.isComposing) return
           if (e.key === 'Enter') {
             if (text.trim()) add()
-            else onClose()
+            if (once || !text.trim()) onClose()
           }
           if (e.key === 'Escape') {
             live.current.text = ''

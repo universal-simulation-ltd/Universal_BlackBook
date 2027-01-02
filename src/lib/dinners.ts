@@ -28,6 +28,12 @@
  * something there marks it `got` on each night it is for. Any change to a
  * night showing the menu's dinner gives that night its own copy, so a tick
  * never reaches the menu, which comes round again next week.
+ *
+ * On screen they are Meals since later that day (James: "rename as meals and
+ * be able to have multiple meals in a day"); the names here and in the vault
+ * stay, as older builds and saved defaults read them. A day's other meals are
+ * its entry's `more`. ⚠️ Never an id of their own: an older build drops an id
+ * it does not know, and the merge would take that for a deletion.
  */
 export interface DinnerItem {
   id: string
@@ -39,11 +45,16 @@ export interface DinnerItem {
 }
 
 /** What is eaten: the dinner, what goes with it, and the shopping marks. */
-export interface Meal {
+export interface OneMeal {
   text: string
   buy?: true
   got?: true
   items?: DinnerItem[]
+}
+
+/** A day's first meal, and any others after it, in the order they were added. */
+export interface Meal extends OneMeal {
+  more?: (OneMeal & { id: string })[]
 }
 
 export interface Dinner extends Meal {
@@ -51,7 +62,7 @@ export interface Dinner extends Meal {
   updatedAt: number
 }
 
-export const DINNER_LIMITS = { entries: 1_000, text: 300, items: 30 }
+export const DINNER_LIMITS = { entries: 1_000, text: 300, items: 30, more: 7 }
 /** Nights on show from tonight, before "Plan further ahead". */
 export const DINNER_NIGHTS = 10
 /** Each "Plan further ahead" shows this many more. */
@@ -105,8 +116,33 @@ export function weekOf(dinners: Dinner[], at: Date): 1 | 2 {
 /** One line, no doubled spaces, no longer than a dinner may be. */
 export const cleanDinner = (text: string) => text.trim().replace(/\s+/g, ' ').slice(0, DINNER_LIMITS.text)
 
-/** The meal in an entry (or anything like one), with nothing empty kept: no name, no meal. */
+/**
+ * The meals in an entry (or anything like one), with nothing empty kept: no
+ * name, no meal. The first one rubbed out, the next takes its place.
+ */
 export function mealOf(from: Partial<Meal> | undefined): Meal {
+  const first = oneMeal(from)
+  const more = (from?.more ?? []).map((m) => ({ id: m.id, ...oneMeal(m) })).filter((m) => m.text).slice(0, DINNER_LIMITS.more)
+  if (first.text) return { ...first, ...(more.length ? { more } : {}) }
+  if (!more.length) return { text: '' }
+  const { id: _id, ...next } = more[0]
+  void _id
+  return { ...next, ...(more.length > 1 ? { more: more.slice(1) } : {}) }
+}
+
+/** Each meal of a day, the first with no id. */
+export function mealsOf({ more, ...first }: Meal): (OneMeal & { id?: string })[] {
+  return first.text ? [first, ...(more ?? [])] : []
+}
+
+/** The day with one of its meals changed: the first (no id), or one after it. */
+export function withOneMeal(day: Meal, id: string | undefined, change: (m: OneMeal) => OneMeal): Meal {
+  if (id) return { ...day, more: day.more?.map((m) => (m.id === id ? { ...change(m), id } : m)) }
+  const { more, ...first } = day
+  return { ...change(first), ...(more ? { more } : {}) }
+}
+
+function oneMeal(from: Partial<OneMeal> | undefined): OneMeal {
   const text = cleanDinner(from?.text ?? '')
   if (!text) return { text: '' }
   const items = (from?.items ?? [])
@@ -121,7 +157,7 @@ const marks = (x: { buy?: boolean; got?: boolean } | undefined): { buy?: true; g
 
 /** The same dinner, with the same things and the same ones to buy. What is bought already is not a difference. */
 export function sameMeal(a: Meal, b: Meal): boolean {
-  const key = (m: Meal) => JSON.stringify([m.text, Boolean(m.buy), (m.items ?? []).map((i) => [i.text, Boolean(i.buy)])])
+  const key = (day: Meal) => JSON.stringify(mealsOf(day).map((m) => [m.text, Boolean(m.buy), (m.items ?? []).map((i) => [i.text, Boolean(i.buy)])]))
   return key(a) === key(b)
 }
 
@@ -149,6 +185,22 @@ export function withMeal(dinners: Dinner[], id: string, next: Meal, now: number)
   return was ? dinners.map((d) => (d.id === id ? entry : d)) : [...dinners, entry]
 }
 
+/**
+ * A day cleared (James, 2027-01-02: "a clear button to remove any info
+ * added"): it has nothing on it, whatever the menu says. With nothing in the
+ * menu for it either, it is as if never planned.
+ */
+export function withoutMeals(dinners: Dinner[], id: string, menu: Meal, now: number): Dinner[] {
+  if (id.startsWith('night:') && menu.text) return withMeal(dinners, id, { text: '' }, now)
+  return dinners.some((d) => d.id === id) ? dinners.filter((d) => d.id !== id) : dinners
+}
+
+/** One entry put back as it was (Undo), or gone again if there was none. */
+export function withEntry(dinners: Dinner[], id: string, was: Dinner | null, now: number): Dinner[] {
+  const rest = dinners.filter((d) => d.id !== id)
+  return was ? [...rest, { ...was, updatedAt: now }] : rest
+}
+
 /** One thing to buy, for every night on show that needs it. */
 export interface ShoppingLine {
   key: string
@@ -165,7 +217,7 @@ export function shoppingList(dinners: Dinner[], nights: Date[]): ShoppingLine[] 
   const out = new Map<string, ShoppingLine>()
   for (const at of nights) {
     const { meal } = dinnerOn(dinners, at)
-    for (const x of [meal, ...(meal.items ?? [])]) {
+    for (const x of mealsOf(meal).flatMap((m) => [m, ...(m.items ?? [])])) {
       if (!x.buy || !x.text) continue
       const key = shoppingKey(x.text)
       const line = out.get(key)
@@ -190,7 +242,8 @@ export function withGot(dinners: Dinner[], nights: Date[], key: string, got: boo
       void _g
       return (got ? { ...rest, got: true } : rest) as T
     }
-    const next: Meal = { ...tick(meal), ...(meal.items ? { items: meal.items.map(tick) } : {}) }
+    const tickAll = <T extends OneMeal>(m: T): T => ({ ...tick(m), ...(m.items ? { items: m.items.map(tick) } : {}) })
+    const next: Meal = { ...tickAll(meal), ...(meal.more ? { more: meal.more.map(tickAll) } : {}) }
     if (JSON.stringify(next) !== JSON.stringify(meal)) out = withMeal(out, nightId(at), next, now)
   }
   return out
@@ -199,12 +252,15 @@ export function withGot(dinners: Dinner[], nights: Date[], key: string, got: boo
 /**
  * The plan as a message to paste into a chat (James, 2027-01-02: "so I can
  * copy it into a WhatsApp chat"): a line a night, the ones with nothing
- * planned left out. `*…*` is WhatsApp's bold.
+ * planned left out; a day of several meals has a line for each under it.
+ * `*…*` is WhatsApp's bold.
  */
 export function dinnersText(dinners: Dinner[], nights: Date[], heading: string, day: (at: Date) => string): string {
   const rows = nights.flatMap((at) => {
     const { meal } = dinnerOn(dinners, at)
-    return meal.text ? [`*${day(at)}:* ${[meal.text, ...(meal.items ?? []).map((i) => i.text)].join(', ')}`] : []
+    const lines = mealsOf(meal).map((m) => [m.text, ...(m.items ?? []).map((i) => i.text)].join(', '))
+    if (lines.length < 2) return lines.map((l) => `*${day(at)}:* ${l}`)
+    return [`*${day(at)}:*`, ...lines.map((l) => `- ${l}`)]
   })
   return rows.length ? [`*${heading}*`, ...rows].join('\n') : ''
 }
@@ -222,7 +278,28 @@ function toDinner(raw: unknown): Dinner | null {
   if (typeof r.text !== 'string') return null
   const updatedAt = typeof r.updatedAt === 'number' && Number.isFinite(r.updatedAt) ? r.updatedAt : 0
   const items = toItems(r.items)
-  return { id: r.id, text: r.text.slice(0, DINNER_LIMITS.text), ...marks({ buy: r.buy === true, got: r.got === true }), ...(items.length ? { items } : {}), updatedAt }
+  const more = toMore(r.more)
+  return {
+    id: r.id,
+    text: r.text.slice(0, DINNER_LIMITS.text),
+    ...marks({ buy: r.buy === true, got: r.got === true }),
+    ...(items.length ? { items } : {}),
+    ...(more.length ? { more } : {}),
+    updatedAt,
+  }
+}
+
+function toMore(raw: unknown): NonNullable<Meal['more']> {
+  if (!Array.isArray(raw)) return []
+  const out: NonNullable<Meal['more']> = []
+  // Each is read as an item is, and then for what goes with it.
+  for (const v of raw.slice(0, DINNER_LIMITS.more)) {
+    const [m] = toItems([v])
+    if (!m || out.some((x) => x.id === m.id)) continue
+    const items = toItems((v as Record<string, unknown>).items)
+    out.push({ ...m, ...(items.length ? { items } : {}) })
+  }
+  return out
 }
 
 function toItems(raw: unknown): DinnerItem[] {

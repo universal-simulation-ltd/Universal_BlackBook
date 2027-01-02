@@ -6,7 +6,7 @@ import { ActionChip } from './SuiteChips'
 import { phoneScreens } from '../native/shell'
 import { isDone, type Routine } from '../lib/routines'
 import { readSchedule, timeOf, timeText, weekdayName, weekPlan, type DayPlan } from '../lib/schedule'
-import { dinnerOn, isoWeekday, mondayOf, nightKey } from '../lib/dinners'
+import { dinnerOn, isoWeekday, mealsOf, mondayOf, nightKey } from '../lib/dinners'
 import { useRoutineStore } from '../stores/routineStore'
 import { useDinnerStore } from '../stores/dinnerStore'
 import { useTodoStore } from '../stores/todoStore'
@@ -71,7 +71,7 @@ export function ScheduleView({ viewPicker }: { viewPicker: ReactNode }) {
     const seek = typed ? '' : q
     const shown = list.filter((r) => r.title.toLowerCase().includes(seek))
     const dueShown = due.filter((x) => x.title.toLowerCase().includes(seek))
-    const dinner = dinnerOn(dinners, date).text
+    const dinner = mealsOf(dinnerOn(dinners, date).meal).map((m) => m.text).join(', ')
     const dinnerShown = dinner && dinner.toLowerCase().includes(seek) ? dinner : ''
     const name = weekdayName(n, t.locale, 'long')
     return (

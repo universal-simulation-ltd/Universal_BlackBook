@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dinnerOn, dinnersText, isoWeekday, mealOf, mergeDinners, nightId, nightKey, nightsFrom, pruneDinners, sameMeal, shoppingList, shoppingText, toDinners, weekOf, withGot, withMeal, type Dinner } from './dinners'
+import { dinnerOn, dinnersText, isoWeekday, mealOf, mealsOf, mergeDinners, nightId, nightKey, nightsFrom, pruneDinners, sameMeal, shoppingList, shoppingText, toDinners, weekOf, withEntry, withGot, withMeal, withOneMeal, withoutMeals, type Dinner } from './dinners'
 
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d)
 
@@ -111,5 +111,47 @@ describe('what goes with a dinner, and the shopping list', () => {
     expect(dinnersText([menu], nights, 'Dinners', nightKey)).toBe('*Dinners*\n*2026-12-21:* Burgers, Sweetcorn\n*2026-12-28:* Burgers, Sweetcorn')
     expect(shoppingText(shoppingList([menu], nights), 'Shopping list')).toBe('*Shopping list*\n- Sweetcorn')
     expect(shoppingText(shoppingList(withGot([menu], [mon], 'sweetcorn', true, 2), [mon]), 'Shopping list')).toBe('')
+  })
+})
+
+describe('several meals in a day, and a day cleared', () => {
+  const sat = at(2027, 1, 2)
+  const id = nightId(sat)
+  const soup = { id: 'm1', text: 'Soup', buy: true as const }
+  const day: Dinner = { id, text: 'Burgers', items: [{ id: 'i', text: 'Sweetcorn', buy: true }], more: [soup], updatedAt: 1 }
+
+  it('reads them safely, and writes a day of one meal as before', () => {
+    expect(toDinners([{ ...day, more: [soup, { id: 'm1', text: 'Twice' }, { id: 'm2', text: ' ' }, 'junk'] }])).toEqual([day])
+    expect(JSON.stringify(mealOf({ text: 'Fish', more: [] }))).toBe('{"text":"Fish"}')
+  })
+
+  it('keeps the others when one is changed, and the next takes the place of a first rubbed out', () => {
+    expect(mealOf(withOneMeal(mealOf(day), undefined, (m) => ({ ...m, text: 'Pie' }))).more).toEqual([soup])
+    expect(mealOf(withOneMeal(mealOf(day), 'm1', (m) => ({ ...m, text: 'Salad' }))).more?.[0].text).toBe('Salad')
+    const left = mealOf(withOneMeal(mealOf(day), undefined, (m) => ({ ...m, text: '' })))
+    expect(left).toEqual({ text: 'Soup', buy: true })
+  })
+
+  it('shops for, ticks and copies every meal', () => {
+    expect(shoppingList([day], [sat]).map((x) => x.text)).toEqual(['Sweetcorn', 'Soup'])
+    const ticked = withGot([day], [sat], 'soup', true, 2)
+    expect(ticked[0].more?.[0].got).toBe(true)
+    expect(ticked[0].items?.[0].got).toBeUndefined()
+    expect(dinnersText([day], [sat], 'Meals', () => 'Sat')).toBe('*Meals*\n*Sat:*\n- Burgers, Sweetcorn\n- Soup')
+  })
+
+  it('tells a day apart from its menu by every meal', () => {
+    expect(sameMeal(mealOf(day), mealOf({ ...day, more: undefined }))).toBe(false)
+  })
+
+  it('cleared is empty whatever the menu says, and Undo puts it back', () => {
+    const menu: Dinner = { id: 'menu:6', text: 'Curry', updatedAt: 1 }
+    const over = withoutMeals([menu, day], id, menu, 5)
+    expect(mealsOf(dinnerOn(over, sat).meal)).toEqual([])
+    expect(withEntry(over, id, day, 6).find((d) => d.id === id)).toEqual({ ...day, updatedAt: 6 })
+    // The menu's own meal cleared from a day that had no entry: Undo shows it again.
+    expect(dinnerOn(withEntry(withoutMeals([menu], id, menu, 5), id, null, 6), sat).text).toBe('Curry')
+    // With no menu meal nothing is left behind.
+    expect(withoutMeals([day], id, { text: '' }, 5)).toEqual([])
   })
 })
