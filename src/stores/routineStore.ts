@@ -21,8 +21,8 @@ interface RoutineState {
   view: 'commitments' | 'schedule' | 'dinners'
   init: () => Promise<void>
   edit: (id: string | null, every?: Period, draft?: { title?: string; on?: number }) => void
-  add: (title: string, every: Period, due?: number, when?: { on?: number; at?: string }) => Promise<string | null>
-  patch: (id: string, fields: Partial<Pick<Routine, 'title' | 'every' | 'due' | 'on' | 'at'>>) => Promise<void>
+  add: (title: string, every: Period, due?: number, when?: { on?: number; at?: string; date?: number }) => Promise<string | null>
+  patch: (id: string, fields: Partial<Pick<Routine, 'title' | 'every' | 'due' | 'on' | 'at' | 'date'>>) => Promise<void>
   /** Tick it for this period, or untick it. */
   setDone: (ids: string[], done: boolean) => Promise<void>
   remove: (ids: string[]) => Promise<void>
@@ -62,7 +62,7 @@ export const useRoutineStore = create<RoutineState>((set, get) => {
       const name = clean(title)
       if (!name) return null
       const now = Date.now()
-      const r: Routine = { id: newId(), title: name, every, ...(every === 'year' && due ? { due } : {}), ...(when?.on ? { on: when.on } : {}), ...(when?.at ? { at: when.at } : {}), createdAt: now, updatedAt: now }
+      const r: Routine = { id: newId(), title: name, every, ...(every === 'year' && due ? { due } : {}), ...(when?.on ? { on: when.on } : {}), ...(when?.at ? { at: when.at } : {}), ...(when?.date ? { date: when.date } : {}), createdAt: now, updatedAt: now }
       await commit([...get().routines, r])
       return r.id
     },

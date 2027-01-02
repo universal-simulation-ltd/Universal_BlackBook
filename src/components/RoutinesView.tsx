@@ -9,14 +9,14 @@ import { AddTyped, ListSearch, openListSearch } from './ListSearch'
 import { FoldAllButton } from './TodoView'
 import { usePhoneKit } from '../native/kit'
 import { phoneScreens } from '../native/shell'
-import { daysLeft, dueMonth, isDone, isOverdue, compareRoutines, compareYearly, periodEnd, PERIODS, yearlyShownIn, type Period, type Routine } from '../lib/routines'
+import { daysLeft, dueMonth, isDone, isOverdue, compareDeadlines, compareRoutines, periodEnd, PERIODS, shownIn, type Period, type Routine } from '../lib/routines'
 import { ROUTINE_DONE_PREFIX, ROUTINE_FOLD_PREFIX, routineFoldId, setFolds, useFolds } from '../lib/folds'
 import { useRoutineStore } from '../stores/routineStore'
 import { OrderPicker } from './OrderPicker'
 import { useOrder } from './useOrder'
 import { DinnersView } from './DinnersView'
 import { ScheduleView } from './ScheduleView'
-import { dayOf, timeOf, timeText, weekdayName } from '../lib/schedule'
+import { dateOf, dateText, dayOf, timeOf, timeText, weekdayName } from '../lib/schedule'
 import { isoWeekday } from '../lib/dinners'
 import { useT, type Key } from '../i18n'
 import { btnDanger, BtnKey, btnPrimary, fieldInput, fieldWrap, label, PlusIcon, tabHeading } from './ui'
@@ -159,15 +159,14 @@ function CommitmentsView({ viewPicker }: { viewPicker: ReactNode }) {
         const mine = found.filter((r) => r.every === every)
         // A yearly one still to do moves down as its deadline nears: its month
         // in This month, its last week in This week, its last day in Today
-        // (yearlyShownIn). Done, it stays in This year's done list.
-        const shownIn = (r: Routine): Period => (r.every === 'year' ? yearlyShownIn(r.due, now) : r.every)
-        const yearly = (r: Routine) => r.every === 'year'
+        // (shownIn). A monthly one with a date does the same. Done, each is in
+        // its own period's done list.
         return {
           every,
           // Deadlines first, the soonest first (James's accounts by the end of January); then the rest as added.
           open: found
-            .filter((r) => shownIn(r) === every && !isDone(r, now) && !late.includes(r))
-            .sort((a, b) => Number(yearly(b)) - Number(yearly(a)) || (yearly(a) ? compareYearly(a, b, now) : compareRoutines(a, b))),
+            .filter((r) => shownIn(r, now) === every && !isDone(r, now) && !late.includes(r))
+            .sort((a, b) => compareDeadlines(a, b, now)),
           /** Still to do this period, but shown up in Overdue. */
           late: late.filter((r) => r.every === every).length,
           done: mine.filter((r) => isDone(r, now)).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0)),
@@ -236,13 +235,15 @@ function CommitmentsView({ viewPicker }: { viewPicker: ReactNode }) {
     // Its day and time, on the Schedule (lib/schedule.ts): "Mon 10:00".
     const day = dayOf(r)
     const at = timeOf(r)
-    const when = [day && weekdayName(day, t.locale, 'short'), at && timeText(at, t.locale)].filter(Boolean).join(' ')
+    const date = dateOf(r)
+    const when = [day && weekdayName(day, t.locale, 'short'), date && t('routine.on_date', { day: dateText(date, t.locale) }), at && timeText(at, t.locale)].filter(Boolean).join(' ')
     const tag = tagged
       ? { text: [t(EVERY[r.every]), ...(due ? [due] : []), ...(when ? [when] : [])].join(' · '), className: LOOK[r.every].text }
       : yearly
         ? { text: due, className: left > 0 && left <= DUE_SOON_DAYS ? 'text-amber-300' : LOOK.year.text }
         : when
-          ? { text: when, className: LOOK[r.every].text }
+          ? // A date coming up this week is lit, as a yearly deadline is.
+            { text: when, className: date && !done && shownIn(r, now) !== 'month' ? 'text-amber-300' : LOOK[r.every].text }
           : undefined
     return (
       <li
@@ -713,6 +714,12 @@ export function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routin
   // the day its + was in, else today.
   const [on, setOn] = useState<number>(routine ? (routine.on ?? 0) : (draft.on ?? (scheduling ? isoWeekday(new Date()) : 0)))
   const [at, setAt] = useState(routine?.at ?? '')
+  const [date, setDate] = useState<number>(routine?.date ?? 0)
+  const pickDate = (n: number) => {
+    setDate(n)
+    if (routine && (routine.date ?? 0) !== n) void patch(routine.id, { date: n })
+  }
+  const timed = every === 'week' || every === 'day' || (every === 'month' && date > 0)
   const closed = useRef(false)
   // The twelve months on one line that swipes, with the SDK's edge fade.
   const monthsHint = useScrollHint<HTMLDivElement>()
@@ -732,7 +739,7 @@ export function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routin
   const close = () => {
     if (closed.current) return
     closed.current = true
-    if (fresh) void add(title, every, due, { on: every === 'week' ? on : 0, at: every === 'week' || every === 'day' ? at : '' })
+    if (fresh) void add(title, every, due, { on: every === 'week' ? on : 0, at: timed ? at : '', date: every === 'month' ? date : 0 })
     else if (routine && title.trim() && title.trim() !== routine.title) void patch(routine.id, { title })
     edit(null)
   }
@@ -804,7 +811,36 @@ export function RoutineForm({ id, onDelete }: { id: string; onDelete: (r: Routin
             </div>
           </div>
         )}
-        {(every === 'week' || every === 'day') && (
+        {/* Which date (James, 2027-01-02: "an optional date eg every month...
+            on the 15th"), laid out as a calendar's rows of seven. */}
+        {every === 'month' && (
+          <div role="group" aria-label={t('routine.date')}>
+            <span className={label}>{t('routine.date')}</span>
+            <div className="u-chips" data-u-density="regular">
+              <PickChip selected={date === 0} onClick={() => pickDate(0)}>
+                {t('sched.any_day')}
+              </PickChip>
+            </div>
+            <div className="mt-2 grid max-w-sm grid-cols-7 gap-1">
+              {Array.from({ length: 31 }, (_, i) => i + 1).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={date === n}
+                  aria-label={t('routine.on_date', { day: dateText(n, t.locale) })}
+                  onClick={() => pickDate(n)}
+                  className={`h-10 rounded-lg text-sm tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
+                    date === n ? 'bg-orange-600 font-semibold text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-slate-100'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            {date > 28 && <p className="mt-1.5 text-xs text-slate-500">{t('routine.date_short')}</p>}
+          </div>
+        )}
+        {timed && (
           <label className="block">
             <span className={label}>{t('sched.time')}</span>
             <span className={`${fieldWrap} max-w-44`}>

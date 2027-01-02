@@ -14,6 +14,12 @@
 // December, they're done for the January coming. No month is December, the
 // calendar year.
 //
+// A date for a monthly one (James, 2027-01-02: "an optional date eg every
+// month... on the 15th"): `date`, 1 to 31, a shorter month's last day standing
+// in for a day it lacks. Its period is still the calendar month, so paid on the
+// 3rd or the 20th it is done for that month; but it is listed under This week
+// and Today as the date nears (shownIn), and Overdue once it has gone by.
+//
 // An older build reads a one-off as every day (toRoutine's fallback).
 //
 // Done is worked out, never renewed: a routine keeps the moment it was last
@@ -25,7 +31,7 @@
 // build reading the to-do list would show a weekly routine as a plain to-do,
 // and Clear done would delete it.
 
-import { isTime, isWeekday } from './schedule'
+import { dateOf, isDate, isTime, isWeekday } from './schedule'
 
 /** How often: the period a routine is done once in, or `once`, a one-off. */
 export const PERIODS = ['day', 'week', 'month', 'year', 'once'] as const
@@ -42,7 +48,9 @@ export interface Routine {
   due?: number
   /** A weekly one's day, Monday 1 to Sunday 7 (lib/schedule.ts); 0 is any day, once one was taken off. */
   on?: number
-  /** A daily or weekly one's time, "10:00"; empty once one was taken off. */
+  /** A monthly one's day of the month, 1 to 31; 0 is any day, once one was taken off. */
+  date?: number
+  /** A daily or weekly one's time, or a monthly one's with a date: "10:00"; empty once one was taken off. */
   at?: string
   /** Epoch ms it was last ticked. Done while that falls in the period on now. */
   doneAt?: number
@@ -88,6 +96,13 @@ export function periodEnd(every: Repeat, now = Date.now(), due?: number): number
   return d.getTime()
 }
 
+/** Local midnight at the end of a monthly date's day, in the month `now` is in: the 31st is a shorter month's last. */
+export function dateEnd(date: number, now = Date.now()): number {
+  const d = new Date(now)
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+  return new Date(d.getFullYear(), d.getMonth(), Math.min(date, last) + 1).getTime()
+}
+
 /** Calendar days left in the period, today included: 1 on a Sunday for a week. */
 export function daysLeft(every: Repeat, now = Date.now(), due?: number): number {
   const today = periodStart('day', now)
@@ -110,14 +125,22 @@ export function isDone(r: Pick<Routine, 'every' | 'doneAt' | 'due'>, now = Date.
  * not done in the period before this one and has not been done in this one
  * yet. It had that whole period, or the part of it after it was made, to be
  * done in. Ticking it now clears it: it is done for this period. A one-off
- * has no time frame, so it is never overdue.
+ * has no time frame, so it is never overdue. A monthly one with a date is
+ * overdue from the day after it, if it was there by then to be done.
  */
-export function isOverdue(r: Pick<Routine, 'every' | 'doneAt' | 'createdAt' | 'due'>, now = Date.now()): boolean {
+export function isOverdue(r: Pick<Routine, 'every' | 'doneAt' | 'createdAt' | 'due' | 'date'>, now = Date.now()): boolean {
   if (r.every === 'once' || isDone(r, now)) return false
+  const date = dateOf(r)
+  if (date) {
+    const end = dateEnd(date, now)
+    if (now >= end && r.createdAt < end) return true
+  }
   const thisStart = periodStart(r.every, now, r.due)
   // Made in this period: it has had no time frame to miss yet.
   if (r.createdAt >= thisStart) return false
   const lastStart = periodStart(r.every, thisStart - 1, r.due)
+  // Made after last month's date: it has had no date to miss yet.
+  if (date && r.createdAt >= dateEnd(date, lastStart)) return false
   return r.doneAt === undefined || r.doneAt < lastStart
 }
 
@@ -130,16 +153,36 @@ export function isOverdue(r: Pick<Routine, 'every' | 'doneAt' | 'createdAt' | 'd
  * the year, and late is still Overdue.
  */
 export function yearlyShownIn(due: number | undefined, now = Date.now()): Repeat {
-  const end = periodEnd('year', now, due)
+  return nearest(periodEnd('year', now, due), now)
+}
+
+/** The smallest period on now that an end falls in. */
+function nearest(end: number, now: number): Repeat {
   if (end <= periodEnd('day', now)) return 'day'
   if (end <= periodEnd('week', now)) return 'week'
   if (end <= periodEnd('month', now)) return 'month'
   return 'year'
 }
 
-/** Yearly ones: the deadline soonest first, then as compareRoutines. */
-export function compareYearly(a: Routine, b: Routine, now = Date.now()): number {
-  return periodEnd('year', now, a.due) - periodEnd('year', now, b.due) || compareRoutines(a, b)
+/** When one still to do is due: a yearly one's month end, a monthly one's date still to come. */
+export function deadline(r: Pick<Routine, 'every' | 'due' | 'date'>, now = Date.now()): number | undefined {
+  if (r.every === 'year') return periodEnd('year', now, r.due)
+  const date = dateOf(r)
+  const end = date && dateEnd(date, now)
+  return end && end > now ? end : undefined
+}
+
+/** The block one still to do is listed in: its own period's, or a nearer one's as its deadline comes up. */
+export function shownIn(r: Pick<Routine, 'every' | 'due' | 'date'>, now = Date.now()): Period {
+  if (r.every === 'year') return yearlyShownIn(r.due, now)
+  const end = deadline(r, now)
+  return end ? nearest(end, now) : r.every
+}
+
+/** Deadlines first, the soonest first; then as compareRoutines. */
+export function compareDeadlines(a: Routine, b: Routine, now = Date.now()): number {
+  const [x, y] = [deadline(a, now) ?? Infinity, deadline(b, now) ?? Infinity]
+  return x === y ? compareRoutines(a, b) : x - y
 }
 
 /** The oldest first, so a list keeps the order things were added in. */
@@ -159,6 +202,7 @@ export function toRoutine(raw: unknown): Routine | null {
     every: isPeriod(r.every) ? r.every : 'day',
     ...(isMonth(r.due) ? { due: r.due } : {}),
     ...(isWeekday(r.on) ? { on: r.on } : {}),
+    ...(isDate(r.date) ? { date: r.date } : {}),
     ...(isTime(r.at) || r.at === '' ? { at: r.at as string } : {}),
     ...(typeof r.doneAt === 'number' && Number.isFinite(r.doneAt) ? { doneAt: r.doneAt } : {}),
     createdAt,

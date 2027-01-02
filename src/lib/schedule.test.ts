@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isScheduled, keepSchedule, readSchedule, readTime, weekPlan } from './schedule'
+import { dateText, isScheduled, keepSchedule, readSchedule, readTime, weekPlan } from './schedule'
 import { toRoutine, type Routine } from './routines'
 import type { Todo } from './todos'
 
@@ -65,4 +65,23 @@ describe('keepSchedule', () => {
 it('toRoutine keeps a day and a time, and drops nonsense', () => {
   expect(toRoutine(r({ on: 3, at: '09:15' }))).toMatchObject({ on: 3, at: '09:15' })
   expect(toRoutine({ ...r({}), on: 9, at: '9am' })).toEqual(r({}))
+})
+
+describe('a monthly date', () => {
+  const rent = r({ id: 'rent', every: 'month', date: 31, at: '09:00' })
+  it('is on its day of the calendar, or the last of a shorter month', () => {
+    const days = (monday: Date) => weekPlan(monday, [rent], []).filter((d) => d.routines.length).map((d) => d.key)
+    expect(days(new Date(2027, 1, 22))).toEqual(['2027-02-28'])
+    expect(days(new Date(2027, 2, 29))).toEqual(['2027-03-31'])
+    expect(days(new Date(2027, 2, 22))).toEqual([])
+  })
+  it('an older build that dropped it does not wipe it, and taken off it stays off', () => {
+    const here = [r({ every: 'month', on: 0, date: 15 })]
+    expect(keepSchedule([r({ every: 'month', on: 0, updatedAt: 9 })], here)[0].date).toBe(15)
+    expect(keepSchedule([r({ every: 'month', on: 0, date: 0, updatedAt: 9 })], here)[0].date).toBe(0)
+  })
+  it('reads as the language writes it', () => {
+    expect([1, 2, 3, 11, 15, 22].map((n) => dateText(n, 'en-GB'))).toEqual(['1st', '2nd', '3rd', '11th', '15th', '22nd'])
+    expect([dateText(1, 'fr'), dateText(2, 'fr'), dateText(1, 'de')]).toEqual(['1er', '2', '1'])
+  })
 })

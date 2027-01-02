@@ -99,8 +99,8 @@ export function ScheduleView({ viewPicker }: { viewPicker: ReactNode }) {
           <ul>
             {shown.map((r) => {
               const title = r.title || t('c.untitled')
-              // A tick is for the week (or the day) on now, so only there.
-              const live = r.every === 'day' ? isToday : ahead === 0
+              // A tick is for the week (or the day, or the month) on now, so only there.
+              const live = r.every === 'day' ? isToday : r.every === 'month' ? key.slice(0, 7) === today.slice(0, 7) : ahead === 0
               const done = live && isDone(r, now)
               const at = timeOf(r)
               return (

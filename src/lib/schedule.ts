@@ -1,8 +1,8 @@
 // Routines ▸ View ▸ Schedule (James, 2026-12-30: "add in a schedule to
 // routines view options so I can put in e.g. Monday 10am Woking rhyme time and
 // then see everything in calendar view"). A routine may have a weekday (`on`,
-// a weekly one's) and a time (`at`, a daily or weekly one's); the ones that do
-// are drawn on a week's calendar, with the to-dos due and the dinner planned
+// a weekly one's) and a time (`at`, a daily or weekly one's), and a
+// monthly one a date (`date`, James 2027-01-02); the ones that do are drawn on a week's calendar, with the to-dos due and the dinner planned
 // each day.
 import { isoWeekday, nightKey } from './dinners'
 import type { Period, Routine } from './routines'
@@ -14,28 +14,40 @@ export const isTime = (v: unknown): v is string => typeof v === 'string' && TIME
 /** Monday 1 … Sunday 7; 0 is "no day", said outright (see keepSchedule). */
 export const isWeekday = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 7
 
+/** A day of the month, 1 to 31; 0 is "no date", said outright as a weekday's is. */
+export const isDate = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 31
+
+/** The day of the month a monthly routine is on, or undefined for any. */
+export const dateOf = (r: Pick<Routine, 'every' | 'date'>) => (r.every === 'month' && r.date ? r.date : undefined)
 /** The weekday a routine is on, or undefined for any day. */
 export const dayOf = (r: Pick<Routine, 'every' | 'on'>) => (r.every === 'week' && r.on ? r.on : undefined)
 /** Its time, or undefined for any time. */
-export const timeOf = (r: Pick<Routine, 'every' | 'at'>) => ((r.every === 'week' || r.every === 'day') && r.at ? r.at : undefined)
+export const timeOf = (r: Pick<Routine, 'every' | 'at' | 'date'>) => ((r.every === 'week' || r.every === 'day' || dateOf(r)) && r.at ? r.at : undefined)
 
-/** On the calendar: a weekly one with a day, a daily one with a time. */
-export function isScheduled(r: Pick<Routine, 'every' | 'on' | 'at'>): boolean {
-  return r.every === 'week' ? Boolean(dayOf(r)) : r.every === 'day' ? Boolean(timeOf(r)) : false
+/** On the calendar: a weekly one with a day, a daily one with a time, a monthly one with a date. */
+export function isScheduled(r: Pick<Routine, 'every' | 'on' | 'at' | 'date'>): boolean {
+  return r.every === 'month' ? Boolean(dateOf(r)) : r.every === 'week' ? Boolean(dayOf(r)) : r.every === 'day' ? Boolean(timeOf(r)) : false
 }
 
 /**
  * The online copy's routines with their day and time kept. A build from before
  * the Schedule doesn't know the two fields, so it drops them from every routine
  * it saves. A build that does know them says "no day" outright (`on: 0`), so
- * both missing online means "says nothing", and this device's stand.
+ * both missing online means "says nothing", and this device's stand. The date
+ * came later, so it is missing, or not, on its own.
  */
 export function keepSchedule(online: Routine[], here: Routine[]): Routine[] {
   const mine = new Map(here.map((r) => [r.id, r]))
   return online.map((r) => {
     const m = mine.get(r.id)
-    if (!m || r.on !== undefined || r.at !== undefined || (m.on === undefined && m.at === undefined)) return r
-    return { ...r, ...(m.on !== undefined && { on: m.on }), ...(m.at !== undefined && { at: m.at }) }
+    if (!m) return r
+    const old = r.on === undefined && r.at === undefined
+    const lost = {
+      ...(old && m.on !== undefined && { on: m.on }),
+      ...(old && m.at !== undefined && { at: m.at }),
+      ...(r.date === undefined && m.date !== undefined && { date: m.date }),
+    }
+    return Object.keys(lost).length ? { ...r, ...lost } : r
   })
 }
 
@@ -54,11 +66,14 @@ export function weekPlan(monday: Date, routines: Routine[], todos: Todo[]): DayP
     const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)
     const key = nightKey(date)
     const n = isoWeekday(date)
+    const isLast = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getDate() === 1
+    // The 31st falls on a shorter month's last day.
+    const onDate = (d: number) => d === date.getDate() || (isLast && d > date.getDate())
     return {
       date,
       key,
       routines: on
-        .filter((r) => r.every === 'day' || dayOf(r) === n)
+        .filter((r) => (r.every === 'month' ? onDate(dateOf(r) ?? 0) : r.every === 'day' || dayOf(r) === n))
         .sort((a, b) => (timeOf(a) ?? '99').localeCompare(timeOf(b) ?? '99') || a.createdAt - b.createdAt),
       todos: todos.filter((x) => x.due === key && !x.doneAt),
     }
@@ -168,4 +183,10 @@ export function timeText(at: string, locale: string): string {
 /** Monday 1 … Sunday 7, named. */
 export function weekdayName(n: number, locale: string, width: 'long' | 'short'): string {
   return new Intl.DateTimeFormat(locale, { weekday: width }).format(new Date(2024, 0, n))
+}
+
+/** A day of the month as the language says it: "15th", "1er", "15". */
+export function dateText(n: number, locale: string): string {
+  if (locale.startsWith('en')) return n + { one: 'st', two: 'nd', few: 'rd', other: 'th', zero: 'th', many: 'th' }[new Intl.PluralRules('en', { type: 'ordinal' }).select(n)]
+  return locale.startsWith('fr') && n === 1 ? '1er' : String(n)
 }

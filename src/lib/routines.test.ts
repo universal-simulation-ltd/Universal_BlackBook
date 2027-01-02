@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysLeft, isDone, isOverdue, mergeRoutines, periodEnd, periodStart, toRoutine, toRoutines, yearlyShownIn, type Routine } from './routines'
+import { daysLeft, isDone, isOverdue, mergeRoutines, periodEnd, periodStart, toRoutine, toRoutines, yearlyShownIn, compareDeadlines, shownIn, type Routine } from './routines'
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime()
 
@@ -167,5 +167,48 @@ describe('a yearly routine moves down as its deadline nears', () => {
     expect(yearlyShownIn(undefined, at(2026, 12, 27))).toBe('month')
     expect(yearlyShownIn(undefined, at(2026, 12, 28))).toBe('week')
     expect(yearlyShownIn(undefined, at(2026, 12, 31, 23))).toBe('day')
+  })
+})
+
+describe('a monthly routine with a date', () => {
+  const on = (m: number, d: number, h = 12) => new Date(2027, m - 1, d, h).getTime()
+  const rent = (x: Partial<Routine> = {}): Routine => ({ id: 'r', title: 'Rent', every: 'month', date: 15, createdAt: on(1, 1), updatedAt: 1, ...x })
+
+  it('moves to This week and then Today as it nears', () => {
+    // 15 January 2027 is a Friday.
+    expect([on(1, 8), on(1, 11), on(1, 15, 23)].map((n) => shownIn(rent(), n))).toEqual(['month', 'week', 'day'])
+    expect(shownIn(rent({ date: 0 }), on(1, 15))).toBe('month')
+    expect(shownIn(rent({ every: 'day' }), on(1, 15))).toBe('day')
+  })
+
+  it('is overdue from the day after, until it is done for the month', () => {
+    expect(isOverdue(rent(), on(1, 15, 23))).toBe(false)
+    expect(isOverdue(rent(), on(1, 16, 0))).toBe(true)
+    expect(isOverdue(rent({ doneAt: on(1, 3) }), on(1, 20))).toBe(false)
+    expect(isOverdue(rent({ doneAt: on(1, 20) }), on(2, 14))).toBe(false)
+    expect(isOverdue(rent(), on(2, 1))).toBe(true)
+  })
+
+  it('made after its date, it waits for next month', () => {
+    const late = rent({ createdAt: on(1, 20) })
+    expect([on(1, 25), on(2, 14), on(2, 16)].map((n) => isOverdue(late, n))).toEqual([false, false, true])
+    expect(shownIn(late, on(1, 31))).toBe('month')
+  })
+
+  it("the 31st is a shorter month's last day", () => {
+    const end = rent({ date: 31, doneAt: on(1, 31) })
+    expect(shownIn(end, on(2, 28))).toBe('day')
+    expect(isOverdue(end, on(2, 28, 23))).toBe(false)
+    expect(isOverdue(end, on(3, 1))).toBe(true)
+  })
+
+  it('sorts the soonest date first, then those with none', () => {
+    const list = [rent({ id: 'none', date: undefined }), rent({ id: '20', date: 20 }), rent({ id: '15' })]
+    expect(list.sort((a, b) => compareDeadlines(a, b, on(1, 2))).map((r) => r.id)).toEqual(['15', '20', 'none'])
+  })
+
+  it('is read safely', () => {
+    expect(toRoutine(rent())?.date).toBe(15)
+    expect(toRoutine({ ...rent(), date: 32 })).not.toHaveProperty('date')
   })
 })

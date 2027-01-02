@@ -261,6 +261,16 @@ Later. The marks are stored as `urgent` / `important` on the to-do, so they sync
 and go in the backup file (which, until this change, also dropped Renew daily:
 fixed with it).
 
+## A monthly commitment's date
+
+Routines ▸ Commitments ▸ **Every month** takes an optional **Date** (James,
+2027-01-02: "every month... on the 15th") and, with one, a time. It is listed
+under This month, then This week, then Today as the date comes up, and under
+Overdue once it has gone by undone. Ticked at any point in the month it is done
+for that month. The 29th to the 31st fall on a shorter month's last day. It is on
+the Schedule too. Kept as `date` (`lib/routines.ts`); a phone build older than
+this drops it when it saves, and `keepSchedule` puts it back.
+
 ## Meals
 
 Routines ▸ **Meals** (Dinners until 2027-01-02, and still `dinners` in the code,
